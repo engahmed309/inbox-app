@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { X, CornerDownRight, Facebook, Instagram, Youtube, MessageCircle, Send } from 'lucide-react'
+import { X, CornerDownRight, Facebook, Instagram, Youtube, Music2, MessageCircle, Send } from 'lucide-react'
 import { API_URL, apiFetch } from '../lib/supabase'
 import { useToast } from '../contexts/ToastContext'
 import { formatDateTime as localeFormatDateTime } from '../lib/locale'
@@ -10,6 +10,7 @@ const PLATFORM_ICONS = {
   facebook: <Facebook size={13} className="text-blue-400" />,
   instagram: <Instagram size={13} className="text-pink-400" />,
   youtube: <Youtube size={13} className="text-red-500" />,
+  tiktok: <Music2 size={13} className="text-fg" />,
 }
 
 // محادثة تعليق: التعليق الأساسي ومعاه كل الردود الفرعية تحته (وردود الصفحة). التعليق اللي فتحت منه متعلّم،

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ShieldCheck, ShieldAlert, Check, X, Trash2, Plus, Search, FlaskConical, ExternalLink, EyeOff, Facebook, Instagram, Youtube, Power, Hand, Zap, UserX } from 'lucide-react'
+import { ShieldCheck, ShieldAlert, Check, X, Trash2, Plus, Search, FlaskConical, ExternalLink, EyeOff, Facebook, Instagram, Youtube, Music2, Power, Hand, Zap, UserX } from 'lucide-react'
 import { API_URL, apiFetch } from '../lib/supabase'
 import { useToast } from '../contexts/ToastContext'
 import { formatDateTime as localeFormatDateTime } from '../lib/locale'
@@ -20,6 +20,7 @@ const PLATFORM_ICONS = {
   facebook: <Facebook size={12} className="text-blue-400" />,
   instagram: <Instagram size={12} className="text-pink-400" />,
   youtube: <Youtube size={12} className="text-red-500" />,
+  tiktok: <Music2 size={12} className="text-fg" />,
 }
 
 function Section({ title, hint, children, right }) {

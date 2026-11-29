@@ -5,7 +5,7 @@ import { API_URL, apiFetch } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import {
-  MessageSquare, Send, Check, EyeOff, Eye, Facebook, Instagram, Youtube, ExternalLink, X, MessageCircle,
+  MessageSquare, Send, Check, EyeOff, Eye, Facebook, Instagram, Youtube, Music2, ExternalLink, X, MessageCircle,
   Trash2, Film, RefreshCw, Search, Archive, RotateCcw, BarChart3, CornerDownRight, Menu, MoreHorizontal,
   Users, UserCheck, UserX, Inbox, FileBarChart, Bot, ArrowLeftRight, MessageSquareText, Wand2, Ban, CheckCheck, Shuffle, UserPlus, ChevronsLeft, ShieldAlert, ThumbsUp, LogOut, Radio, Zap
 } from 'lucide-react'
@@ -24,10 +24,14 @@ const PAGE_SIZE = 30
 const PRIVATE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 const SIDEBAR_KEY = 'comments.sidebarOpen'
 
+// الرد الخاص والرسالتين متاحين لفيسبوك وإنستجرام بس
+const hasPrivate = (platform) => platform === 'facebook' || platform === 'instagram'
+
 const PLATFORM_ICONS = {
   facebook: <Facebook size={11} className="text-blue-400" />,
   instagram: <Instagram size={11} className="text-pink-400" />,
   youtube: <Youtube size={11} className="text-red-500" />,
+  tiktok: <Music2 size={11} className="text-fg" />,
 }
 
 // لون ثابت لكل اسم عشان الأفاتار يبقى مميّز من غير صور
@@ -386,7 +390,7 @@ export default function CommentsScreen() {
   const [selected, setSelected] = useState(() => new Set())
   const [bulk, setBulk] = useState(null)   // { done, total, failed }
   const stopBulkRef = useRef(false)
-  const canBoth = (c) => c.platform !== 'youtube' && !c.deleted_at && !c.private_replied_at
+  const canBoth = (c) => hasPrivate(c.platform) && !c.deleted_at && !c.private_replied_at
     && Date.now() - new Date(c.posted_at || c.created_at).getTime() <= PRIVATE_WINDOW_MS && !blocked(c)
   const toggleSelect = (id) => setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
   const exitSelect = () => { setSelectMode(false); setSelected(new Set()) }
@@ -478,6 +482,7 @@ export default function CommentsScreen() {
     { key: 'facebook', label: t('comments.platforms.facebook'), icon: <Facebook size={15} className="text-blue-400" /> },
     { key: 'instagram', label: t('comments.platforms.instagram'), icon: <Instagram size={15} className="text-pink-400" /> },
     { key: 'youtube', label: t('comments.platforms.youtube'), icon: <Youtube size={15} className="text-red-500" /> },
+    { key: 'tiktok', label: t('comments.platforms.tiktok'), icon: <Music2 size={15} className="text-fg" /> },
   ]
   const statusItems = [
     { key: 'new', icon: <MessageSquare size={15} /> },
@@ -719,6 +724,7 @@ export default function CommentsScreen() {
                 const other = blocked(c)
                 const privateOpen = !c.private_replied_at && Date.now() - new Date(c.posted_at || c.created_at).getTime() <= PRIVATE_WINDOW_MS
                 const isYoutube = c.platform === 'youtube'
+                const isTiktok = c.platform === 'tiktok'
                 const live = !c.deleted_at
                 const menuOpen = menuFor === c.id
                 return (
@@ -841,13 +847,13 @@ export default function CommentsScreen() {
                             <MessageCircle size={13} /> {c.public_reply_at ? t('comments.publicReplyAgain') : t('comments.publicReply')}
                           </button>
                         )}
-                        {!isYoutube && live && privateOpen && (
+                        {hasPrivate(c.platform) && live && privateOpen && (
                           <button onClick={() => openReply(c, 'private')} disabled={other || busy === c.id || privatePaused} title={privatePaused ? t('comments.privatePaused') : undefined}
                             className="whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-brand/10 text-brand hover:bg-brand/20 disabled:opacity-40">
                             <Send size={13} /> {t('comments.privateReply')}
                           </button>
                         )}
-                        {!isYoutube && live && privateOpen && quickPrivate && (
+                        {hasPrivate(c.platform) && live && privateOpen && quickPrivate && (
                           <button onClick={() => askSendBoth([c])} disabled={other || busy === c.id || privatePaused} title={privatePaused ? t('comments.privatePaused') : t('comments.sendBothHint')}
                             className="order-first sm:order-none w-full sm:w-auto justify-center whitespace-nowrap flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 rounded-xl text-xs font-semibold bg-success/15 text-success hover:bg-success/25 disabled:opacity-40">
                             <Zap size={13} /> {t('comments.sendBoth')}
@@ -859,7 +865,7 @@ export default function CommentsScreen() {
                             <ExternalLink size={13} /> {t('comments.openOnYoutube')}
                           </a>
                         )}
-                        {c.platform === 'facebook' && live && (
+                        {(c.platform === 'facebook' || isTiktok) && live && (
                           <button onClick={() => toggleLike(c)} disabled={other || busy === c.id} aria-pressed={!!c.liked_at}
                             title={c.liked_at ? t('comments.unlike') : t('comments.like')}
                             className={`whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs disabled:opacity-40 ${c.liked_at ? 'bg-brand/15 text-brand font-medium' : 'bg-surface-3 text-fg-muted hover:text-fg'}`}>
@@ -893,7 +899,7 @@ export default function CommentsScreen() {
                                   onClick={() => { setMenuFor(null); setAssignFor(c) }} />
                               )}
                               {/* ردّ بالذكاء الاصطناعي: للأدمن ولموظف التعليقات على التعليق اللي يقدر يتصرف فيه (مش مع زميل) */}
-                              {(isAdmin || !other) && (!isYoutube || ytCanReply) && live && !c.hidden_at && !(c.public_reply_at && (c.private_replied_at || isYoutube)) && (
+                              {(isAdmin || !other) && !isTiktok && (!isYoutube || ytCanReply) && live && !c.hidden_at && !(c.public_reply_at && (c.private_replied_at || isYoutube)) && (
                                 <MenuItem icon={<Bot size={13} />} label={t('comments.assignAi')} onClick={() => { setMenuFor(null); setAiFor(c) }} />
                               )}
                               {canModerate && c.author_platform_id && (
@@ -902,7 +908,7 @@ export default function CommentsScreen() {
                               )}
                               <MenuItem icon={<Archive size={13} />} label={t('comments.archive')} disabled={other}
                                 onClick={() => { setMenuFor(null); patchComment(c, { archived: true }) }} />
-                              {!isYoutube && live && (
+                              {!isYoutube && !isTiktok && live && (
                                 <MenuItem icon={<Trash2 size={13} />} label={t('comments.delete')} danger disabled={other || deleting === c.id}
                                   onClick={() => { setMenuFor(null); deleteComment(c) }} />
                               )}

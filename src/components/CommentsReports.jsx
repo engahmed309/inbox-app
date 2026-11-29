@@ -7,7 +7,7 @@ import { useToast } from '../contexts/ToastContext'
 import { formatDateTime as localeFormatDateTime } from '../lib/locale'
 
 const RANGES = ['today', '7d', '30d', 'custom']
-const PLATFORMS = ['all', 'facebook', 'instagram', 'youtube']
+const PLATFORMS = ['all', 'facebook', 'instagram', 'youtube', 'tiktok']
 const TABS = ['overview', 'conversion', 'staff', 'posts', 'interest', 'followup', 'ai']
 const SLAS = [60, 240, 1440]
 const COLORS = { facebook: '#60a5fa', instagram: '#f472b6', youtube: '#ef4444', brand: '#8b7cf6', ok: '#34d399', warn: '#fbbf24', bad: '#f87171', muted: '#9ca3af' }
