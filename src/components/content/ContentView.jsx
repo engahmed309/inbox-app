@@ -10,7 +10,7 @@ import ScheduleModal from './ScheduleModal'
 import { platformOf } from './platforms'
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, loading, disabled, error, busyId, language, now, onBack, onRefresh, onCancel, onRetry, onSubmit }) {
+export default function ContentView({ posts, browse, sourceError, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -35,7 +35,7 @@ export default function ContentView({ posts, browse, sourceError, loading, disab
             <h1 className="truncate text-sm font-bold">{t('content.title')}</h1>
             <p className="truncate text-[11px] text-fg-subtle">{t('content.subtitle')}</p>
           </div>
-          <button onClick={onRefresh} title={t('content.refresh')} aria-label={t('content.refresh')} className="flex h-9 w-9 items-center justify-center rounded-xl text-fg-muted hover:bg-surface-3 hover:text-fg"><RefreshCw size={16} /></button>
+          <button onClick={onRefresh} disabled={refreshing} aria-busy={refreshing || undefined} title={t('content.refresh')} aria-label={t('content.refresh')} className={`flex h-9 w-9 items-center justify-center rounded-xl hover:bg-surface-3 hover:text-fg ${refreshing ? 'text-brand' : 'text-fg-muted'}`}><RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /></button>
           {!disabled && <button onClick={() => openSchedule()} className="flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-xs font-bold text-white shadow-lg shadow-brand/30 hover:bg-brand-dark"><Plus size={15} /> {t('content.schedule')}</button>}
         </div>
       </header>

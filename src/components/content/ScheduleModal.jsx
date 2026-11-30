@@ -68,8 +68,8 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
           <button onClick={onClose} aria-label={t('content.close')} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-3 hover:text-fg"><X size={18} /></button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 lg:grid lg:grid-cols-[0.9fr_1.1fr] lg:gap-5">
-          <div className="mb-4 flex min-h-0 flex-col lg:mb-0">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-5">
+          <div className="mb-4 flex min-h-0 min-w-0 flex-col lg:mb-0">
             <span className={label}>{t('content.pickVideo')}</span>
             <DriveBrowser browse={browse} selected={selected} onSelect={pick} used={used} language={language} />
             {selected && (
@@ -77,14 +77,14 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
                 <Check size={15} className="shrink-0 text-brand" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[10px] font-bold text-brand">{t('content.drive.selected')}</span>
-                  <span className="block truncate text-xs font-semibold" dir="auto">{selected.name}</span>
+                  <span className="line-clamp-2 text-xs font-semibold [overflow-wrap:anywhere]" dir="auto" title={selected.name}>{selected.name}</span>
                 </span>
                 {selected.view_url && <a href={selected.view_url} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-1 text-xs font-semibold text-brand hover:underline"><ExternalLink size={12} /> {t('content.preview')}</a>}
               </div>
             )}
           </div>
 
-          <div className="space-y-3.5">
+          <div className="min-w-0 space-y-3.5">
             <div>
               <span className={label}>{t('content.platform')}</span>
               <div className="grid grid-cols-4 gap-2">

@@ -2788,6 +2788,8 @@
     "title": "Content publishing",
     "schedule": "Schedule video",
     "refresh": "Refresh",
+    "refreshed": "Updated",
+    "refreshFailed": "Refresh failed",
     "loading": "Loading…",
     "disabled": "Content publishing is not enabled on the server yet.",
     "openVideo": "Open on YouTube",

@@ -28,15 +28,18 @@ export default function ContentScreen() {
   const [disabled, setDisabled] = useState(false)
   const [error, setError] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  const [refreshing, setRefreshing] = useState(false)
   const [now, setNow] = useState(() => Date.now())
 
   const load = useCallback(async () => {
     try {
       const data = await request('/content/posts')
       setPosts(data.posts || []); setError(null); setDisabled(false)
+      return true
     } catch (err) {
       if (err.status === 404) setDisabled(true)
       else setError(err.message)
+      return false
     } finally { setLoading(false); setNow(Date.now()) }
   }, [])
 
@@ -52,7 +55,7 @@ export default function ContentScreen() {
       throw err
     }
   }, [])
-  const checkSource = useCallback(() => { browse({ view: 'recent' }).catch(() => {}) }, [browse])
+  const checkSource = useCallback(() => browse({ view: 'recent' }).then(() => true, () => false), [browse])
 
   useEffect(() => { load(); checkSource() }, [load, checkSource])
 
@@ -85,6 +88,16 @@ export default function ContentScreen() {
     } finally { setBusyId(null) }
   }
 
+  // زرار التحديث لازم يبيّن إنه اشتغل حتى لو مفيش جديد: بيلف (نص ثانية على الأقل) وبعدها رسالة بالنتيجة
+  const refresh = async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    const [postsOk, sourceOk] = await Promise.all([load(), checkSource(), new Promise(done => setTimeout(done, 600))])
+    setRefreshing(false)
+    if (postsOk && sourceOk) toast.success(t('content.refreshed'))
+    else toast.error(t('content.refreshFailed'))
+  }
+
   const submit = async (payload) => {
     try { await post('/content/posts', payload); toast.success(t('content.saved')); await load(); return true }
     catch (err) { toast.error(err.message); return false }
@@ -92,7 +105,7 @@ export default function ContentScreen() {
 
   return (
     <ContentView posts={posts} browse={browse} sourceError={sourceError} loading={loading} disabled={disabled} error={error} busyId={busyId}
-      language={language} now={now} onBack={() => navigate('/')} onRefresh={() => { load(); checkSource() }} onCancel={cancel} onRetry={retry}
+      language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} />
   )
 }

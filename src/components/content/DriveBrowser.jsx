@@ -1,26 +1,26 @@
-// تصفح Drive كله جوه نافذة الجدولة: الأحدث / درايف بتاعي / المتشارك معايا / فولدر النشر، والدخول في الفولدرات، والبحث بالاسم
+// تصفح Drive كله جوه نافذة الجدولة: فولدر النشر (بيفتح الأول) / الأحدث / درايف بتاعي / المتشارك معايا، والدخول في الفولدرات، والبحث بالاسم
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Folder, Film, Check, Search, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { videoLength, megabytes } from './contentUtils'
 
 const TABS = [
+  { key: 'publish', params: { view: 'folder', folder: 'publish' } },
   { key: 'recent', params: { view: 'recent' } },
   { key: 'mine', params: { view: 'folder', folder: 'root' } },
-  { key: 'shared', params: { view: 'shared' } },
-  { key: 'publish', params: { view: 'folder', folder: 'publish' } }
+  { key: 'shared', params: { view: 'shared' } }
 ]
 
 export default function DriveBrowser({ browse, selected, onSelect, used, language }) {
   const { t } = useTranslation()
-  const [tab, setTab] = useState('recent')
+  const [tab, setTab] = useState('publish')
   const [path, setPath] = useState([])               // الفولدرات اللي دخلنا فيها [{ id, name }]
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')           // نص البحث بعد ما المستخدم يهدى
   const [data, setData] = useState({ folders: [], videos: [], next: null })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [hasPublish, setHasPublish] = useState(false)
+  const [hasPublish, setHasPublish] = useState(true)
   const latest = useRef(0)                            // رد قديم وصل متأخر مايمسحش الجديد
   const browseRef = useRef(browse)
   browseRef.current = browse
@@ -43,6 +43,8 @@ export default function DriveBrowser({ browse, selected, onSelect, used, languag
       const res = await browseRef.current({ ...JSON.parse(key), ...(pageToken ? { page_token: pageToken } : {}) })
       if (ticket !== latest.current) return
       if (res.has_publish_folder !== undefined) setHasPublish(res.has_publish_folder)
+      // مفيش فولدر نشر متحدد على السيرفر: نبدأ بالأحدث
+      if (res.has_publish_folder === false) setTab(current => (current === 'publish' ? 'recent' : current))
       setData(prev => ({
         folders: pageToken ? [...prev.folders, ...(res.folders || [])] : res.folders || [],
         videos: pageToken ? [...prev.videos, ...(res.videos || [])] : res.videos || [],
@@ -61,7 +63,7 @@ export default function DriveBrowser({ browse, selected, onSelect, used, languag
   const empty = !loading && !error && data.folders.length === 0 && data.videos.length === 0
 
   return (
-    <div className="flex min-h-0 flex-col gap-2">
+    <div className="flex min-h-0 min-w-0 flex-col gap-2">
       <div className="relative">
         <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
         <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('content.drive.search')} aria-label={t('content.drive.search')} dir="auto"
@@ -86,7 +88,7 @@ export default function DriveBrowser({ browse, selected, onSelect, used, languag
               {path.map((f, i) => (
                 <Fragment key={f.id}>
                   <Chevron size={12} className="shrink-0 text-fg-subtle" />
-                  <button onClick={() => setPath(path.slice(0, i + 1))} dir="auto" className={`max-w-[140px] truncate ${i === path.length - 1 ? 'font-bold text-fg' : 'text-brand hover:underline'}`}>{f.name}</button>
+                  <button onClick={() => setPath(path.slice(0, i + 1))} dir="auto" title={f.name} className={`max-w-[140px] truncate ${i === path.length - 1 ? 'font-bold text-fg' : 'text-brand hover:underline'}`}>{f.name}</button>
                 </Fragment>
               ))}
             </>
@@ -94,11 +96,11 @@ export default function DriveBrowser({ browse, selected, onSelect, used, languag
         </nav>
       )}
 
-      <div className="max-h-64 space-y-1.5 overflow-y-auto lg:max-h-[360px]">
+      <div className="max-h-64 space-y-1.5 overflow-y-auto overflow-x-hidden lg:max-h-[360px]">
         {data.folders.map(f => (
-          <button key={f.id} onClick={() => openFolder(f)} className="flex w-full items-center gap-2.5 rounded-xl border border-surface-3 bg-surface px-3 py-2.5 text-start hover:border-brand/50">
+          <button key={f.id} onClick={() => openFolder(f)} title={f.name} className="flex w-full items-center gap-2.5 rounded-xl border border-surface-3 bg-surface px-3 py-2.5 text-start hover:border-brand/50">
             <Folder size={17} className="shrink-0 text-warning" />
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold" dir="auto">{f.name}</span>
+            <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere]" dir="auto">{f.name}</span>
             <Chevron size={15} className="shrink-0 text-fg-subtle" />
           </button>
         ))}
@@ -106,14 +108,14 @@ export default function DriveBrowser({ browse, selected, onSelect, used, languag
           const on = selected?.id === v.id
           const locked = v.can_download === false
           return (
-            <button key={v.id} onClick={() => onSelect(v)} disabled={locked} aria-pressed={on} data-video
+            <button key={v.id} onClick={() => onSelect(v)} disabled={locked} aria-pressed={on} title={v.name} data-video
               className={`flex w-full items-center gap-3 rounded-2xl border p-2 text-start transition-colors disabled:opacity-45 ${on ? 'border-brand bg-brand/10 ring-1 ring-brand' : 'border-surface-3 bg-surface hover:border-brand/50'}`}>
               <span className={`relative flex shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand/30 to-surface-3 ${v.height > v.width ? 'h-14 w-10' : 'h-10 w-14'}`}>
                 <Film size={15} className="text-brand" />
                 <span className="absolute bottom-0.5 rounded bg-black/70 px-1 text-[9px] font-bold text-white">{videoLength(v.duration_seconds)}</span>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold" dir="auto">{v.name}</span>
+                <span className="line-clamp-2 text-sm font-semibold leading-snug [overflow-wrap:anywhere]" dir="auto">{v.name}</span>
                 <span className="block text-[11px] text-fg-subtle">{megabytes(v.size)}{v.width ? ` · ${v.height > v.width ? t('content.vertical') : t('content.horizontal')}` : ''}</span>
                 {locked && <span className="block text-[10px] font-bold text-danger">{t('content.drive.locked')}</span>}
                 {used.has(v.id) && <span className="text-[10px] font-bold text-warning">{t(`content.status.${used.get(v.id)}`)}</span>}
