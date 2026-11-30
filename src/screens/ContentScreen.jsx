@@ -97,6 +97,18 @@ export default function ContentScreen() {
     return () => clearInterval(id)
   }, [every, load])
 
+  // ─── لوحة الأداء ومراجعة الدكتور ───
+  const loadPerformance = useCallback((platform, days) => request(`/content/performance?platform=${platform}&days=${days}`), [])
+  const loadPost = useCallback((id) => request(`/content/performance/items/${id}`), [])
+  const [review, setReview] = useState({ queue: null, error: null, loading: true })
+  const loadReview = useCallback(() => request('/content/performance/review').then(
+    (queue) => setReview({ queue, error: null, loading: false }),
+    (err) => setReview(current => ({ ...current, error: err.message, loading: false }))
+  ), [])
+  useEffect(() => { loadReview() }, [loadReview])
+  const saveReview = (id, body) => request(`/content/performance/items/${id}/review`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const [version, setVersion] = useState(0)                 // زرار التحديث بيزوده عشان لوحة الأداء تقرا من جديد
+
   if (agent && agent.role !== 'admin') return <Navigate to="/" replace />
 
   const cancel = async (p) => {
@@ -120,6 +132,7 @@ export default function ContentScreen() {
   const refresh = async () => {
     if (refreshing) return
     setRefreshing(true)
+    loadReview(); setVersion(v => v + 1)
     const [postsOk, sourceOk] = await Promise.all([load(), checkSource(), loadHealth(true), new Promise(done => setTimeout(done, 600))])
     setRefreshing(false)
     if (postsOk && sourceOk) toast.success(t('content.refreshed'))
@@ -161,6 +174,7 @@ export default function ContentScreen() {
   return (
     <ContentView posts={posts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
-      onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail} />
+      onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
+      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} />
   )
 }
