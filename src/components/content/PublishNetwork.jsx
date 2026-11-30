@@ -8,7 +8,7 @@ import { currentTransfer, nextUp, duration, percent, num, dayTitle, dayKey, time
 
 const BRAND = 'rgb(var(--color-brand))'
 
-export default function PublishNetwork({ posts, sourceError, language, now }) {
+export default function PublishNetwork({ posts, sourceError, health, language, now }) {
   const { t } = useTranslation()
   const boxRef = useRef(null)
   const nodes = useRef({})
@@ -59,6 +59,8 @@ export default function PublishNetwork({ posts, sourceError, language, now }) {
   }, [measure])
 
   const transfer = currentTransfer(posts)
+  // أي منصة ربطها واقع: العلامة فوق الشبكة ماتقولش "جاهزة"
+  const anyDown = PLATFORMS.some(p => health?.items?.[p.key] && !health.items[p.key].ok)
   const upcoming = nextUp(posts, now)
   const of = (platform) => posts.filter(p => p.platform === platform)
   const hubText = { download: 'downloading', upload: 'sending', processing: 'theyProcess', publishing: 'publishingNow' }
@@ -67,12 +69,15 @@ export default function PublishNetwork({ posts, sourceError, language, now }) {
     if (key === 'drive') return transfer?.phase === 'download' ? 'active' : sourceError ? 'broken' : 'idle'
     const platform = PLATFORMS.find(p => p.key === key)
     if (!platform.available) return 'off'
+    if (down(key)) return 'broken'
     if (transfer && transfer.post.platform === key && transfer.phase !== 'download') return 'active'
     return of(key).some(x => x.status === 'uploaded') ? 'waiting' : 'idle'
   }
 
+  const down = (key) => health?.items?.[key] && !health.items[key].ok
   const platformLine = (p) => {
     if (!p.available) return t('content.net.soon')
+    if (down(p.key)) return <span className="font-bold text-danger">{t('content.health.down')}</span>
     if (transfer?.post.platform === p.key) {
       if (transfer.phase === 'upload') return `${t('content.net.uploading')} ${percent(transfer.percent, language)}`
       return t(transfer.phase === 'processing' ? 'content.net.processing' : transfer.phase === 'publishing' ? 'content.net.publishing' : 'content.net.preparing')
@@ -88,9 +93,9 @@ export default function PublishNetwork({ posts, sourceError, language, now }) {
       <div className="pointer-events-none absolute inset-0 content-grid-bg" />
       <div className="relative flex items-center justify-between gap-2 px-4 pt-4 sm:px-6">
         <h2 className="text-sm font-bold">{t('content.net.title')}</h2>
-        <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${sourceError ? 'bg-danger/15 text-danger' : transfer ? 'bg-warning/15 text-warning' : 'bg-success/10 text-success'}`}>
-          <span className={`h-1.5 w-1.5 rounded-full ${sourceError ? 'bg-danger pulse-dot' : transfer ? 'bg-warning pulse-dot' : 'bg-success'}`} />
-          {sourceError ? t('content.net.broken') : transfer ? t('content.net.busy') : t('content.net.idle')}
+        <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${sourceError || anyDown ? 'bg-danger/15 text-danger' : transfer ? 'bg-warning/15 text-warning' : 'bg-success/10 text-success'}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${sourceError || anyDown ? 'bg-danger pulse-dot' : transfer ? 'bg-warning pulse-dot' : 'bg-success'}`} />
+          {sourceError ? t('content.net.broken') : anyDown ? t('content.health.down') : transfer ? t('content.net.busy') : t('content.net.idle')}
         </span>
       </div>
 
@@ -132,9 +137,9 @@ export default function PublishNetwork({ posts, sourceError, language, now }) {
             const active = linkState(p.key) === 'active'
             const queued = of(p.key).filter(x => ['scheduled', 'uploaded'].includes(x.status)).length
             return (
-              <div key={p.key} className={`flex min-w-0 flex-col items-center gap-1.5 text-center md:w-56 md:flex-row md:gap-3 md:text-start ${p.available ? '' : 'opacity-45'}`}>
+              <div key={p.key} title={down(p.key) ? health.items[p.key].error : undefined} className={`flex min-w-0 flex-col items-center gap-1.5 text-center md:w-56 md:flex-row md:gap-3 md:text-start ${p.available ? '' : 'opacity-45'}`}>
                 <div className="relative shrink-0">
-                  <Node refCallback={setNode(p.key)} size={54} color={p.color} dashed={!p.available} glow={active}
+                  <Node refCallback={setNode(p.key)} size={54} color={down(p.key) ? 'rgb(var(--color-danger))' : p.color} dashed={!p.available} glow={active || down(p.key)}
                     ring={active ? transfer.percent : null} spin={active && transfer.percent == null}>
                     <p.Icon size={23} style={{ color: p.color }} />
                   </Node>

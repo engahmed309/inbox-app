@@ -1,7 +1,7 @@
 // تخطيط شاشة نشر المحتوى (عرض بس — البيانات والطلبات في screens/ContentScreen.jsx)
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Clapperboard, Plus, RefreshCw, AlertTriangle, History, Clock } from 'lucide-react'
+import { Clapperboard, Plus, RefreshCw, AlertTriangle, History, Clock, Unplug } from 'lucide-react'
 import BackArrow from '../BackArrow'
 import PublishNetwork from './PublishNetwork'
 import PublishCalendar from './PublishCalendar'
@@ -11,7 +11,7 @@ import ScheduleModal from './ScheduleModal'
 import { platformOf } from './platforms'
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit }) {
+export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -23,6 +23,8 @@ export default function ContentView({ posts, browse, sourceError, loading, disab
 
   const upcoming = posts.filter(p => ['scheduled', 'uploading', 'uploaded'].includes(p.status)).sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at)).slice(0, 5)
   const failed = posts.filter(p => p.status === 'failed')
+  const broken = Object.entries(health?.items || {}).filter(([, item]) => !item.ok)
+  const nameOf = (key) => (key === 'drive' ? 'Google Drive' : platformOf(key).name)
   const recent = allEvents(posts).slice(0, 8)
   const showDay = (key) => { setSelected(key); setMonth(key.slice(0, 7)); setOpenDay(key) }
   const showPost = (post) => showDay(dayKey(post.scheduled_at))
@@ -50,12 +52,19 @@ export default function ContentView({ posts, browse, sourceError, loading, disab
           {loading && <p className="py-4 text-center text-sm text-fg-subtle">{t('content.loading')}</p>}
           {!disabled && !loading && (
             <>
+              {broken.length > 0 && (
+                <div role="alert" className="space-y-1 rounded-2xl border border-danger/50 bg-danger/10 px-4 py-3 text-danger">
+                  <p className="flex items-center gap-2 text-xs font-bold"><Unplug size={16} className="shrink-0" />{t('content.health.banner')}</p>
+                  {broken.map(([key, item]) => <p key={key} className="break-words ps-6 text-[11px]"><b>{nameOf(key)}:</b> <bdi>{item.error}</bdi></p>)}
+                  <p className="ps-6 text-[10px] opacity-80">{t('content.health.checkedAt', { time: timeCairo(health.checked_at, language) })}</p>
+                </div>
+              )}
               {failed.length > 0 && (
                 <button onClick={() => showPost(failed[0])} className="flex w-full items-center gap-2 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-start text-xs font-semibold text-danger">
                   <AlertTriangle size={16} className="shrink-0" /><span className="flex-1">{t('content.failedBanner', { value: num(failed.length, language) })}</span><span className="underline">{t('content.show')}</span>
                 </button>
               )}
-              <PublishNetwork posts={posts} sourceError={sourceError} language={language} now={now} />
+              <PublishNetwork posts={posts} sourceError={sourceError || health?.items?.drive?.error} health={health} language={language} now={now} />
               <PublishCalendar posts={posts} language={language} today={today} month={month} onMonth={setMonth} selected={selected} onOpenDay={showDay}
                 platform={platform} onPlatform={setPlatform} showCancelled={showCancelled} onShowCancelled={setShowCancelled} />
               <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -98,7 +107,7 @@ export default function ContentView({ posts, browse, sourceError, loading, disab
       )}
 
       {scheduling && (
-        <ScheduleModal posts={posts} browse={browse} language={language} now={now} day={scheduling} onClose={() => setScheduling(null)}
+        <ScheduleModal posts={posts} browse={browse} health={health} language={language} now={now} day={scheduling} onClose={() => setScheduling(null)}
           onSubmit={async (payload) => {
             const ok = await onSubmit(payload)
             if (ok) { setScheduling(null); showPost(payload[0]) }

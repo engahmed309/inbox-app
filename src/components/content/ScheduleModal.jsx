@@ -1,14 +1,13 @@
 // نافذة الجدولة: الفيديو ← المنصات ← نص كل منصة ← الميعاد (بتوقيت القاهرة) ← ملخص هيحصل إيه وإمتى
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus, Send, FileEdit } from 'lucide-react'
+import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus, Send, FileEdit, Unplug } from 'lucide-react'
 import { cairoInputToIso, isoToCairoInput } from '../../lib/cairoTime'
 import { PLATFORMS, reelProblem, tiktokProblem, facebookProblem, platformOf, MAX_CAPTION } from './platforms'
 import DriveBrowser from './DriveBrowser'
-import { todayKey, dayKey, dayTitle, timeCairo } from './contentUtils'
+import { todayKey, dayKey, dayTitle, timeCairo, youtubeLeadMs } from './contentUtils'
 
 const PRIVACY_ICON = { public: Globe, unlisted: Link2, private: Lock }
-const LEAD_MS = 60 * 60 * 1000          // يوتيوب: الرفع قبل الميعاد بساعة
 const IG_LEAD_MS = 30 * 60 * 1000       // إنستجرام: التجهيز قبل الميعاد بنص ساعة
 
 // لو المستخدم اختار يوم من التقويم بنبدأ بيه الساعة ٨ مساءً، ولو النهارده يبقى بعد ساعتين من دلوقتي
@@ -17,7 +16,7 @@ function initialWhen(day, now) {
   return day && day > todayKey(now) ? `${day}T20:00` : soon
 }
 
-export default function ScheduleModal({ posts, browse, language, now, day, onClose, onSubmit }) {
+export default function ScheduleModal({ posts, browse, health, language, now, day, onClose, onSubmit }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState(null)
   const [chosen, setChosen] = useState(['youtube'])
@@ -30,6 +29,7 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
   const [fbDraft, setFbDraft] = useState(false)
   const [when, setWhen] = useState(() => initialWhen(day, now))
   const [saving, setSaving] = useState(false)
+  const [confirming, setConfirming] = useState(false)      // خطوة التأكيد قبل أي نشر للناس
   const [date, time] = when.split('T')
 
   useEffect(() => {
@@ -69,9 +69,14 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
   const at = cairoInputToIso(when)
   const past = !at || new Date(at).getTime() < now
   const ready = selected && title.trim() && targets.length > 0 && !past && !captionBad && !youtubeBad && !saving
+  // اللي هيشوفه الناس (غير المسودات وغير المدرج والخاص)
+  const publicTargets = targets.filter(k => k === 'instagram' || (k === 'youtube' && privacy === 'public') || (k === 'tiktok' && !ttDraft) || (k === 'facebook' && !fbDraft))
+  const downTargets = targets.filter(k => health?.items?.[k] && !health.items[k].ok)
 
-  const save = async () => {
+  const save = async (confirmed) => {
     if (!ready) return
+    if (publicTargets.length && confirmed !== true) return setConfirming(true)
+    setConfirming(false)
     setSaving(true)
     const common = { drive_file_id: selected.id, title: title.trim(), scheduled_at: at }
     const ok = await onSubmit(targets.map(platform => (platform === 'youtube'
@@ -93,8 +98,9 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
   const summary = () => {
     const lines = []
     if (toYoutube) {
+      const lead = youtubeLeadMs(selected?.size)
       if (privacy !== 'public') lines.push(t(privacy === 'unlisted' ? 'content.summaryUnlisted' : 'content.summaryPrivate', { publish: moment(at) }))
-      else lines.push(startsNow(LEAD_MS) ? t('content.summaryPublicNow', { publish: moment(at) }) : t('content.summaryPublic', { upload: moment(before(LEAD_MS)), publish: moment(at) }))
+      else lines.push(startsNow(lead) ? t('content.summaryPublicNow', { publish: moment(at) }) : t('content.summaryPublic', { upload: moment(before(lead)), publish: moment(at) }))
     }
     if (toInstagram) lines.push(startsNow(IG_LEAD_MS) ? t('content.summaryInstagramNow', { publish: moment(at) }) : t('content.summaryInstagram', { prepare: moment(before(IG_LEAD_MS)), publish: moment(at) }))
     if (toTiktok) lines.push(t(ttDraft ? 'content.summaryTiktokDraft' : 'content.summaryTiktok', { publish: moment(at) }))
@@ -105,7 +111,7 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm lg:items-center lg:p-6" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={t('content.schedule')} onClick={e => e.stopPropagation()}
-        className="slide-in flex max-h-[94%] w-full flex-col overflow-hidden rounded-t-3xl bg-surface-2 shadow-2xl lg:max-w-4xl lg:rounded-3xl">
+        className="slide-in relative flex max-h-[94%] w-full flex-col overflow-hidden rounded-t-3xl bg-surface-2 shadow-2xl lg:max-w-4xl lg:rounded-3xl">
         <header className="flex items-center gap-2 border-b border-surface-3 px-4 py-3">
           <CalendarPlus size={18} className="text-brand" />
           <h2 className="flex-1 text-sm font-bold">{t('content.schedule')}</h2>
@@ -150,6 +156,7 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
                 <p key={p.key} className="mt-1.5 text-[11px] font-semibold text-warning">{p.name}: {t(`content.blocked.${blocked(p.key)}`)}</p>
               ))}
               {selected && targets.length === 0 && <p className="mt-1.5 text-[11px] font-semibold text-danger">{t('content.pickPlatform')}</p>}
+              {downTargets.map(k => <p key={k} className="mt-1.5 flex gap-1.5 text-[11px] font-semibold text-danger"><Unplug size={13} className="mt-0.5 shrink-0" /><span>{t('content.health.pickWarning', { platform: platformOf(k).name })} <bdi>{health.items[k].error}</bdi></span></p>)}
             </div>
 
             <label className="block">
@@ -215,10 +222,28 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
           <div className={`mb-2 flex-1 text-xs leading-relaxed lg:mb-0 ${past ? 'font-bold text-danger' : 'text-fg-muted'}`}>
             {past ? <p>{t('content.pastTime')}</p> : summary().map(line => <p key={line}>{line}</p>)}
           </div>
-          <button onClick={save} disabled={!ready} className="w-full shrink-0 rounded-xl bg-brand px-8 py-3 text-sm font-bold text-white disabled:opacity-40 lg:w-auto">
+          <button onClick={() => save()} disabled={!ready} className="w-full shrink-0 rounded-xl bg-brand px-8 py-3 text-sm font-bold text-white disabled:opacity-40 lg:w-auto">
             {saving ? t('content.saving') : t('content.save')}
           </button>
         </footer>
+
+        {confirming && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 p-4">
+            <div role="alertdialog" aria-modal="true" aria-label={t('content.confirm.title')} className="slide-in w-full max-w-md space-y-3 rounded-2xl bg-surface-2 p-4 shadow-2xl">
+              <h3 className="flex items-center gap-2 text-sm font-extrabold"><Globe size={17} className="text-warning" />{t('content.confirm.title')}</h3>
+              <p className="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere]" dir="auto">{title}</p>
+              <p className="line-clamp-1 text-[11px] text-fg-subtle [overflow-wrap:anywhere]" dir="auto">{selected.name}</p>
+              <ul className="space-y-1.5">
+                {publicTargets.map(k => { const item = platformOf(k); return <li key={k} className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-xs font-bold"><item.Icon size={15} style={{ color: item.color }} />{item.name}</li> })}
+              </ul>
+              <p className="rounded-xl bg-warning/10 px-3 py-2 text-xs font-bold text-warning">{t('content.confirm.when', { time: moment(at) })}</p>
+              <div className="flex gap-2">
+                <button onClick={() => save(true)} className="flex-1 rounded-xl bg-brand py-2.5 text-sm font-bold text-white">{t('content.confirm.yes')}</button>
+                <button onClick={() => setConfirming(false)} className="rounded-xl bg-surface-3 px-5 py-2.5 text-sm font-semibold text-fg-muted">{t('content.confirm.back')}</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

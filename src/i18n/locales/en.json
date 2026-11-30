@@ -2891,7 +2891,8 @@
       "results": "Search results",
       "more": "Load more",
       "locked": "The owner blocked downloading",
-      "selected": "Selected video"
+      "selected": "Selected video",
+      "tooBig": "Larger than {{size}}: upload it from the platform itself"
     },
     "openOn": "Open on {{platform}}",
     "platformPick": "Platforms (pick one or more)",
@@ -2976,6 +2977,18 @@
     },
     "fbDraftNote": "The video and caption are saved as a draft on the Facebook Page; nothing goes public.",
     "summaryFacebook": "Facebook: we upload it half an hour before, and it appears on the Page {{publish}}.",
-    "summaryFacebookDraft": "Facebook: saved as a draft on the Page {{publish}}; nothing goes public."
+    "summaryFacebookDraft": "Facebook: saved as a draft on the Page {{publish}}; nothing goes public.",
+    "health": {
+      "banner": "A connection is down; publishing there will fail until it is fixed:",
+      "checkedAt": "Last check {{time}} · the refresh button checks again",
+      "down": "Disconnected",
+      "pickWarning": "{{platform}} is disconnected right now:"
+    },
+    "confirm": {
+      "title": "This will go public",
+      "when": "Publish time: {{time}}",
+      "yes": "Confirm schedule",
+      "back": "Back"
+    }
   }
 }

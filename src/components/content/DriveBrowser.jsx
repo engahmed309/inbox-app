@@ -21,6 +21,7 @@ export default function DriveBrowser({ browse, selected, onSelect, used, languag
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [hasPublish, setHasPublish] = useState(true)
+  const [maxBytes, setMaxBytes] = useState(null)     // أكبر حجم مسموح (من السيرفر)
   const latest = useRef(0)                            // رد قديم وصل متأخر مايمسحش الجديد
   const browseRef = useRef(browse)
   browseRef.current = browse
@@ -43,6 +44,7 @@ export default function DriveBrowser({ browse, selected, onSelect, used, languag
       const res = await browseRef.current({ ...JSON.parse(key), ...(pageToken ? { page_token: pageToken } : {}) })
       if (ticket !== latest.current) return
       if (res.has_publish_folder !== undefined) setHasPublish(res.has_publish_folder)
+      if (res.max_bytes) setMaxBytes(res.max_bytes)
       // مفيش فولدر نشر متحدد على السيرفر: نبدأ بالأحدث
       if (res.has_publish_folder === false) setTab(current => (current === 'publish' ? 'recent' : current))
       setData(prev => ({
@@ -106,7 +108,8 @@ export default function DriveBrowser({ browse, selected, onSelect, used, languag
         ))}
         {data.videos.map(v => {
           const on = selected?.id === v.id
-          const locked = v.can_download === false
+          const tooBig = !!maxBytes && v.size > maxBytes
+          const locked = v.can_download === false || tooBig
           return (
             <button key={v.id} onClick={() => onSelect(v)} disabled={locked} aria-pressed={on} title={v.name} data-video
               className={`flex w-full items-center gap-3 rounded-2xl border p-2 text-start transition-colors disabled:opacity-45 ${on ? 'border-brand bg-brand/10 ring-1 ring-brand' : 'border-surface-3 bg-surface hover:border-brand/50'}`}>
@@ -117,7 +120,7 @@ export default function DriveBrowser({ browse, selected, onSelect, used, languag
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-sm font-semibold leading-snug [overflow-wrap:anywhere]" dir="auto">{v.name}</span>
                 <span className="block text-[11px] text-fg-subtle">{megabytes(v.size)}{v.width ? ` · ${v.height > v.width ? t('content.vertical') : t('content.horizontal')}` : ''}</span>
-                {locked && <span className="block text-[10px] font-bold text-danger">{t('content.drive.locked')}</span>}
+                {locked && <span className="block text-[10px] font-bold text-danger">{tooBig ? t('content.drive.tooBig', { size: megabytes(maxBytes) }) : t('content.drive.locked')}</span>}
                 {used.has(v.id) && <span className="text-[10px] font-bold text-warning">{t(`content.status.${used.get(v.id)}`)}</span>}
               </span>
               {on && <Check size={17} className="shrink-0 text-brand" />}

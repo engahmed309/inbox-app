@@ -95,3 +95,6 @@ export function summarize(list) {
   const count = (statuses) => list.filter(p => statuses.includes(p.status)).length
   return { total: list.filter(p => p.status !== 'cancelled').length, published: count(['published']), waiting: count(['scheduled', 'uploading', 'uploaded']), failed: count(['failed']), cancelled: count(['cancelled']) }
 }
+
+// يوتيوب العام بيبدأ الرفع قبل الميعاد: ساعة، وساعتين فوق ١ جيجا، و٣ ساعات فوق ٣ جيجا (نفس حساب السيرفر)
+export const youtubeLeadMs = (size) => (size > 3 * 1073741824 ? 180 : size > 1073741824 ? 120 : 60) * 60000

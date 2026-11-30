@@ -30,6 +30,7 @@ export default function ContentScreen() {
   const [error, setError] = useState(null)
   const [busyId, setBusyId] = useState(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [health, setHealth] = useState(null)
   const [now, setNow] = useState(() => Date.now())
 
   const load = useCallback(async () => {
@@ -58,7 +59,17 @@ export default function ContentScreen() {
   }, [])
   const checkSource = useCallback(() => browse({ view: 'recent' }).then(() => true, () => false), [browse])
 
-  useEffect(() => { load(); checkSource() }, [load, checkSource])
+  // حالة ربط Drive والمنصات (السيرفر بيفحصها كل ٣ ساعات). force = فحص دلوقتي
+  const loadHealth = useCallback(async (force) => {
+    try { const data = await request(`/content/health${force ? '?force=1' : ''}`); setHealth(data); return true }
+    catch { return false }
+  }, [])
+
+  useEffect(() => { load(); checkSource(); loadHealth() }, [load, checkSource, loadHealth])
+  useEffect(() => {
+    const id = setInterval(() => { if (document.visibilityState === 'visible') loadHealth() }, 10 * 60000)
+    return () => clearInterval(id)
+  }, [loadHealth])
 
   // أثناء الرفع (أو قرب ميعاده) بنسأل كل ثانية ونص عشان الحركة والنسبة تبقى حية، وغير كده على مهلنا
   const live = posts.some(p => p.status === 'uploading')
@@ -94,7 +105,7 @@ export default function ContentScreen() {
   const refresh = async () => {
     if (refreshing) return
     setRefreshing(true)
-    const [postsOk, sourceOk] = await Promise.all([load(), checkSource(), new Promise(done => setTimeout(done, 600))])
+    const [postsOk, sourceOk] = await Promise.all([load(), checkSource(), loadHealth(true), new Promise(done => setTimeout(done, 600))])
     setRefreshing(false)
     if (postsOk && sourceOk) toast.success(t('content.refreshed'))
     else toast.error(t('content.refreshFailed'))
@@ -113,7 +124,7 @@ export default function ContentScreen() {
   }
 
   return (
-    <ContentView posts={posts} browse={browse} sourceError={sourceError} loading={loading} disabled={disabled} error={error} busyId={busyId}
+    <ContentView posts={posts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} />
   )
