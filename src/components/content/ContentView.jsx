@@ -12,10 +12,11 @@ import EditModal from './EditModal'
 import MoveDialog from './MoveDialog'
 import PerformanceView from './performance/PerformanceView'
 import ReviewView from './performance/ReviewView'
+import ReviewerView from './reviewer/ReviewerView'
 import { platformOf } from './platforms'
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance }) {
+export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -26,7 +27,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
   const [scheduling, setScheduling] = useState(null)       // اليوم اللي هنبدأ بيه، أو null = النافذة مقفولة
   const [editing, setEditing] = useState(null)             // { id, day? } المنشور اللي بيتعدل
   const [moving, setMoving] = useState(null)               // { id, day } المنشور اللي اتسحب ليوم تاني
-  const [tab, setTab] = useState('publish')                 // publish | performance | review
+  const [tab, setTab] = useState('publish')                 // publish | reviewer | performance | review
   const queueCounts = performance?.review.queue?.counts
   // قرار اتحفظ: نحدّث العدادات وقايمة المراجعة
   const reviewSaved = () => performance.loadReview()
@@ -56,10 +57,10 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           <button onClick={onRefresh} disabled={refreshing} aria-busy={refreshing || undefined} title={t('content.refresh')} aria-label={t('content.refresh')} className={`flex h-9 w-9 items-center justify-center rounded-xl hover:bg-surface-3 hover:text-fg ${refreshing ? 'text-brand' : 'text-fg-muted'}`}><RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /></button>
           {!disabled && <button onClick={() => setScheduling(today)} className="flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-xs font-bold text-white shadow-lg shadow-brand/30 hover:bg-brand-dark"><Plus size={15} /> {t('content.schedule')}</button>}
         </div>
-        <nav className="mx-auto flex max-w-6xl gap-1 px-3 pb-2 sm:px-4" role="tablist" aria-label={t('content.title')}>
-          {['publish', 'performance', 'review'].map(key => (
+        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-2 sm:px-4" role="tablist" aria-label={t('content.title')}>
+          {['publish', 'reviewer', 'performance', 'review'].map(key => (
             <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`flex flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold sm:flex-none sm:px-5${tab === key ? 'bg-brand/15 text-brand' : 'text-fg-muted hover:bg-surface-3'}`}>
+              className={`flex flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-[11px] font-bold sm:flex-none sm:px-5 sm:text-xs ${tab === key ? 'bg-brand/15 text-brand' : 'text-fg-muted hover:bg-surface-3'}`}>
               {t(`content.perf.tab.${key}`)}
               {key === 'review' && queueCounts?.waiting_high > 0 && <span className="rounded-full bg-danger px-1.5 text-[10px] font-bold text-white">{num(queueCounts.waiting_high, language)}</span>}
             </button>
@@ -72,6 +73,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           {disabled && <p className="py-10 text-center text-sm text-fg-muted">{t('content.disabled')}</p>}
           {error && <p className="rounded-2xl bg-danger/10 px-4 py-3 text-center text-sm text-danger">{error}</p>}
           {loading && <p className="py-4 text-center text-sm text-fg-subtle">{t('content.loading')}</p>}
+          {!disabled && tab === 'reviewer' && <ReviewerView language={language} browse={browse} reviewer={reviewer} />}
           {!disabled && tab === 'performance' && (
             <PerformanceView language={language} loadPerformance={performance.loadPerformance} loadPost={performance.loadPost}
               saveReview={async (id, body) => { const saved = await performance.saveReview(id, body); reviewSaved(); return saved }}

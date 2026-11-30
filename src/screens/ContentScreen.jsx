@@ -1,5 +1,5 @@
 // نشر المحتوى: جدولة فيديوهات من فولدر النشر على Drive (للأدمن بس). هنا البيانات والطلبات، والعرض في components/content
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { API_URL, apiFetch } from '../lib/supabase'
@@ -97,6 +97,9 @@ export default function ContentScreen() {
     return () => clearInterval(id)
   }, [every, load])
 
+  // ─── المراجع: تقييم فيديو قبل النشر ───
+  const reviewer = useMemo(() => ({ list: () => request('/content/reviews'), get: (id) => request(`/content/reviews/${id}`), create: (body) => post('/content/reviews', body) }), [])
+
   // ─── لوحة الأداء ومراجعة الدكتور ───
   const loadPerformance = useCallback((platform, days) => request(`/content/performance?platform=${platform}&days=${days}`), [])
   const loadPost = useCallback((id) => request(`/content/performance/items/${id}`), [])
@@ -175,6 +178,6 @@ export default function ContentScreen() {
     <ContentView posts={posts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
-      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} />
+      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} />
   )
 }

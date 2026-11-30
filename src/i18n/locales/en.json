@@ -3125,7 +3125,8 @@
       "tab": {
         "publish": "Publishing",
         "performance": "Performance",
-        "review": "Doctor review"
+        "review": "Doctor review",
+        "reviewer": "Review video"
       },
       "platform": "Platform",
       "period": "Period",
@@ -3332,6 +3333,76 @@
       "youtubeViews": "YouTube changed how views are counted on 27 August and 16 November 2026, so views before and after those dates are not like for like.",
       "youtubeSimple": "Topic analysis, observations, “× usual” and automatic flags need YouTube’s approval. Until then only totals and averages are shown.",
       "whatWorksSimple": "Average {{metric}} per post in each group, across {{posts}} posts. Calculated by Bridge. Updates on its own."
+    },
+    "reviewer": {
+      "title": "Review a video before it goes out",
+      "intro": "The reviewer looks at frames from the video (mostly the first 5 seconds), reads the on-screen text and caption, and judges the hook, appeal, clarity and platform policies. It is advice only: it never blocks publishing.",
+      "pick": "Pick a video from Drive",
+      "change": "Change",
+      "captionLabel": "Caption (optional)",
+      "scriptLabel": "Script: the spoken words (optional)",
+      "scriptHint": "The reviewer does not hear audio. Paste the words here and it will review them too.",
+      "start": "Review the video",
+      "spend": "Reviewer spend this month: ${{used}} of a ${{cap}} cap · a video takes about a minute and a half",
+      "empty": "No reviews yet.",
+      "off": "The reviewer is not enabled on the server.",
+      "stage": {
+        "queued": "Waiting its turn",
+        "download": "Downloading from Drive",
+        "frames": "Taking frames",
+        "thinking": "Reviewing and writing"
+      },
+      "verdict": {
+        "publish": "Publish as is",
+        "edit": "Publish after edits",
+        "reshoot": "Needs reshooting"
+      },
+      "hookShort": "Hook {{value}}/10",
+      "report": "Review report",
+      "doctor": "There is medical wording that needs the doctor’s approval before publishing.",
+      "doctorChanged": "The clinic’s medical rule changed the verdict: the doctor must approve before publishing.",
+      "basis": "Based on {{frames}} frames (widest gap {{gap}}s) and their on-screen text. No audio was heard and no script was given.",
+      "basisScript": "Based on {{frames}} frames (widest gap {{gap}}s) and the script you pasted. The audio itself was not heard.",
+      "score": {
+        "hook": "Hook",
+        "attraction": "Appeal",
+        "clarity": "Clarity"
+      },
+      "fixes": "What to change, in order",
+      "hook": "First 3 seconds",
+      "alternatives": "Suggested openings",
+      "claims": "Health claims",
+      "safer": "Safer wording",
+      "needsDoctor": "Needs the doctor",
+      "risk": {
+        "high": "High risk",
+        "medium": "Medium risk",
+        "low": "Low risk"
+      },
+      "source": {
+        "screen": "On screen",
+        "caption": "In the caption",
+        "script": "In the script"
+      },
+      "policy": "Platform policies",
+      "noPolicy": "No policy problem in what it saw.",
+      "metaAds": "If boosted as a Meta ad",
+      "solution": "Fix:",
+      "attraction": "Who it will attract",
+      "clarity": "Clarity",
+      "cta": "Call to book",
+      "markets": "Market fit",
+      "market": {
+        "gulf": "Gulf",
+        "maghreb": "Morocco and Algeria"
+      },
+      "caption": "Suggested caption",
+      "notChecked": "What was not checked",
+      "onScreen": "Text read from the screen",
+      "rules": "Review rules (updated {{date}}):",
+      "cost": "This review cost ${{value}} · {{model}}",
+      "again": "Review again",
+      "copy": "Copy"
     }
   }
 }
