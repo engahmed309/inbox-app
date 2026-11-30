@@ -1,13 +1,16 @@
-// نافذة الجدولة: الفيديو ← المنصات ← نص كل منصة ← الميعاد (بتوقيت القاهرة) ← ملخص هيحصل إيه وإمتى
+// نافذة الجدولة: الفيديو ← المنصات والنص ← الغلاف وشكل النشر ← المواعيد (بتوقيت القاهرة)، ومعاها معاينة حية
+// كل "خانة" (slot) = منشور واحد هيتعمل: منصة ببوستها، ومعاها ستوري لو اتطلب. وكل خانة ليها ميعادها
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus, Unplug } from 'lucide-react'
+import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus, Unplug, Eye } from 'lucide-react'
 import { cairoInputToIso, isoToCairoInput } from '../../lib/cairoTime'
 import { PLATFORMS, platformOf, MAX_CAPTION } from './platforms'
-import { formatFor, platformProblem, shapeOf, takesCover } from './publishFormats'
+import { formatFor, formatProblem, platformProblem, takenSlots, shapeOf, takesCover, coverFrame } from './publishFormats'
 import { coverForPlatform } from './coverImage'
-import CoverPicker from './CoverPicker'
+import CoverStudio from './CoverStudio'
 import PublishAs from './PublishAs'
+import PostPreview, { PreviewSheet, useThumbnail } from './PostPreview'
+import ScheduleTimes from './ScheduleTimes'
 import DriveBrowser from './DriveBrowser'
 import { todayKey, dayKey, dayTitle, timeCairo, youtubeLeadMs, videoLength } from './contentUtils'
 
@@ -20,7 +23,7 @@ function initialWhen(day, now) {
   return day && day > todayKey(now) ? `${day}T20:00` : soon
 }
 
-export default function ScheduleModal({ posts, browse, health, language, now, day, onClose, onSubmit, onUploadCover }) {
+export default function ScheduleModal({ posts, browse, health, language, now, day, onClose, onSubmit, onUploadCover, accounts, loadThumbnail }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState(null)
   const [chosen, setChosen] = useState(['youtube'])
@@ -32,13 +35,17 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
   const [ttDraft, setTtDraft] = useState(false)
   const [fbDraft, setFbDraft] = useState(false)
   const [formats, setFormats] = useState({})              // اختيار المستخدم لشكل النشر (من غيره: المقترح)
+  const [alsoStory, setAlsoStory] = useState({})          // "وكمان ستوري" لإنستجرام وفيسبوك
   const [cover, setCover] = useState(null)                // الغلاف المشترك
   const [ownCovers, setOwnCovers] = useState({})          // غلاف خاص بمنصة
   const [coverError, setCoverError] = useState(null)
   const [when, setWhen] = useState(() => initialWhen(day, now))
+  const [split, setSplit] = useState(false)               // ميعاد لكل منشور
+  const [times, setTimes] = useState({})
   const [saving, setSaving] = useState(false)
   const [confirming, setConfirming] = useState(false)      // خطوة التأكيد قبل أي نشر للناس
-  const [date, time] = when.split('T')
+  const [previewing, setPreviewing] = useState(false)
+  const frame = useThumbnail(selected?.id, loadThumbnail)
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
@@ -54,105 +61,113 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
     if (auto) setTitle(cleanName(v.name))
   }
 
+  const takenOf = (key) => (selected ? takenSlots(posts, selected.id, key) : new Set())
   // سبب إن المنصة ماتنفعش للفيديو المختار (أو null)
-  const blocked = (key) => {
-    if (!selected) return null
-    if (active.some(p => p.drive_file_id === selected.id && p.platform === key && p.status !== 'published')) return 'queued'
-    return platformProblem(key, selected)
-  }
+  const blocked = (key) => (selected ? platformProblem(key, selected, takenOf(key)) : null)
   const targets = chosen.filter(key => !blocked(key))
-  const toYoutube = targets.includes('youtube'), toInstagram = targets.includes('instagram'), toTiktok = targets.includes('tiktok'), toFacebook = targets.includes('facebook')
-  const shapes = Object.fromEntries(targets.map(k => [k, formatFor(k, selected, formats[k])]))
-  const isStory = (k) => shapes[k] === 'story'
-  const drafts = { tiktok: ttDraft, facebook: fbDraft && !isStory('facebook') }
+  const shapes = Object.fromEntries(targets.map(k => [k, formatFor(k, selected, formats[k], takenOf(k))]))
+  const drafts = { tiktok: ttDraft, facebook: fbDraft && shapes.facebook !== 'story' }
   const setDraft = (k, value) => (k === 'tiktok' ? setTtDraft(value) : setFbDraft(value))
-  const coverOf = (k) => (takesCover(k, shapes[k], drafts[k]) ? ownCovers[k] || cover : null)
-  const anyCover = targets.some(k => takesCover(k, shapes[k], drafts[k]))
-  // إنستجرام وتيك توك وفيسبوك ليهم كابشن واحد. مسودة تيك توك والستوري مابياخدوش كابشن
-  const captioned = targets.filter(k => k !== 'youtube' && !isStory(k) && !(k === 'tiktok' && ttDraft))
-  const toSocial = captioned.length > 0
-  const socialNames = captioned.map(k => platformOf(k).name).join(' + ')
+  const storyOn = (k) => !!alsoStory[k] && !!shapes[k] && shapes[k] !== 'story' && !formatProblem(k, 'story', selected, takenOf(k))
   const toggle = (key) => setChosen(list => (list.includes(key) ? list.filter(x => x !== key) : [...list, key]))
 
+  const slots = targets.flatMap(platform => [
+    { key: platform, platform, format: shapes[platform], draft: !!drafts[platform] },
+    ...(storyOn(platform) ? [{ key: `${platform}:story`, platform, format: 'story', draft: false }] : [])
+  ]).map(slot => {
+    const value = (split && times[slot.key]) || when
+    return { ...slot, when: value, at: cairoInputToIso(value) }
+  })
+  const coverOf = (slot) => (takesCover(slot.platform, slot.format, slot.draft) ? ownCovers[slot.platform] || cover : null)
+  const covered = slots.filter(s => takesCover(s.platform, s.format, s.draft))
+  // الأماكن اللي الغلاف المشترك هيظهر فيها (اللي ليها غلاف خاص مش منها)
+  const spots = covered.filter(s => !ownCovers[s.platform]).map(s => ({ ...s, frame: coverFrame(s.platform, s.format, selected) }))
+
+  const toYoutube = targets.includes('youtube'), toInstagram = targets.includes('instagram')
+  // إنستجرام وتيك توك وفيسبوك ليهم كابشن واحد. مسودة تيك توك والستوري مابياخدوش كابشن
+  const captioned = slots.filter(s => s.platform !== 'youtube' && s.format !== 'story' && !(s.platform === 'tiktok' && s.draft))
+  const toSocial = captioned.length > 0
+  const socialNames = captioned.map(s => platformOf(s.platform).name).join(' + ')
   const shared = toYoutube && sameText
   const socialText = shared ? description : caption
   const tooManyTags = toInstagram && (socialText.match(/#[^\s#]+/g) || []).length > 30
   const captionBad = toSocial && (socialText.length > MAX_CAPTION || tooManyTags)
   const youtubeBad = toYoutube && /[<>]/.test(title + description)
 
-  const at = cairoInputToIso(when)
-  const past = !at || new Date(at).getTime() < now
-  const ready = selected && title.trim() && targets.length > 0 && !past && !captionBad && !youtubeBad && !saving
+  const moment = (iso) => `${dayTitle(dayKey(iso), language)} ${timeCairo(iso, language)}`
+  const slotName = (s) => `${platformOf(s.platform).name}${s.format ? ` · ${t(`content.format.${s.format}`)}` : ''}`
+  const isPast = (iso) => !iso || new Date(iso).getTime() < now
+  const late = slots.find(s => isPast(s.at))
+  const past = slots.length ? !!late : isPast(cairoInputToIso(when))
+  const ready = selected && title.trim() && slots.length > 0 && !past && !captionBad && !youtubeBad && !saving
   // اللي هيشوفه الناس (غير المسودات وغير المدرج والخاص)
-  const publicTargets = targets.filter(k => (k === 'youtube' ? privacy === 'public' : !drafts[k]))
+  const publicSlots = slots.filter(s => (s.platform === 'youtube' ? privacy === 'public' : !s.draft))
   const downTargets = targets.filter(k => health?.items?.[k] && !health.items[k].ok)
+
+  const textOf = (s) => (s.platform === 'youtube' ? description : s.format === 'story' || (s.platform === 'tiktok' && s.draft) ? '' : socialText)
+  const previewItems = selected ? slots.map(s => ({ ...s, title, text: textOf(s), cover: coverOf(s)?.url || null, privacy: s.platform === 'youtube' ? privacy : null })) : []
+  const preview = { items: previewItems, video: selected, frame, accounts, language }
 
   const save = async (confirmed) => {
     if (!ready) return
-    if (publicTargets.length && confirmed !== true) return setConfirming(true)
+    if (publicSlots.length && confirmed !== true) return setConfirming(true)
     setConfirming(false)
     setSaving(true)
-    const common = { drive_file_id: selected.id, title: title.trim(), scheduled_at: at }
     setCoverError(null)
     const covers = {}
     try {
       const uploaded = new Map()                  // نفس الصورة لكذا منصة بتترفع مرة واحدة
-      for (const platform of targets) {
-        const chosenCover = coverOf(platform)
+      for (const slot of slots) {
+        const chosenCover = coverOf(slot)
         if (!chosenCover) continue
-        const image = await coverForPlatform(chosenCover, platform)
+        const image = await coverForPlatform(chosenCover, slot.platform)
         if (!uploaded.has(image.blob)) uploaded.set(image.blob, await onUploadCover(image.blob))
-        covers[platform] = uploaded.get(image.blob)
+        covers[slot.key] = uploaded.get(image.blob)
       }
     } catch (err) { setCoverError(err.message); setSaving(false); return }
-    const ok = await onSubmit(targets.map(platform => ({
-      ...common, platform, format: shapes[platform], cover: covers[platform],
-      ...(platform === 'youtube' ? { description, privacy } : { description: isStory(platform) ? '' : socialText, privacy: drafts[platform] ? 'private' : 'public' })
+    const ok = await onSubmit(slots.map(slot => ({
+      drive_file_id: selected.id, title: title.trim(), scheduled_at: slot.at, platform: slot.platform, format: slot.format, cover: covers[slot.key],
+      ...(slot.platform === 'youtube' ? { description, privacy } : { description: slot.format === 'story' ? '' : socialText, privacy: slot.draft ? 'private' : 'public' })
     })))
     if (!ok) setSaving(false)
   }
 
-  const quick = [[0, '20:00', 'tonight'], [1, '12:00', 'tomorrowNoon'], [1, '20:00', 'tomorrowNight']]
-    .map(([days, clock, key]) => ({ key, value: `${todayKey(now + days * 86400000)}T${clock}` }))
-    .filter(q => new Date(cairoInputToIso(q.value)).getTime() > now)
-
   const field = 'w-full rounded-xl border border-surface-3 bg-surface px-3 py-2.5 text-sm text-fg outline-none focus:border-brand'
   const label = 'mb-1.5 block text-[11px] font-bold text-fg-muted'
-  const moment = (iso) => `${dayTitle(dayKey(iso), language)} ${timeCairo(iso, language)}`
-  const before = (lead) => new Date(Math.max(now, new Date(at).getTime() - lead)).toISOString()
-  const startsNow = (lead) => new Date(at).getTime() - lead <= now
 
-  const summary = () => {
-    const lines = []
-    if (toYoutube) {
+  const line = (s) => {
+    const publish = moment(s.at)
+    const before = (lead) => moment(new Date(Math.max(now, new Date(s.at).getTime() - lead)).toISOString())
+    const startsNow = (lead) => new Date(s.at).getTime() - lead <= now
+    const format = s.format ? t(`content.format.${s.format}`) : ''
+    if (s.platform === 'youtube') {
       const lead = youtubeLeadMs(selected?.size)
-      if (privacy !== 'public') lines.push(t(privacy === 'unlisted' ? 'content.summaryUnlisted' : 'content.summaryPrivate', { publish: moment(at) }))
-      else lines.push(startsNow(lead) ? t('content.summaryPublicNow', { publish: moment(at) }) : t('content.summaryPublic', { upload: moment(before(lead)), publish: moment(at) }))
+      if (privacy !== 'public') return t(privacy === 'unlisted' ? 'content.summaryUnlisted' : 'content.summaryPrivate', { publish })
+      return startsNow(lead) ? t('content.summaryPublicNow', { publish }) : t('content.summaryPublic', { upload: before(lead), publish })
     }
-    const named = (k) => t(`content.format.${shapes[k]}`)
-    if (toInstagram) lines.push(startsNow(IG_LEAD_MS) ? t('content.summaryInstagramNow', { format: named('instagram'), publish: moment(at) }) : t('content.summaryInstagram', { format: named('instagram'), prepare: moment(before(IG_LEAD_MS)), publish: moment(at) }))
-    if (toTiktok) lines.push(t(ttDraft ? 'content.summaryTiktokDraft' : 'content.summaryTiktok', { publish: moment(at) }))
-    if (toFacebook) lines.push(t(drafts.facebook ? 'content.summaryFacebookDraft' : shapes.facebook === 'video' ? 'content.summaryFacebookVideo' : 'content.summaryFacebook', { format: named('facebook'), publish: moment(at) }))
-    return lines
+    if (s.platform === 'instagram') return startsNow(IG_LEAD_MS) ? t('content.summaryInstagramNow', { format, publish }) : t('content.summaryInstagram', { format, prepare: before(IG_LEAD_MS), publish })
+    if (s.platform === 'tiktok') return t(s.draft ? 'content.summaryTiktokDraft' : 'content.summaryTiktok', { publish })
+    if (s.draft) return t('content.summaryFacebookDraft', { publish })
+    return t(s.format === 'video' ? 'content.summaryFacebookVideo' : 'content.summaryFacebook', { format, publish })
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm lg:items-center lg:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm lg:items-center lg:p-5" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={t('content.schedule')} onClick={e => e.stopPropagation()}
-        className="slide-in relative flex max-h-[94%] w-full flex-col overflow-hidden rounded-t-3xl bg-surface-2 shadow-2xl lg:max-w-4xl lg:rounded-3xl">
+        className="slide-in relative flex max-h-[94%] w-full flex-col overflow-hidden rounded-t-3xl bg-surface-2 shadow-2xl lg:max-w-4xl lg:rounded-3xl xl:max-w-[1240px]">
         <header className="flex items-center gap-2 border-b border-surface-3 px-4 py-3">
           <CalendarPlus size={18} className="text-brand" />
           <h2 className="flex-1 text-sm font-bold">{t('content.schedule')}</h2>
           <button onClick={onClose} aria-label={t('content.close')} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-3 hover:text-fg"><X size={18} /></button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-5">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)_320px]">
           <div className="mb-4 flex min-h-0 min-w-0 flex-col lg:mb-0">
             <span className={label}>{t('content.pickVideo')}</span>
             <DriveBrowser browse={browse} selected={selected} onSelect={pick} used={used} language={language} />
             {selected && (
               <div className="mt-2 flex items-center gap-2 rounded-xl border border-brand/40 bg-brand/10 px-3 py-2">
-                <Check size={15} className="shrink-0 text-brand" />
+                {frame ? <img src={frame} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-black object-contain" /> : <Check size={15} className="shrink-0 text-brand" />}
                 <span className="min-w-0 flex-1">
                   <span className="block text-[10px] font-bold text-brand">{t('content.drive.selected')}</span>
                   <span className="line-clamp-2 text-xs font-semibold [overflow-wrap:anywhere]" dir="auto" title={selected.name}>{selected.name}</span>
@@ -219,37 +234,26 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
             )}
 
             {selected && targets.length > 0 && (
-              <div>
-                <span className={label}>{t('content.publishAs')}</span>
-                {anyCover && (
-                  <div className="mb-2 rounded-2xl border border-surface-3 bg-surface p-2.5">
-                    <p className="mb-1.5 text-[11px] font-bold">{t('content.cover.label')}</p>
-                    <CoverPicker cover={cover} onChange={setCover} pickText={t('content.cover.pick')} removeText={t('content.cover.remove')} />
-                    <p className="mt-1 text-[10px] text-fg-subtle">{t('content.cover.hint')}</p>
-                  </div>
-                )}
-                <PublishAs targets={targets} video={selected} formats={shapes} onFormat={(k, value) => setFormats(all => ({ ...all, [k]: value }))}
-                  drafts={drafts} onDraft={setDraft} sharedCover={cover} ownCovers={ownCovers} onOwnCover={(k, value) => setOwnCovers(all => ({ ...all, [k]: value }))} />
-              </div>
+              <>
+                {covered.length > 0 && <CoverStudio cover={cover} onChange={setCover} spots={spots} removeText={t('content.cover.remove')} />}
+                <div>
+                  <span className={label}>{t('content.publishAs')}</span>
+                  <PublishAs targets={targets} video={selected} formats={shapes} onFormat={(k, value) => setFormats(all => ({ ...all, [k]: value }))}
+                    drafts={drafts} onDraft={setDraft} sharedCover={cover} ownCovers={ownCovers} onOwnCover={(k, value) => setOwnCovers(all => ({ ...all, [k]: value }))}
+                    takenOf={takenOf} storyAddon={{ isOn: (k) => !!alsoStory[k], set: (k, value) => setAlsoStory(all => ({ ...all, [k]: value })) }} />
+                </div>
+              </>
             )}
 
-            <div>
-              <span className={label}>{t('content.when')}</span>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="date" value={date} min={todayKey(now)} onChange={e => e.target.value && setWhen(`${e.target.value}T${time}`)} dir="ltr" className={field} />
-                <input type="time" value={time} onChange={e => e.target.value && setWhen(`${date}T${e.target.value}`)} dir="ltr" className={field} />
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {quick.map(q => <button key={q.key} onClick={() => setWhen(q.value)} className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${when === q.value ? 'border-brand bg-brand/10 text-brand' : 'border-surface-3 text-fg-muted hover:border-brand/50'}`}>{t(`content.quick.${q.key}`)}</button>)}
-              </div>
-            </div>
+            <ScheduleTimes slots={slots} when={when} onWhen={setWhen} split={split} onSplit={setSplit} now={now}
+              onTime={(key, value) => setTimes(all => ({ ...all, [key]: value }))} onTimes={setTimes} />
 
             {toYoutube && (
               <div>
                 <span className={label}>{toInstagram ? t('content.visibilityYoutube') : t('content.visibility')}</span>
                 <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-3 p-1">
                   {Object.entries(PRIVACY_ICON).map(([key, Icon]) => (
-                    <button key={key} onClick={() => setPrivacy(key)} aria-pressed={privacy === key}
+                    <button key={key} type="button" onClick={() => setPrivacy(key)} aria-pressed={privacy === key}
                       className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${privacy === key ? 'bg-surface text-brand shadow' : 'text-fg-muted'}`}>
                       <Icon size={13} /> {t(`content.privacy.${key}`)}
                     </button>
@@ -261,28 +265,44 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
               <p className="flex items-center gap-1.5 rounded-xl bg-warning/10 px-3 py-2 text-[11px] font-semibold text-warning"><Globe size={13} className="shrink-0" /> {t('content.alwaysPublic')}</p>
             )}
           </div>
+
+          <aside className="sticky top-0 hidden self-start xl:block">
+            <span className={label}>{t('content.mock.title')}</span>
+            <PostPreview {...preview} />
+          </aside>
         </div>
 
         <footer className="border-t border-surface-3 p-3 lg:flex lg:items-center lg:gap-4">
           <div className={`mb-2 max-h-24 flex-1 overflow-y-auto text-xs leading-relaxed lg:mb-0 lg:max-h-32 ${past ? 'font-bold text-danger' : 'text-fg-muted'}`}>
-            {past ? <p>{t('content.pastTime')}</p> : summary().map(line => <p key={line}>{line}</p>)}
+            {past ? <p>{late && split ? t('content.times.past', { name: slotName(late) }) : t('content.pastTime')}</p> : slots.map(s => <p key={s.key}>{line(s)}</p>)}
             {coverError && <p role="alert" className="font-bold text-danger">{t('content.cover.uploadFailed')} <bdi>{coverError}</bdi></p>}
           </div>
-          <button onClick={() => save()} disabled={!ready} className="w-full shrink-0 rounded-xl bg-brand px-8 py-3 text-sm font-bold text-white disabled:opacity-40 lg:w-auto">
-            {saving ? t('content.saving') : t('content.save')}
-          </button>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" onClick={() => setPreviewing(true)} disabled={!previewItems.length} className="flex items-center gap-1.5 rounded-xl border border-brand/50 px-4 py-3 text-sm font-bold text-brand disabled:opacity-40 xl:hidden"><Eye size={16} />{t('content.mock.open')}</button>
+            <button onClick={() => save()} disabled={!ready} className="flex-1 rounded-xl bg-brand px-8 py-3 text-sm font-bold text-white disabled:opacity-40 lg:flex-none">
+              {saving ? t('content.saving') : slots.length > 1 ? t('content.saveMany', { count: slots.length }) : t('content.save')}
+            </button>
+          </div>
         </footer>
 
         {confirming && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 p-4">
-            <div role="alertdialog" aria-modal="true" aria-label={t('content.confirm.title')} className="slide-in w-full max-w-md space-y-3 rounded-2xl bg-surface-2 p-4 shadow-2xl">
+            <div role="alertdialog" aria-modal="true" aria-label={t('content.confirm.title')} className="slide-in flex max-h-full w-full max-w-md flex-col gap-3 rounded-2xl bg-surface-2 p-4 shadow-2xl">
               <h3 className="flex items-center gap-2 text-sm font-extrabold"><Globe size={17} className="text-warning" />{t('content.confirm.title')}</h3>
               <p className="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere]" dir="auto">{title}</p>
               <p className="line-clamp-1 text-[11px] text-fg-subtle [overflow-wrap:anywhere]" dir="auto">{selected.name}</p>
-              <ul className="space-y-1.5">
-                {publicTargets.map(k => { const item = platformOf(k); return <li key={k} className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-xs font-bold"><item.Icon size={15} style={{ color: item.color }} /><span className="flex-1">{item.name}</span>{shapes[k] && <span className="text-[11px] text-fg-muted">{t(`content.format.${shapes[k]}`)}</span>}{coverOf(k) && <img src={coverOf(k).url} alt={t('content.cover.alt')} className="h-8 max-w-[48px] rounded object-cover" />}</li> })}
+              <ul className="min-h-0 space-y-1.5 overflow-y-auto">
+                {publicSlots.map(s => {
+                  const item = platformOf(s.platform), image = coverOf(s)
+                  return (
+                    <li key={s.key} className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-xs font-bold">
+                      <item.Icon size={15} style={{ color: item.color }} className="shrink-0" />
+                      <span className="min-w-0 flex-1"><span className="block">{slotName(s)}</span><span className="block text-[11px] font-semibold text-warning">{moment(s.at)}</span></span>
+                      {image && <img src={image.url} alt={t('content.cover.alt')} className="h-9 max-w-[48px] shrink-0 rounded object-cover" />}
+                    </li>
+                  )
+                })}
               </ul>
-              <p className="rounded-xl bg-warning/10 px-3 py-2 text-xs font-bold text-warning">{t('content.confirm.when', { time: moment(at) })}</p>
               <div className="flex gap-2">
                 <button onClick={() => save(true)} className="flex-1 rounded-xl bg-brand py-2.5 text-sm font-bold text-white">{t('content.confirm.yes')}</button>
                 <button onClick={() => setConfirming(false)} className="rounded-xl bg-surface-3 px-5 py-2.5 text-sm font-semibold text-fg-muted">{t('content.confirm.back')}</button>
@@ -291,6 +311,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
           </div>
         )}
       </div>
+      {previewing && <PreviewSheet {...preview} onClose={() => setPreviewing(false)} />}
     </div>
   )
 }

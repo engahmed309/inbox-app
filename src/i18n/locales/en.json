@@ -3035,13 +3035,11 @@
       "square": "The video is square and the spot is 9:16: expect empty space above and below."
     },
     "cover": {
-      "label": "Cover image from your device (optional)",
       "pick": "Choose image",
       "change": "Change",
       "remove": "Remove",
       "reading": "Preparing the image…",
       "alt": "Cover image",
-      "hint": "We resize it for you. Any platform can have its own cover from its card.",
       "own": "Different cover",
       "ownRemove": "Use the shared one",
       "usesShared": "Uses the shared cover",
@@ -3055,7 +3053,17 @@
         "type": "This file is not an image.",
         "read": "Could not read the image. Try JPG or PNG.",
         "big": "The image is too large to compress."
-      }
+      },
+      "title": "Cover image",
+      "optional": "Optional",
+      "drop": "Drop an image here, or click to choose one",
+      "dropNow": "Drop it here",
+      "types": "JPG, PNG or WebP · best 1080×1920 (vertical)",
+      "crops": "How it gets cropped:",
+      "fits": "Fits",
+      "willCrop": "Will be cropped",
+      "cropWarning": "This spot has a different shape from your image, so part of it gets cut.",
+      "cropWarningMany": "A spot marked with a warning has a different shape, so part of your image gets cut. Give it its own cover from its card."
     },
     "edit": {
       "button": "Edit",
@@ -3083,6 +3091,32 @@
       "confirm": "Move it",
       "past": "That hour has already passed on this day.",
       "changeTime": "Change the hour"
+    },
+    "addStory": "Also post the same video as a story",
+    "addStoryNote": "A second post with its own time, no caption or cover.",
+    "addStoryPublic": "The story goes public even if the post is a draft.",
+    "ttNoStory": "TikTok stories cannot be published from outside the app.",
+    "saveMany": "Schedule ({{count}})",
+    "times": {
+      "one": "One time for all",
+      "each": "A time per platform",
+      "spread": "Space them an hour apart",
+      "past": "The time for {{name}} has passed. Pick a later one."
+    },
+    "mock": {
+      "title": "Preview",
+      "open": "Preview",
+      "close": "Close preview",
+      "empty": "Pick a video and a platform to see the post.",
+      "post": "The post",
+      "profile": "On the profile",
+      "reelsTab": "In the Reels tab",
+      "shorts": "On the Shorts page",
+      "draft": "Draft: not visible to people",
+      "unlisted": "Unlisted: only with the link",
+      "private": "Private: channel owner only",
+      "noPicture": "Drive has not made a picture for this video yet",
+      "note": "Approximate preview: each platform decides the final look."
     }
   }
 }

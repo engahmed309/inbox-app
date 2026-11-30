@@ -1,5 +1,5 @@
 // نشر المحتوى: جدولة فيديوهات من فولدر النشر على Drive (للأدمن بس). هنا البيانات والطلبات، والعرض في components/content
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { API_URL, apiFetch } from '../lib/supabase'
@@ -64,6 +64,21 @@ export default function ContentScreen() {
     try { const data = await request(`/content/health${force ? '?force=1' : ''}`); setHealth(data); return true }
     catch { return false }
   }, [])
+
+  // للمعاينة: أسماء الحسابات، وصورة من كل فيديو (بتتحمل مرة واحدة)
+  const [accounts, setAccounts] = useState({})
+  const thumbnails = useRef(new Map())
+  const loadThumbnail = useCallback((id) => {
+    const cache = thumbnails.current
+    if (!cache.has(id)) {
+      cache.set(id, apiFetch(`${API_URL}/content/drive/${id}/thumbnail`)
+        .then(async (res) => (res.ok ? URL.createObjectURL(await res.blob()) : null))
+        .catch(() => null)
+        .then((url) => { if (!url) cache.delete(id); return url }))    // مفيش صورة دلوقتي: نجرب تاني بعدين
+    }
+    return cache.get(id)
+  }, [])
+  useEffect(() => { request('/content/accounts').then(d => setAccounts(d.accounts || {}), () => {}) }, [])
 
   useEffect(() => { load(); checkSource(); loadHealth() }, [load, checkSource, loadHealth])
   useEffect(() => {
@@ -136,7 +151,7 @@ export default function ContentScreen() {
     let saved = 0
     for (const payload of payloads) {
       try { await post('/content/posts', payload); saved++ }
-      catch (err) { toast.error(`${platformOf(payload.platform).name}: ${err.message}`) }
+      catch (err) { toast.error(`${platformOf(payload.platform).name}${payload.format === 'story' ? ` (${t('content.format.story')})` : ''}: ${err.message}`) }
     }
     if (saved === payloads.length) toast.success(t('content.saved'))
     if (saved) await load()
@@ -146,6 +161,6 @@ export default function ContentScreen() {
   return (
     <ContentView posts={posts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
-      onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} />
+      onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail} />
   )
 }

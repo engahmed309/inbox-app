@@ -2,10 +2,12 @@
 // السيرفر هو اللي بيقرر لو المتجهز على المنصة لازم يتعمل من جديد، وبيبعت التعديل ليوتيوب لو الفيديو اترفع عليه
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { X, Pencil, Globe, Link2, Lock } from 'lucide-react'
+import { X, Pencil, Globe, Link2, Lock, Eye } from 'lucide-react'
 import { cairoInputToIso, isoToCairoInput } from '../../lib/cairoTime'
 import { platformOf, isDraft, MAX_CAPTION } from './platforms'
-import { FORMATS, takesCover } from './publishFormats'
+import { FORMATS, takesCover, takenSlots, coverFrame } from './publishFormats'
+import CoverStudio from './CoverStudio'
+import { PreviewSheet, useThumbnail } from './PostPreview'
 import { coverForPlatform } from './coverImage'
 import PublishAs from './PublishAs'
 import { todayKey, dayKey, dayTitle, timeCairo, videoLength } from './contentUtils'
@@ -13,7 +15,7 @@ import { todayKey, dayKey, dayTitle, timeCairo, videoLength } from './contentUti
 const PRIVACY_ICON = { public: Globe, unlisted: Link2, private: Lock }
 
 // day (اختياري): لما المستخدم يسحب منشور ليوم ساعته فاتت، بنفتح التعديل على اليوم ده عشان يغير الساعة
-export default function EditModal({ post, day, language, now, onClose, onSave, onUploadCover, loadVideo }) {
+export default function EditModal({ post, posts, day, language, now, onClose, onSave, onUploadCover, loadVideo, accounts, loadThumbnail }) {
   const { t } = useTranslation()
   const platform = platformOf(post.platform)
   const youtube = post.platform === 'youtube'
@@ -32,6 +34,8 @@ export default function EditModal({ post, day, language, now, onClose, onSave, o
   const [videoError, setVideoError] = useState(null)
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState(null)
+  const [previewing, setPreviewing] = useState(false)
+  const frame = useThumbnail(post.drive_file_id, loadThumbnail)
   const [date, time] = when.split('T')
 
   useEffect(() => {
@@ -89,6 +93,14 @@ export default function EditModal({ post, day, language, now, onClose, onSave, o
   const changeCover = (value) => setCover(value || (cover ? undefined : null))
   const removeText = cover ? t(post.cover_url ? 'content.edit.oldCover' : 'content.cover.remove') : onYoutube ? null : t('content.cover.remove')
 
+  // الخانة التانية لنفس الفيديو لو مشغولة (مثلًا ستوري مستني) مابينفعش نحوّل ليها
+  const taken = takenSlots(posts.filter(p => p.id !== post.id), post.drive_file_id, post.platform)
+  const previewItem = {
+    key: post.id, platform: post.platform, format, draft: asDraft, privacy: youtube ? privacy : null, title,
+    text: story || (post.platform === 'tiktok' && asDraft) ? '' : description,
+    cover: covered ? shownCover?.url || null : null, at: past ? null : at
+  }
+
   const field = 'w-full rounded-xl border border-surface-3 bg-surface px-3 py-2.5 text-sm text-fg outline-none focus:border-brand disabled:opacity-50'
   const label = 'mb-1.5 block text-[11px] font-bold text-fg-muted'
 
@@ -129,9 +141,12 @@ export default function EditModal({ post, day, language, now, onClose, onSave, o
           <div>
             <span className={label}>{t('content.publishAs')}</span>
             <PublishAs targets={[post.platform]} video={video} formats={{ [post.platform]: format }} onFormat={(_, value) => setFormat(value)}
-              drafts={{ [post.platform]: asDraft }} onDraft={(_, value) => setDraft(value)} sharedCover={null}
-              ownCovers={{ [post.platform]: shownCover }} onOwnCover={(_, value) => changeCover(value)} single={{ removeText }} />
+              drafts={{ [post.platform]: asDraft }} onDraft={(_, value) => setDraft(value)} takenOf={() => taken} hideCover />
           </div>
+
+          {covered ? <CoverStudio cover={shownCover} onChange={changeCover} removeText={removeText}
+              spots={[{ key: post.platform, platform: post.platform, format, frame: coverFrame(post.platform, format, video) }]} />
+            : <p className="text-[11px] text-fg-subtle">{t(story ? 'content.cover.storyNone' : 'content.cover.draftNone')}</p>}
 
           <div>
             <span className={label}>{t('content.when')}</span>
@@ -159,11 +174,15 @@ export default function EditModal({ post, day, language, now, onClose, onSave, o
         <footer className="space-y-2 border-t border-surface-3 p-3">
           {past && <p className="text-xs font-bold text-danger">{t('content.pastTime')}</p>}
           {problem && <p role="alert" className="text-xs font-bold text-danger"><bdi>{problem}</bdi></p>}
-          <button onClick={save} disabled={!ready} className="w-full rounded-xl bg-brand py-3 text-sm font-bold text-white disabled:opacity-40">
-            {saving ? t('content.saving') : t(failed ? 'content.edit.reschedule' : 'content.edit.save')}
-          </button>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setPreviewing(true)} className="flex items-center gap-1.5 rounded-xl border border-brand/50 px-4 py-3 text-sm font-bold text-brand"><Eye size={16} />{t('content.mock.open')}</button>
+            <button onClick={save} disabled={!ready} className="flex-1 rounded-xl bg-brand py-3 text-sm font-bold text-white disabled:opacity-40">
+              {saving ? t('content.saving') : t(failed ? 'content.edit.reschedule' : 'content.edit.save')}
+            </button>
+          </div>
         </footer>
       </div>
+      {previewing && <PreviewSheet items={[previewItem]} video={video} frame={frame} accounts={accounts} language={language} onClose={() => setPreviewing(false)} />}
     </div>
   )
 }

@@ -13,7 +13,7 @@ import MoveDialog from './MoveDialog'
 import { platformOf } from './platforms'
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo }) {
+export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -115,8 +115,8 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
       )}
 
       {editing && byId(editing.id) && (
-        <EditModal post={byId(editing.id)} day={editing.day} language={language} now={now} onClose={() => setEditing(null)}
-          onSave={onEdit} onUploadCover={onUploadCover} loadVideo={loadVideo} />
+        <EditModal post={byId(editing.id)} posts={posts} day={editing.day} language={language} now={now} onClose={() => setEditing(null)}
+          onSave={onEdit} onUploadCover={onUploadCover} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail} />
       )}
       {moving && byId(moving.id) && (
         <MoveDialog post={byId(moving.id)} day={moving.day} language={language} now={now} onClose={() => setMoving(null)} onSave={onEdit} onEdit={edit} />
@@ -124,7 +124,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
 
       {scheduling && (
         <ScheduleModal posts={posts} browse={browse} health={health} language={language} now={now} day={scheduling} onClose={() => setScheduling(null)}
-          onUploadCover={onUploadCover}
+          onUploadCover={onUploadCover} accounts={accounts} loadThumbnail={loadThumbnail}
           onSubmit={async (payload) => {
             const ok = await onSubmit(payload)
             if (ok) { setScheduling(null); showPost(payload[0]) }

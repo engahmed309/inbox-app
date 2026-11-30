@@ -25,26 +25,35 @@ export function shapeOf(video) {
   return video.height === video.width ? 'square' : 'horizontal'
 }
 
+// الستوري خانة لوحده: نفس الفيديو ينفع يبقى له بوست وستوري مستنيين على نفس المنصة (ومش اتنين من أي نوع)
+export const slotOf = (format) => (format === 'story' ? 'story' : 'post')
+const WAITING = ['scheduled', 'uploading', 'uploaded']
+export const takenSlots = (posts, driveId, platform) => new Set(posts
+  .filter(p => p.drive_file_id === driveId && p.platform === platform && WAITING.includes(p.status))
+  .map(p => slotOf(p.options?.format)))
+
+// سبب إن الشكل ده ماينفعش (أو null)
+export const formatProblem = (platform, format, video, taken) => (taken?.has(slotOf(format)) ? 'queued' : video ? FORMATS[platform][format](video) : null)
+
 // فيسبوك: الأفقي المقترح له "فيديو عادي"
-export function suggestFormat(platform, video) {
+export function suggestFormat(platform, video, taken) {
   const rules = FORMATS[platform]
   if (!rules) return undefined
   const order = platform === 'facebook' && shapeOf(video) === 'horizontal' ? ['video', 'reel', 'story'] : Object.keys(rules)
-  return order.find(key => !video || !rules[key](video)) || order[0]
+  return order.find(key => !formatProblem(platform, key, video, taken)) || order[0]
 }
 
-// اختيار المستخدم لو لسه ينفع للفيديو ده، وغير كده المقترح
-export function formatFor(platform, video, chosen) {
-  const rules = FORMATS[platform]
-  if (!rules) return undefined
-  return chosen && (!video || !rules[chosen](video)) ? chosen : suggestFormat(platform, video)
+// اختيار المستخدم لو لسه ينفع، وغير كده المقترح
+export function formatFor(platform, video, chosen, taken) {
+  if (!FORMATS[platform]) return undefined
+  return chosen && !formatProblem(platform, chosen, video, taken) ? chosen : suggestFormat(platform, video, taken)
 }
 
 // سبب إن المنصة كلها ماتنفعش للفيديو (مفيش ولا شكل ينفع)
-export function platformProblem(platform, video) {
-  if (platform === 'tiktok') return tiktokProblem(video)
-  const rules = Object.values(FORMATS[platform] || {})
-  return rules.length && rules.every(rule => rule(video)) ? rules[0](video) : null
+export function platformProblem(platform, video, taken) {
+  if (!FORMATS[platform]) return taken?.has('post') ? 'queued' : platform === 'tiktok' ? tiktokProblem(video) : null
+  const problems = Object.keys(FORMATS[platform]).map(key => formatProblem(platform, key, video, taken))
+  return problems.every(Boolean) ? problems.find(why => why !== 'queued') || 'queued' : null
 }
 
 // يوتيوب بيقرر لوحده: طولي أو مربع ولحد ٣ دقايق = Short

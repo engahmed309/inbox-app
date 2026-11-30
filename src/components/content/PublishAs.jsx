@@ -1,24 +1,26 @@
-// "هينزل إزاي": كارت لكل منصة مختارة — الشكل، نشر ولا مسودة، تحذير المقاس، وغلافها
+// "هينزل إزاي": كارت لكل منصة مختارة — الشكل، ستوري كمان، نشر ولا مسودة، تحذير المقاس، وغلاف مختلف
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Send, FileEdit, AlertTriangle } from 'lucide-react'
+import { Send, FileEdit, AlertTriangle, CircleDashed } from 'lucide-react'
 import { platformOf } from './platforms'
-import { FORMATS, suggestFormat, youtubeKind, shapeWarning, takesCover, coverFrame, coverMismatch, frameName } from './publishFormats'
+import { FORMATS, suggestFormat, formatProblem, youtubeKind, shapeWarning, takesCover, coverFrame, coverMismatch, frameName } from './publishFormats'
 import CoverPicker from './CoverPicker'
 
-// single (في شاشة التعديل): منشور واحد، فالغلاف بتاعه ظاهر على طول من غير "مشترك"
-export default function PublishAs({ targets, video, formats, onFormat, drafts, onDraft, sharedCover, ownCovers, onOwnCover, single }) {
+// takenOf(platform): الخانات المشغولة للفيديو ده. storyAddon (اختياري): { isOn(platform), set(platform, value) }
+// hideCover (شاشة التعديل): الغلاف ليه قسمه الكبير لوحده
+export default function PublishAs({ targets, video, formats, onFormat, drafts, onDraft, sharedCover, ownCovers, onOwnCover, takenOf, storyAddon, hideCover }) {
   return (
     <div className="space-y-2">
       {targets.map(key => (
         <PlatformCard key={key} platform={key} video={video} format={formats[key]} onFormat={(value) => onFormat(key, value)}
-          draft={drafts[key]} onDraft={(value) => onDraft(key, value)} sharedCover={sharedCover} ownCover={ownCovers[key] || null} onOwnCover={(value) => onOwnCover(key, value)} single={single} />
+          draft={drafts[key]} onDraft={(value) => onDraft(key, value)} sharedCover={sharedCover} ownCover={ownCovers?.[key] || null} onOwnCover={(value) => onOwnCover(key, value)}
+          taken={takenOf?.(key)} storyAddon={storyAddon} hideCover={hideCover} />
       ))}
     </div>
   )
 }
 
-function PlatformCard({ platform, video, format, onFormat, draft, onDraft, sharedCover, ownCover, onOwnCover, single }) {
+function PlatformCard({ platform, video, format, onFormat, draft, onDraft, sharedCover, ownCover, onOwnCover, taken, storyAddon, hideCover }) {
   const { t } = useTranslation()
   const [wantsOwn, setWantsOwn] = useState(false)
   const item = platformOf(platform)
@@ -31,8 +33,11 @@ function PlatformCard({ platform, video, format, onFormat, draft, onDraft, share
   const frame = coverFrame(platform, format, video)
   // المنصة اللي "private" عليها مسودة. الستوري مالهوش مسودة
   const hasDraft = (platform === 'tiktok' || platform === 'facebook') && !story
-  const suggested = rules && video ? suggestFormat(platform, video) : null
-  const blocked = rules && video ? Object.entries(rules).map(([key, rule]) => [key, rule(video)]).filter(([, why]) => why) : []
+  const suggested = rules && video ? suggestFormat(platform, video, taken) : null
+  const reasons = rules ? Object.keys(rules).map(key => [key, formatProblem(platform, key, video, taken)]).filter(([, why]) => why) : []
+  const canAddStory = !!storyAddon && !!rules?.story && !story
+  const storyWhy = canAddStory ? formatProblem(platform, 'story', video, taken) : null
+  const storyOn = canAddStory && !storyWhy && storyAddon.isOn(platform)
 
   const badge = youtube ? (youtube.kind === 'unknown' ? null : t(`content.format.${youtube.kind}`)) : platform === 'tiktok' ? t('content.format.tiktok') : null
   const note = youtube
@@ -49,9 +54,9 @@ function PlatformCard({ platform, video, format, onFormat, draft, onDraft, share
       </div>
 
       {rules && (
-        <div className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-surface-3 p-1" role="group" aria-label={t('content.publishAs')}>
-          {Object.entries(rules).map(([key, rule]) => {
-            const why = video ? rule(video) : null
+        <div className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-surface-3 p-1" role="group" aria-label={`${item.name} — ${t('content.publishAs')}`}>
+          {Object.keys(rules).map(key => {
+            const why = formatProblem(platform, key, video, taken)
             return (
               <button key={key} type="button" onClick={() => onFormat(key)} disabled={!!why} aria-pressed={format === key}
                 className={`rounded-lg px-1 py-1.5 text-[11px] font-bold leading-tight disabled:opacity-40 ${format === key ? 'bg-surface text-brand shadow' : 'text-fg-muted'}`}>
@@ -63,9 +68,20 @@ function PlatformCard({ platform, video, format, onFormat, draft, onDraft, share
         </div>
       )}
       {note && <p className="mt-1.5 text-[11px] text-fg-muted">{note}</p>}
-      {blocked.map(([key, why]) => <p key={key} className="mt-1 text-[10px] text-fg-subtle">{t(`content.format.${key}`)}: {t(`content.blocked.${why}`)}</p>)}
+      {reasons.map(([key, why]) => <p key={key} className="mt-1 text-[10px] text-fg-subtle">{t(`content.format.${key}`)}: {t(`content.blocked.${why}`)}</p>)}
       {warning && (
         <p className="mt-1.5 flex gap-1.5 text-[11px] font-semibold text-warning"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>{t(`content.shape.${warning}`)}</span></p>
+      )}
+
+      {canAddStory && (
+        <label className={`mt-2 flex items-start gap-2 rounded-xl border px-2.5 py-2 ${storyOn ? 'border-brand bg-brand/10' : 'border-surface-3'} ${storyWhy ? 'opacity-50' : 'cursor-pointer'}`}>
+          <input type="checkbox" checked={storyOn} disabled={!!storyWhy} onChange={e => storyAddon.set(platform, e.target.checked)} className="mt-0.5 accent-[rgb(var(--color-brand))]" />
+          <span className="min-w-0">
+            <span className="flex items-center gap-1 text-[11px] font-bold"><CircleDashed size={12} className="text-brand" />{t('content.addStory')}</span>
+            <span className="block text-[10px] text-fg-muted">{storyWhy ? t(`content.blocked.${storyWhy}`) : t('content.addStoryNote')}</span>
+            {storyOn && draft && <span className="block text-[10px] font-bold text-warning">{t('content.addStoryPublic')}</span>}
+          </span>
+        </label>
       )}
 
       {hasDraft && (
@@ -81,24 +97,26 @@ function PlatformCard({ platform, video, format, onFormat, draft, onDraft, share
           {draft && <p className="mt-1.5 text-[11px] text-fg-muted">{t(platform === 'tiktok' ? 'content.ttDraftNote' : 'content.fbDraftNote')}</p>}
         </>
       )}
+      {platform === 'tiktok' && <p className="mt-1.5 text-[10px] text-fg-subtle">{t('content.ttNoStory')}</p>}
 
-      <div className="mt-2 border-t border-surface-3 pt-2">
-        {!covered ? <p className="text-[11px] text-fg-subtle">{t(story ? 'content.cover.storyNone' : 'content.cover.draftNone')}</p> : (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              {single || ownCover || wantsOwn ? <CoverPicker cover={ownCover} onChange={(value) => { onOwnCover(value); if (!value) setWantsOwn(false) }} pickText={t('content.cover.pick')} removeText={single ? single.removeText : t('content.cover.ownRemove')} /> : (
-                <>
-                  {sharedCover && <img src={sharedCover.url} alt="" className="h-9 max-w-[56px] rounded-md object-cover" />}
-                  <span className="text-[11px] text-fg-muted">{t(sharedCover ? 'content.cover.usesShared' : 'content.cover.none')}</span>
-                  <button type="button" onClick={() => setWantsOwn(true)} className="text-[11px] font-bold text-brand hover:underline">{t('content.cover.own')}</button>
-                </>
-              )}
-            </div>
-            {coverMismatch(cover, frame) && <p className="mt-1 text-[11px] font-semibold text-warning">{t('content.cover.mismatch', { frame: frameName(frame) })}</p>}
-            {cover && youtube?.kind === 'short' && <p className="mt-1 text-[10px] text-fg-subtle">{t('content.cover.shorts')}</p>}
-          </>
-        )}
-      </div>
+      {!hideCover && (
+        <div className="mt-2 border-t border-surface-3 pt-2">
+          {!covered ? <p className="text-[11px] text-fg-subtle">{t(story ? 'content.cover.storyNone' : 'content.cover.draftNone')}</p> : (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                {ownCover || wantsOwn ? <CoverPicker cover={ownCover} onChange={(value) => { onOwnCover(value); if (!value) setWantsOwn(false) }} pickText={t('content.cover.pick')} removeText={t('content.cover.ownRemove')} /> : (
+                  <>
+                    <span className="text-[11px] text-fg-muted">{t(sharedCover ? 'content.cover.usesShared' : 'content.cover.none')}</span>
+                    <button type="button" onClick={() => setWantsOwn(true)} className="text-[11px] font-bold text-brand hover:underline">{t('content.cover.own')}</button>
+                  </>
+                )}
+              </div>
+              {coverMismatch(cover, frame) && <p className="mt-1 text-[11px] font-semibold text-warning">{t('content.cover.mismatch', { frame: frameName(frame) })}</p>}
+              {cover && youtube?.kind === 'short' && <p className="mt-1 text-[10px] text-fg-subtle">{t('content.cover.shorts')}</p>}
+            </>
+          )}
+        </div>
+      )}
     </section>
   )
 }
