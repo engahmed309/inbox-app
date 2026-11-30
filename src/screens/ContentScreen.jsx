@@ -23,8 +23,7 @@ export default function ContentScreen() {
   const toast = useToast()
   const navigate = useNavigate()
   const [posts, setPosts] = useState([])
-  const [videos, setVideos] = useState(null)
-  const [videosError, setVideosError] = useState(null)
+  const [sourceError, setSourceError] = useState(null)
   const [loading, setLoading] = useState(true)
   const [disabled, setDisabled] = useState(false)
   const [error, setError] = useState(null)
@@ -41,13 +40,21 @@ export default function ContentScreen() {
     } finally { setLoading(false); setNow(Date.now()) }
   }, [])
 
-  const loadVideos = useCallback(async () => {
-    setVideosError(null)
-    try { setVideos((await request('/content/videos')).videos || []) }
-    catch (err) { if (err.status !== 404) setVideosError(err.message) }
+  // تصفح Drive. نتيجته كمان بتقول للشبكة المصدر سليم ولا مقطوع
+  const browse = useCallback(async (params) => {
+    try {
+      const data = await request(`/content/drive?${new URLSearchParams(params)}`)
+      setSourceError(null)
+      return data
+    } catch (err) {
+      // أخطاء الطلب نفسه (400) مش معناها إن Drive مقطوع
+      if (err.status !== 404 && err.status !== 400) setSourceError(err.message)
+      throw err
+    }
   }, [])
+  const checkSource = useCallback(() => { browse({ view: 'recent' }).catch(() => {}) }, [browse])
 
-  useEffect(() => { load(); loadVideos() }, [load, loadVideos])
+  useEffect(() => { load(); checkSource() }, [load, checkSource])
 
   // أثناء الرفع (أو قرب ميعاده) بنسأل كل ثانية ونص عشان الحركة والنسبة تبقى حية، وغير كده على مهلنا
   const live = posts.some(p => p.status === 'uploading')
@@ -84,8 +91,8 @@ export default function ContentScreen() {
   }
 
   return (
-    <ContentView posts={posts} videos={videos} videosError={videosError} loading={loading} disabled={disabled} error={error} busyId={busyId}
-      language={language} now={now} onBack={() => navigate('/')} onRefresh={() => { load(); loadVideos() }} onCancel={cancel} onRetry={retry}
-      onOpenSchedule={loadVideos} onSubmit={submit} />
+    <ContentView posts={posts} browse={browse} sourceError={sourceError} loading={loading} disabled={disabled} error={error} busyId={busyId}
+      language={language} now={now} onBack={() => navigate('/')} onRefresh={() => { load(); checkSource() }} onCancel={cancel} onRetry={retry}
+      onSubmit={submit} />
   )
 }

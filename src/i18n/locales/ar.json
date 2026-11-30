@@ -2796,9 +2796,9 @@
     "confirmCancel": "تلغي جدولة «{{title}}»؟",
     "confirmRetry": "اتأكدت إن الفيديو مش موجود على يوتيوب وعايز تعيد الرفع؟",
     "saved": "اتجدول",
-    "pickVideo": "اختار فيديو من فولدر النشر",
-    "loadingVideos": "جاري قراءة فولدر Drive…",
-    "noVideos": "فولدر النشر فاضي.",
+    "pickVideo": "اختار فيديو من Drive",
+    "loadingVideos": "جاري قراءة Drive…",
+    "noVideos": "مفيش فيديوهات هنا.",
     "vertical": "طولي",
     "horizontal": "أفقي",
     "preview": "مشاهدة على Drive",
@@ -2831,8 +2831,7 @@
     "show": "اعرض",
     "failedBanner": "فيه فيديوهات فشل نشرها: {{value}}",
     "pastTime": "الميعاد ده فات. اختار ميعاد جاي.",
-    "summaryPublic": "الرفع يبدأ {{upload}}، ويبقى عام للجمهور {{publish}}.",
-    "summaryOther": "هيترفع {{publish}}، ومايظهرش للجمهور.",
+    "summaryPublic": "هنرفعه على يوتيوب {{upload}} وهيفضل مخفي، وبعدين يظهر للناس لوحده {{publish}}.",
     "quick": {
       "tonight": "النهارده ٨ م",
       "tomorrowNoon": "بكرة ١٢ الظهر",
@@ -2858,8 +2857,6 @@
       "idle": "الشبكة جاهزة",
       "broken": "المصدر مقطوع",
       "source": "المصدر",
-      "folder": "فولدر النشر",
-      "videos": "فيديوهات: {{value}}",
       "hubIdle": "مستني الميعاد الجاي",
       "downloading": "بيسحب الفيديو من Drive",
       "sending": "بيرفع على المنصة",
@@ -2874,7 +2871,23 @@
       "stepDownload": "من Drive",
       "stepUpload": "الرفع للمنصة",
       "stepPublic": "يبقى عام",
-      "stepDone": "يخلص"
+      "stepDone": "يخلص",
+      "allDrive": "كل ملفاتك على Drive"
+    },
+    "summaryPublicNow": "هنرفعه على يوتيوب دلوقتي وهيفضل مخفي، وبعدين يظهر للناس لوحده {{publish}}.",
+    "summaryUnlisted": "هنرفعه على يوتيوب {{publish}}، ومش هيشوفه غير اللي معاه الرابط.",
+    "summaryPrivate": "هنرفعه على يوتيوب {{publish}}، ومش هيشوفه غير صاحب القناة.",
+    "drive": {
+      "recent": "الأحدث",
+      "mine": "درايف بتاعي",
+      "shared": "متشارك معايا",
+      "publish": "فولدر النشر",
+      "search": "ابحث بالاسم في Drive كله…",
+      "clear": "مسح البحث",
+      "results": "نتايج البحث",
+      "more": "حمّل أكتر",
+      "locked": "صاحب الملف مانع تنزيله",
+      "selected": "الفيديو المختار"
     }
   }
 }

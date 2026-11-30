@@ -1,10 +1,11 @@
 // نافذة الجدولة: الفيديو ← المنصة ← الميعاد (بتوقيت القاهرة) ← ملخص هيحصل إيه وإمتى
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { X, ExternalLink, Film, Check, Globe, Link2, Lock, CalendarPlus } from 'lucide-react'
+import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus } from 'lucide-react'
 import { cairoInputToIso, isoToCairoInput } from '../../lib/cairoTime'
 import { PLATFORMS } from './platforms'
-import { videoLength, megabytes, todayKey, dayKey, dayTitle, timeCairo } from './contentUtils'
+import DriveBrowser from './DriveBrowser'
+import { todayKey, dayKey, dayTitle, timeCairo } from './contentUtils'
 
 const PRIVACY_ICON = { public: Globe, unlisted: Link2, private: Lock }
 const LEAD_MS = 60 * 60 * 1000
@@ -15,7 +16,7 @@ function initialWhen(day, now) {
   return day && day > todayKey(now) ? `${day}T20:00` : soon
 }
 
-export default function ScheduleModal({ posts, videos, videosError, language, now, day, onClose, onSubmit }) {
+export default function ScheduleModal({ posts, browse, language, now, day, onClose, onSubmit }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState(null)
   const [title, setTitle] = useState('')
@@ -68,32 +69,19 @@ export default function ScheduleModal({ posts, videos, videosError, language, no
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4 lg:grid lg:grid-cols-[0.9fr_1.1fr] lg:gap-5">
-          <div className="mb-4 lg:mb-0">
+          <div className="mb-4 flex min-h-0 flex-col lg:mb-0">
             <span className={label}>{t('content.pickVideo')}</span>
-            {!videos && !videosError && <div className="space-y-2">{[0, 1, 2].map(i => <div key={i} className="relative h-16 overflow-hidden rounded-xl bg-surface-3"><div className="loading-bar h-full w-1/4 bg-surface/60" /></div>)}<p className="text-xs text-fg-subtle">{t('content.loadingVideos')}</p></div>}
-            {videosError && <p className="text-xs text-danger">{videosError}</p>}
-            {videos && videos.length === 0 && <p className="rounded-xl border border-dashed border-surface-3 p-4 text-center text-xs text-fg-subtle">{t('content.noVideos')}</p>}
-            <div className="max-h-56 space-y-2 overflow-y-auto lg:max-h-[420px]">
-              {(videos || []).map(v => {
-                const on = selected?.id === v.id
-                return (
-                  <button key={v.id} onClick={() => pick(v)} aria-pressed={on}
-                    className={`flex w-full items-center gap-3 rounded-2xl border p-2 text-start transition-colors ${on ? 'border-brand bg-brand/10 ring-1 ring-brand' : 'border-surface-3 bg-surface hover:border-brand/50'}`}>
-                    <span className={`relative flex shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand/30 to-surface-3 ${v.height > v.width ? 'h-16 w-11' : 'h-11 w-16'}`}>
-                      <Film size={16} className="text-brand" />
-                      <span className="absolute bottom-0.5 rounded bg-black/70 px-1 text-[9px] font-bold text-white">{videoLength(v.duration_seconds)}</span>
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold" dir="auto">{v.name}</span>
-                      <span className="block text-[11px] text-fg-subtle">{v.folder ? `${v.folder} · ` : ''}{megabytes(v.size)}{v.width ? ` · ${v.height > v.width ? t('content.vertical') : t('content.horizontal')}` : ''}</span>
-                      {used.has(v.id) && <span className="text-[10px] font-bold text-warning">{t(`content.status.${used.get(v.id)}`)}</span>}
-                    </span>
-                    {on && <Check size={17} className="shrink-0 text-brand" />}
-                  </button>
-                )
-              })}
-            </div>
-            {selected?.view_url && <a href={selected.view_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"><ExternalLink size={12} /> {t('content.preview')}</a>}
+            <DriveBrowser browse={browse} selected={selected} onSelect={pick} used={used} language={language} />
+            {selected && (
+              <div className="mt-2 flex items-center gap-2 rounded-xl border border-brand/40 bg-brand/10 px-3 py-2">
+                <Check size={15} className="shrink-0 text-brand" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[10px] font-bold text-brand">{t('content.drive.selected')}</span>
+                  <span className="block truncate text-xs font-semibold" dir="auto">{selected.name}</span>
+                </span>
+                {selected.view_url && <a href={selected.view_url} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-1 text-xs font-semibold text-brand hover:underline"><ExternalLink size={12} /> {t('content.preview')}</a>}
+              </div>
+            )}
           </div>
 
           <div className="space-y-3.5">
@@ -142,10 +130,12 @@ export default function ScheduleModal({ posts, videos, videosError, language, no
         </div>
 
         <footer className="border-t border-surface-3 p-3 lg:flex lg:items-center lg:gap-4">
-          <p className={`mb-2 flex-1 text-[11px] leading-relaxed lg:mb-0 ${past ? 'font-bold text-danger' : 'text-fg-muted'}`}>
-            {past ? t('content.pastTime') : privacy === 'public'
-              ? t('content.summaryPublic', { upload: moment(uploadAt), publish: moment(at) })
-              : t('content.summaryOther', { publish: moment(at) })}
+          <p className={`mb-2 flex-1 text-xs leading-relaxed lg:mb-0 ${past ? 'font-bold text-danger' : 'text-fg-muted'}`}>
+            {past ? t('content.pastTime') : privacy !== 'public'
+              ? t(privacy === 'unlisted' ? 'content.summaryUnlisted' : 'content.summaryPrivate', { publish: moment(at) })
+              : new Date(uploadAt).getTime() <= now
+                ? t('content.summaryPublicNow', { publish: moment(at) })
+                : t('content.summaryPublic', { upload: moment(uploadAt), publish: moment(at) })}
           </p>
           <button onClick={save} disabled={!ready} className="w-full shrink-0 rounded-xl bg-brand px-8 py-3 text-sm font-bold text-white disabled:opacity-40 lg:w-auto">
             {saving ? t('content.saving') : t('content.save')}

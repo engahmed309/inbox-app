@@ -8,7 +8,7 @@ import { currentTransfer, nextUp, duration, percent, num, dayTitle, dayKey, time
 
 const BRAND = 'rgb(var(--color-brand))'
 
-export default function PublishNetwork({ posts, videoCount, sourceError, language, now, onSchedule }) {
+export default function PublishNetwork({ posts, sourceError, language, now, onSchedule }) {
   const { t } = useTranslation()
   const boxRef = useRef(null)
   const nodes = useRef({})
@@ -105,7 +105,7 @@ export default function PublishNetwork({ posts, videoCount, sourceError, languag
           <p className="mt-2 text-xs font-bold">Google Drive</p>
           {sourceError
             ? <p role="alert" className="max-w-[190px] break-words text-[11px] font-semibold text-danger">{sourceError}</p>
-            : <p className="text-[11px] text-fg-muted">{videoCount == null ? t('content.net.folder') : `${t('content.net.folder')} · ${t('content.net.videos', { value: num(videoCount, language) })}`}</p>}
+            : <p className="text-[11px] text-fg-muted">{t('content.net.allDrive')}</p>}
         </div>
 
         {/* المركز */}

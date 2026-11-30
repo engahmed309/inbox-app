@@ -10,7 +10,7 @@ import ScheduleModal from './ScheduleModal'
 import { platformOf } from './platforms'
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, num } from './contentUtils'
 
-export default function ContentView({ posts, videos, videosError, loading, disabled, error, busyId, language, now, onBack, onRefresh, onCancel, onRetry, onOpenSchedule, onSubmit }) {
+export default function ContentView({ posts, browse, sourceError, loading, disabled, error, busyId, language, now, onBack, onRefresh, onCancel, onRetry, onSubmit }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -23,7 +23,7 @@ export default function ContentView({ posts, videos, videosError, loading, disab
   const upcoming = posts.filter(p => ['scheduled', 'uploading', 'uploaded'].includes(p.status)).sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at)).slice(0, 5)
   const failed = posts.filter(p => p.status === 'failed')
   const goTo = (post) => { const key = dayKey(post.scheduled_at); setSelected(key); setMonth(key.slice(0, 7)) }
-  const openSchedule = (day) => { setScheduling(day || (selected >= today ? selected : today)); onOpenSchedule?.() }
+  const openSchedule = (day) => setScheduling(day || (selected >= today ? selected : today))
 
   return (
     <div className="flex h-full flex-col bg-surface text-fg">
@@ -52,7 +52,7 @@ export default function ContentView({ posts, videos, videosError, loading, disab
                   <AlertTriangle size={16} className="shrink-0" /><span className="flex-1">{t('content.failedBanner', { value: num(failed.length, language) })}</span><span className="underline">{t('content.show')}</span>
                 </button>
               )}
-              <PublishNetwork posts={posts} videoCount={videos ? videos.length : null} sourceError={videosError} language={language} now={now} onSchedule={() => openSchedule()} />
+              <PublishNetwork posts={posts} sourceError={sourceError} language={language} now={now} onSchedule={() => openSchedule()} />
               <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_350px]">
                 <PublishCalendar posts={visible} language={language} today={today} month={month} onMonth={setMonth} selected={selected} onSelect={setSelected}
                   showCancelled={showCancelled} onShowCancelled={setShowCancelled} />
@@ -97,7 +97,7 @@ export default function ContentView({ posts, videos, videosError, loading, disab
       </main>
 
       {scheduling && (
-        <ScheduleModal posts={posts} videos={videos} videosError={videosError} language={language} now={now} day={scheduling} onClose={() => setScheduling(null)}
+        <ScheduleModal posts={posts} browse={browse} language={language} now={now} day={scheduling} onClose={() => setScheduling(null)}
           onSubmit={async (payload) => {
             const ok = await onSubmit(payload)
             if (ok) { setScheduling(null); goTo(payload) }

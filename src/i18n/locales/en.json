@@ -2796,9 +2796,9 @@
     "confirmCancel": "Cancel the schedule for \"{{title}}\"?",
     "confirmRetry": "Have you checked the video is not on YouTube, and want to upload again?",
     "saved": "Scheduled",
-    "pickVideo": "Pick a video from the publish folder",
-    "loadingVideos": "Reading the Drive folder…",
-    "noVideos": "The publish folder is empty.",
+    "pickVideo": "Pick a video from Drive",
+    "loadingVideos": "Reading Drive…",
+    "noVideos": "No videos here.",
     "vertical": "vertical",
     "horizontal": "horizontal",
     "preview": "Watch on Drive",
@@ -2831,8 +2831,7 @@
     "show": "Show",
     "failedBanner": "Videos that failed to publish: {{value}}",
     "pastTime": "That time has passed. Pick a later one.",
-    "summaryPublic": "Upload starts {{upload}}, goes public {{publish}}.",
-    "summaryOther": "Uploads {{publish}}; not shown to the public.",
+    "summaryPublic": "We upload it to YouTube {{upload}}, hidden; it then becomes public by itself {{publish}}.",
     "quick": {
       "tonight": "Today 8 PM",
       "tomorrowNoon": "Tomorrow noon",
@@ -2858,8 +2857,6 @@
       "idle": "Network ready",
       "broken": "Source disconnected",
       "source": "Source",
-      "folder": "Publish folder",
-      "videos": "videos: {{value}}",
       "hubIdle": "Waiting for the next slot",
       "downloading": "Pulling the video from Drive",
       "sending": "Uploading to the platform",
@@ -2874,7 +2871,23 @@
       "stepDownload": "From Drive",
       "stepUpload": "To platform",
       "stepPublic": "Goes public",
-      "stepDone": "Done"
+      "stepDone": "Done",
+      "allDrive": "All your Drive files"
+    },
+    "summaryPublicNow": "We upload it to YouTube now, hidden; it then becomes public by itself {{publish}}.",
+    "summaryUnlisted": "We upload it to YouTube {{publish}}; only people with the link can see it.",
+    "summaryPrivate": "We upload it to YouTube {{publish}}; only the channel owner can see it.",
+    "drive": {
+      "recent": "Recent",
+      "mine": "My Drive",
+      "shared": "Shared with me",
+      "publish": "Publish folder",
+      "search": "Search all of Drive by name…",
+      "clear": "Clear search",
+      "results": "Search results",
+      "more": "Load more",
+      "locked": "The owner blocked downloading",
+      "selected": "Selected video"
     }
   }
 }
