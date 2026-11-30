@@ -2856,6 +2856,7 @@
       "title": "Publishing network",
       "busy": "Uploading now",
       "idle": "Network ready",
+      "broken": "Source disconnected",
       "source": "Source",
       "folder": "Publish folder",
       "videos": "videos: {{value}}",

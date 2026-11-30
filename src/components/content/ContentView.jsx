@@ -52,7 +52,7 @@ export default function ContentView({ posts, videos, videosError, loading, disab
                   <AlertTriangle size={16} className="shrink-0" /><span className="flex-1">{t('content.failedBanner', { value: num(failed.length, language) })}</span><span className="underline">{t('content.show')}</span>
                 </button>
               )}
-              <PublishNetwork posts={posts} videoCount={videos ? videos.length : null} language={language} now={now} onSchedule={() => openSchedule()} />
+              <PublishNetwork posts={posts} videoCount={videos ? videos.length : null} sourceError={videosError} language={language} now={now} onSchedule={() => openSchedule()} />
               <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_350px]">
                 <PublishCalendar posts={visible} language={language} today={today} month={month} onMonth={setMonth} selected={selected} onSelect={setSelected}
                   showCancelled={showCancelled} onShowCancelled={setShowCancelled} />

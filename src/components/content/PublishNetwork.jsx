@@ -8,7 +8,7 @@ import { currentTransfer, nextUp, duration, percent, num, dayTitle, dayKey, time
 
 const BRAND = 'rgb(var(--color-brand))'
 
-export default function PublishNetwork({ posts, videoCount, language, now, onSchedule }) {
+export default function PublishNetwork({ posts, videoCount, sourceError, language, now, onSchedule }) {
   const { t } = useTranslation()
   const boxRef = useRef(null)
   const nodes = useRef({})
@@ -64,7 +64,7 @@ export default function PublishNetwork({ posts, videoCount, language, now, onSch
   const waiting = of('youtube').some(p => p.status === 'uploaded')
 
   const linkState = (key) => {
-    if (key === 'drive') return transfer?.phase === 'download' ? 'active' : 'idle'
+    if (key === 'drive') return transfer?.phase === 'download' ? 'active' : sourceError ? 'broken' : 'idle'
     const platform = PLATFORMS.find(p => p.key === key)
     if (!platform.available) return 'off'
     if (transfer && transfer.post.platform === key && transfer.phase === 'upload') return 'active'
@@ -85,9 +85,9 @@ export default function PublishNetwork({ posts, videoCount, language, now, onSch
       <div className="pointer-events-none absolute inset-0 content-grid-bg" />
       <div className="relative flex items-center justify-between gap-2 px-4 pt-4 sm:px-6">
         <h2 className="text-sm font-bold">{t('content.net.title')}</h2>
-        <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${transfer ? 'bg-warning/15 text-warning' : 'bg-success/10 text-success'}`}>
-          <span className={`h-1.5 w-1.5 rounded-full ${transfer ? 'bg-warning pulse-dot' : 'bg-success'}`} />
-          {transfer ? t('content.net.busy') : t('content.net.idle')}
+        <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${sourceError ? 'bg-danger/15 text-danger' : transfer ? 'bg-warning/15 text-warning' : 'bg-success/10 text-success'}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${sourceError ? 'bg-danger pulse-dot' : transfer ? 'bg-warning pulse-dot' : 'bg-success'}`} />
+          {sourceError ? t('content.net.broken') : transfer ? t('content.net.busy') : t('content.net.idle')}
         </span>
       </div>
 
@@ -99,11 +99,13 @@ export default function PublishNetwork({ posts, videoCount, language, now, onSch
         {/* المصدر */}
         <div ref={setNode('sourceWrap')} className="relative flex flex-col items-center text-center md:justify-self-start">
           <p className="mb-2 text-[10px] font-bold tracking-wide text-fg-subtle">{t('content.net.source')}</p>
-          <Node refCallback={setNode('source')} size={72} color="#4285F4" ring={null}>
+          <Node refCallback={setNode('source')} size={72} color={sourceError ? 'rgb(var(--color-danger))' : '#4285F4'} glow={!!sourceError} ring={null}>
             <DriveIcon size={34} />
           </Node>
           <p className="mt-2 text-xs font-bold">Google Drive</p>
-          <p className="text-[11px] text-fg-muted">{videoCount == null ? t('content.net.folder') : `${t('content.net.folder')} · ${t('content.net.videos', { value: num(videoCount, language) })}`}</p>
+          {sourceError
+            ? <p role="alert" className="max-w-[190px] break-words text-[11px] font-semibold text-danger">{sourceError}</p>
+            : <p className="text-[11px] text-fg-muted">{videoCount == null ? t('content.net.folder') : `${t('content.net.folder')} · ${t('content.net.videos', { value: num(videoCount, language) })}`}</p>}
         </div>
 
         {/* المركز */}
@@ -153,6 +155,8 @@ export default function PublishNetwork({ posts, videoCount, language, now, onSch
 
 function Link({ d, state, color }) {
   if (state === 'off') return <path d={d} fill="none" stroke="rgb(var(--color-fg-subtle) / 0.45)" strokeWidth="1.5" strokeDasharray="2 7" strokeLinecap="round" />
+  // المصدر مقطوع: خط أحمر واقف من غير حركة
+  if (state === 'broken') return <path d={d} fill="none" stroke="rgb(var(--color-danger))" strokeWidth="2" strokeDasharray="4 9" strokeLinecap="round" />
   const active = state === 'active'
   const stroke = state === 'waiting' ? '#0ea5e9' : color
   return (
