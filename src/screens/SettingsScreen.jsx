@@ -2018,6 +2018,7 @@ function YoutubeReplySection() {
 
   // بيفتح صفحة موافقة جوجل في تاب جديد ويستنى (كل ٣ ثواني) لحد ما السيرفر يستلم الرد من جوجل ويفعّل الرد
   const linkGoogle = async () => {
+    const relinking = !!yt?.youtube_reply?.enabled
     setLinking(true)
     try {
       const res = await apiFetch(`${API_URL}/channels/youtube/oauth/start`, {
@@ -2030,7 +2031,8 @@ function YoutubeReplySection() {
       for (let i = 0; i < 60; i++) {
         await new Promise(r => setTimeout(r, 3000))
         const ch = await loadChannel()
-        if (ch?.youtube_reply?.enabled) { toast.success(t('settings.channels.youtube.linked')); setClientSecret(''); break }
+        // في إعادة الربط الرد مفعّل أصلاً، فبنستنى صلاحية الإحصائيات نفسها
+        if (ch?.youtube_reply?.enabled && (!relinking || ch.youtube_reply.analytics)) { toast.success(t('settings.channels.youtube.linked')); setClientSecret(''); break }
       }
     } catch (err) { toast.error(err.message) } finally { setLinking(false) }
   }
@@ -2083,6 +2085,17 @@ function YoutubeReplySection() {
           {linking ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {t('settings.channels.youtube.waiting')}</> : <><Youtube size={15} /> {t('settings.channels.youtube.connectGoogle')}</>}
         </button>
       </>)}
+      {/* إعادة الربط بتجدد الصلاحية من غير فصل، فالنشر والرد مايقفوش */}
+      {reply?.enabled && !reply.analytics && (
+        <div className="space-y-1.5 rounded-xl bg-brand/10 p-3">
+          <p className="text-xs text-fg-muted leading-relaxed">{t('settings.channels.youtube.analyticsHint')}</p>
+          <button onClick={linkGoogle} disabled={linking}
+            className="w-full py-2.5 rounded-xl bg-brand text-white text-sm font-semibold disabled:opacity-40 flex items-center justify-center gap-2">
+            {linking ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {t('settings.channels.youtube.waiting')}</> : <><Youtube size={15} /> {t('settings.channels.youtube.relinkAnalytics')}</>}
+          </button>
+        </div>
+      )}
+      {reply?.enabled && reply.analytics && <p className="text-xs text-success">{t('settings.channels.youtube.analyticsOn')}</p>}
       {reply?.enabled && (
         <button onClick={disconnectGoogle} className="w-full py-2 rounded-xl bg-surface-3 text-fg-muted hover:text-danger text-xs">{t('settings.channels.youtube.disconnect')}</button>
       )}
