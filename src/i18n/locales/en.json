@@ -2847,7 +2847,8 @@
       "next": "Next month",
       "more": "+{{value}} more",
       "showCancelled": "Show cancelled",
-      "hint": "Click any day to open its details."
+      "hint": "Click any day to open its details.",
+      "dragHint": "Drag a waiting post to another day to move it."
     },
     "net": {
       "title": "Publishing network",
@@ -2964,7 +2965,8 @@
       "cancelled": "Cancelled",
       "interrupted": "Interrupted and re-queued",
       "cover_set": "Cover added",
-      "cover_failed": "Cover was not applied"
+      "cover_failed": "Cover was not applied",
+      "edited": "Edited"
     },
     "detail": {
       "platform": "Platform",
@@ -3054,6 +3056,33 @@
         "read": "Could not read the image. Try JPG or PNG.",
         "big": "The image is too large to compress."
       }
+    },
+    "edit": {
+      "button": "Edit",
+      "title": "Edit post",
+      "save": "Save changes",
+      "reschedule": "Save and reschedule",
+      "saved": "Updated",
+      "failedNote": "This post failed before: saving schedules it again.",
+      "youtubeNote": "The video is uploaded and waiting on YouTube: changes are sent to YouTube right away. Change visibility on YouTube itself.",
+      "storyNoText": "Stories are posted without a caption.",
+      "oldCover": "Restore the old one",
+      "confirmPublic": "After this change the post will go public on {{platform}}. Confirm?",
+      "was": "was {{time}}",
+      "field": {
+        "time": "Time",
+        "title": "Name",
+        "text": "Text",
+        "privacy": "Visibility",
+        "format": "Format",
+        "cover": "Cover"
+      }
+    },
+    "move": {
+      "title": "Move the post to another day",
+      "confirm": "Move it",
+      "past": "That hour has already passed on this day.",
+      "changeTime": "Change the hour"
     }
   }
 }

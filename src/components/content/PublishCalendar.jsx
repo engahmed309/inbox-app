@@ -1,14 +1,19 @@
 // تقويم الشهر بتوقيت القاهرة: ملخص الشهر، فلتر المنصات، وكل يوم عليه فيديوهاته ونتيجته. الضغط على اليوم بيفتح تفاصيله
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight, CalendarDays, Check, X, Clock } from 'lucide-react'
 import { PLATFORMS, platformOf } from './platforms'
 import { StatTiles } from './DayDetails'
-import { STATUS, monthGrid, shiftMonth, weekdayNames, monthTitle, dayKey, dayTitle, timeCairo, summarize, num } from './contentUtils'
+import { STATUS, monthGrid, shiftMonth, weekdayNames, monthTitle, dayKey, dayTitle, timeCairo, summarize, num, canEdit } from './contentUtils'
 
 const LEGEND = ['scheduled', 'uploading', 'uploaded', 'published', 'failed']
 
-export default function PublishCalendar({ posts, language, today, month, onMonth, selected, onOpenDay, platform, onPlatform, showCancelled, onShowCancelled }) {
+export default function PublishCalendar({ posts, language, today, month, onMonth, selected, onOpenDay, platform, onPlatform, showCancelled, onShowCancelled, onMove }) {
   const { t } = useTranslation()
+  const [dragged, setDragged] = useState(null)           // المنشور اللي بيتسحب
+  const [over, setOver] = useState(null)                 // اليوم اللي فوقه
+  const accepts = (key) => !!dragged && key >= today && key !== dayKey(dragged.scheduled_at)
+  const drop = (event, key) => { event.preventDefault(); if (accepts(key)) onMove(dragged, key); setDragged(null); setOver(null) }
   const rtl = language !== 'en'
   const Previous = rtl ? ChevronRight : ChevronLeft
   const Next = rtl ? ChevronLeft : ChevronRight
@@ -57,10 +62,16 @@ export default function PublishCalendar({ posts, language, today, month, onMonth
           const list = byDay.get(cell.key) || []
           const stats = summarize(list)
           const isToday = cell.key === today, isSelected = cell.key === selected, past = cell.key < today
+          // مش <button> عشان المنشورات جواه تتسحب (بعض المتصفحات مابتسحبش من جوه زرار)
           return (
-            <button key={cell.key} onClick={() => onOpenDay(cell.key)} data-day={cell.key}
+            <div key={cell.key} role="button" tabIndex={0} onClick={() => onOpenDay(cell.key)} data-day={cell.key}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenDay(cell.key) } }}
+              onDragOver={(e) => { if (accepts(cell.key)) { e.preventDefault(); if (over !== cell.key) setOver(cell.key) } }}
+              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && over === cell.key) setOver(null) }}
+              onDrop={(e) => drop(e, cell.key)}
               aria-label={`${t('content.day.title')} ${dayTitle(cell.key, language)}${list.length ? ` (${list.length})` : ''}`}
-              className={`group flex min-h-[58px] min-w-0 flex-col items-stretch gap-1 rounded-xl border p-1 text-start transition-all hover:-translate-y-0.5 hover:border-brand hover:shadow-lg sm:min-h-[128px] sm:p-1.5
+              className={`group flex min-h-[58px] min-w-0 cursor-pointer flex-col items-stretch gap-1 rounded-xl border p-1 text-start outline-none transition-all hover:-translate-y-0.5 hover:border-brand hover:shadow-lg focus-visible:ring-2 focus-visible:ring-brand sm:min-h-[128px] sm:p-1.5
+                ${over === cell.key ? 'ring-2 ring-brand' : dragged && !accepts(cell.key) ? 'opacity-50' : ''}
                 ${isSelected ? 'border-brand ring-1 ring-brand' : cell.inMonth ? 'border-surface-3' : 'border-dashed border-surface-3'}
                 ${isToday ? 'bg-brand/10' : cell.inMonth ? 'bg-surface' : 'bg-transparent'}`}>
               <span className="flex items-center justify-between gap-1">
@@ -77,7 +88,10 @@ export default function PublishCalendar({ posts, language, today, month, onMonth
                 {list.slice(0, 2).map(p => {
                   const item = platformOf(p.platform)
                   return (
-                    <span key={p.id} title={`${p.title} — ${t(`content.status.${p.status}`)}`} className={`flex min-w-0 flex-col rounded-lg border px-1.5 py-1 text-[10px] leading-tight ${STATUS[p.status]?.chip}`}>
+                    <span key={p.id} title={`${p.title} — ${t(`content.status.${p.status}`)}`} draggable={canEdit(p)}
+                      onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', p.id); setDragged(p) }}
+                      onDragEnd={() => { setDragged(null); setOver(null) }}
+                      className={`flex min-w-0 flex-col rounded-lg border px-1.5 py-1 text-[10px] leading-tight ${canEdit(p) ? 'cursor-grab active:cursor-grabbing' : ''} ${STATUS[p.status]?.chip}`}>
                       <span className="flex items-center gap-1 font-bold">
                         <item.Icon size={11} style={{ color: item.color }} className="shrink-0" />
                         <span className="truncate">{timeCairo(p.scheduled_at, language)}</span>
@@ -95,7 +109,7 @@ export default function PublishCalendar({ posts, language, today, month, onMonth
                   {stats.failed > 0 && <span className="flex items-center gap-0.5 text-danger"><X size={11} />{num(stats.failed, language)}</span>}
                 </span>
               )}
-            </button>
+            </div>
           )
         })}
       </div>
@@ -108,7 +122,7 @@ export default function PublishCalendar({ posts, language, today, month, onMonth
           {t('content.cal.showCancelled')}
         </label>
       </div>
-      <p className="mt-2 text-center text-[11px] text-fg-subtle">{t('content.cal.hint')}</p>
+      <p className="mt-2 text-center text-[11px] text-fg-subtle">{t('content.cal.hint')}<span className="hidden sm:inline"> {t('content.cal.dragHint')}</span></p>
     </section>
   )
 }

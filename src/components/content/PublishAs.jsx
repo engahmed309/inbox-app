@@ -6,18 +6,19 @@ import { platformOf } from './platforms'
 import { FORMATS, suggestFormat, youtubeKind, shapeWarning, takesCover, coverFrame, coverMismatch, frameName } from './publishFormats'
 import CoverPicker from './CoverPicker'
 
-export default function PublishAs({ targets, video, formats, onFormat, drafts, onDraft, sharedCover, ownCovers, onOwnCover }) {
+// single (في شاشة التعديل): منشور واحد، فالغلاف بتاعه ظاهر على طول من غير "مشترك"
+export default function PublishAs({ targets, video, formats, onFormat, drafts, onDraft, sharedCover, ownCovers, onOwnCover, single }) {
   return (
     <div className="space-y-2">
       {targets.map(key => (
         <PlatformCard key={key} platform={key} video={video} format={formats[key]} onFormat={(value) => onFormat(key, value)}
-          draft={drafts[key]} onDraft={(value) => onDraft(key, value)} sharedCover={sharedCover} ownCover={ownCovers[key] || null} onOwnCover={(value) => onOwnCover(key, value)} />
+          draft={drafts[key]} onDraft={(value) => onDraft(key, value)} sharedCover={sharedCover} ownCover={ownCovers[key] || null} onOwnCover={(value) => onOwnCover(key, value)} single={single} />
       ))}
     </div>
   )
 }
 
-function PlatformCard({ platform, video, format, onFormat, draft, onDraft, sharedCover, ownCover, onOwnCover }) {
+function PlatformCard({ platform, video, format, onFormat, draft, onDraft, sharedCover, ownCover, onOwnCover, single }) {
   const { t } = useTranslation()
   const [wantsOwn, setWantsOwn] = useState(false)
   const item = platformOf(platform)
@@ -85,7 +86,7 @@ function PlatformCard({ platform, video, format, onFormat, draft, onDraft, share
         {!covered ? <p className="text-[11px] text-fg-subtle">{t(story ? 'content.cover.storyNone' : 'content.cover.draftNone')}</p> : (
           <>
             <div className="flex flex-wrap items-center gap-2">
-              {ownCover || wantsOwn ? <CoverPicker cover={ownCover} onChange={(value) => { onOwnCover(value); if (!value) setWantsOwn(false) }} pickText={t('content.cover.pick')} removeText={t('content.cover.ownRemove')} /> : (
+              {single || ownCover || wantsOwn ? <CoverPicker cover={ownCover} onChange={(value) => { onOwnCover(value); if (!value) setWantsOwn(false) }} pickText={t('content.cover.pick')} removeText={single ? single.removeText : t('content.cover.ownRemove')} /> : (
                 <>
                   {sharedCover && <img src={sharedCover.url} alt="" className="h-9 max-w-[56px] rounded-md object-cover" />}
                   <span className="text-[11px] text-fg-muted">{t(sharedCover ? 'content.cover.usesShared' : 'content.cover.none')}</span>

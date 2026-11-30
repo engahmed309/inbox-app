@@ -114,6 +114,23 @@ export default function ContentScreen() {
   // الغلاف بيترفع ساعة الحفظ، والسيرفر بيرجّع مكانه اللي بيتبعت مع المنشور
   const uploadCover = async (blob) => (await request('/content/covers', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob })).cover
 
+  const loadVideo = async (id) => (await request(`/content/posts/${id}/video`)).video
+
+  // بيرجّع true لو اتحفظ. لو حاجة ممكن تكون نزلت على المنصة، بنخلي الأدمن يتأكد الأول
+  const edit = async (p, changes, confirmed = false) => {
+    try {
+      await request(`/content/posts/${p.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(confirmed ? { ...changes, confirmed_not_on_platform: true } : changes) })
+      toast.success(t('content.edit.saved'))
+      await load()
+      return true
+    } catch (err) {
+      if (err.code === 'confirm_needed') return window.confirm(`${err.message}\n\n${t('content.confirmRetry', { platform: platformOf(p.platform).name })}`) ? edit(p, changes, true) : false
+      toast.error(err.message)
+      await load()
+      return false
+    }
+  }
+
   // منشور لكل منصة. لو واحدة بس اللي فشلت، بنقول مين فشلت ونقفل النافذة (الباقي اتجدول فعلًا)
   const submit = async (payloads) => {
     let saved = 0
@@ -129,6 +146,6 @@ export default function ContentScreen() {
   return (
     <ContentView posts={posts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
-      onSubmit={submit} onUploadCover={uploadCover} />
+      onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} />
   )
 }

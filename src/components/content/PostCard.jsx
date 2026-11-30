@@ -1,12 +1,12 @@
 // كارت الفيديو: صورته (بعد ما يترفع) ومراحله وأزرار الإلغاء/إعادة المحاولة
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink, Film, AlertTriangle } from 'lucide-react'
+import { ExternalLink, Film, AlertTriangle, Pencil } from 'lucide-react'
 import { platformOf, isDraft } from './platforms'
 import EventList from './EventList'
-import { STATUS, timeCairo, percent, thumbnailOf, dateTime, duration, historyOf, megabytes, num } from './contentUtils'
+import { STATUS, timeCairo, percent, thumbnailOf, dateTime, duration, historyOf, megabytes, num, canEdit } from './contentUtils'
 
-export default function PostCard({ post, language, busy, onCancel, onRetry, detailed }) {
+export default function PostCard({ post, language, busy, onCancel, onRetry, onEdit, detailed }) {
   const { t } = useTranslation()
   const platform = platformOf(post.platform)
   const thumb = thumbnailOf(post)
@@ -72,11 +72,12 @@ export default function PostCard({ post, language, busy, onCancel, onRetry, deta
         <p className="mt-2.5 flex gap-1.5 break-words rounded-xl bg-danger/10 px-2.5 py-2 text-[11px] text-danger"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span className="min-w-0">{post.last_error}</span></p>
       )}
 
-      {(post.platform_url || cancellable) && (
+      {(post.platform_url || cancellable || canEdit(post)) && (
         <div className="mt-2.5 flex items-center gap-2">
           {post.platform_url && <a href={post.platform_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline"><ExternalLink size={12} /> {t('content.openOn', { platform: platform.name })}</a>}
           <span className="flex-1" />
           {post.status === 'failed' && !post.platform_post_id && <button onClick={() => onRetry(post)} disabled={busy} className="rounded-xl bg-brand px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{t('content.retry')}</button>}
+          {onEdit && canEdit(post) && <button onClick={() => onEdit(post)} disabled={busy} className="flex items-center gap-1 rounded-xl border border-brand/40 px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand/10 disabled:opacity-40"><Pencil size={12} /> {t('content.edit.button')}</button>}
           {cancellable && <button onClick={() => onCancel(post)} disabled={busy} className="rounded-xl bg-surface-3 px-3 py-1.5 text-xs text-fg-muted hover:text-danger disabled:opacity-40">{t('content.cancel')}</button>}
         </div>
       )}

@@ -25,7 +25,7 @@ export function StatTiles({ stats, language }) {
 
 const shiftDay = (key, delta) => new Date(new Date(`${key}T12:00:00Z`).getTime() + delta * 86400000).toISOString().slice(0, 10)
 
-export default function DayDetails({ day, today, posts, language, busyId, onDay, onClose, onSchedule, onCancel, onRetry }) {
+export default function DayDetails({ day, today, posts, language, busyId, onDay, onClose, onSchedule, onCancel, onRetry, onEdit }) {
   const { t } = useTranslation()
   const rtl = language !== 'en'
   const Previous = rtl ? ChevronRight : ChevronLeft
@@ -70,7 +70,7 @@ export default function DayDetails({ day, today, posts, language, busyId, onDay,
           <section className="min-w-0 space-y-2.5 lg:overflow-y-auto">
             <h3 className="text-xs font-bold text-fg-muted">{t('content.day.posts')}</h3>
             {list.length === 0 && <p className="rounded-2xl border border-dashed border-surface-3 px-3 py-8 text-center text-xs text-fg-subtle">{t('content.dayEmpty')}</p>}
-            {list.map(p => <PostCard key={p.id} post={p} language={language} busy={busyId === p.id} onCancel={onCancel} onRetry={onRetry} detailed />)}
+            {list.map(p => <PostCard key={p.id} post={p} language={language} busy={busyId === p.id} onCancel={onCancel} onRetry={onRetry} onEdit={onEdit} detailed />)}
           </section>
           <section className="mt-5 min-w-0 lg:mt-0 lg:overflow-y-auto">
             <h3 className="mb-2 text-xs font-bold text-fg-muted">{t('content.day.log')}</h3>

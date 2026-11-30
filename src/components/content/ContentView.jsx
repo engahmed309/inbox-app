@@ -8,10 +8,12 @@ import PublishCalendar from './PublishCalendar'
 import DayDetails from './DayDetails'
 import EventList from './EventList'
 import ScheduleModal from './ScheduleModal'
+import EditModal from './EditModal'
+import MoveDialog from './MoveDialog'
 import { platformOf } from './platforms'
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover }) {
+export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -20,6 +22,11 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
   const [showCancelled, setShowCancelled] = useState(false)
   const [openDay, setOpenDay] = useState(null)              // اليوم المفتوح تفاصيله
   const [scheduling, setScheduling] = useState(null)       // اليوم اللي هنبدأ بيه، أو null = النافذة مقفولة
+  const [editing, setEditing] = useState(null)             // { id, day? } المنشور اللي بيتعدل
+  const [moving, setMoving] = useState(null)               // { id, day } المنشور اللي اتسحب ليوم تاني
+  // بنقرا المنشور من القايمة الحية عشان لو حالته اتغيرت والنافذة مفتوحة
+  const byId = (id) => posts.find(p => p.id === id)
+  const edit = (post, onDay) => { setMoving(null); setEditing({ id: post.id, day: onDay }) }
 
   const upcoming = posts.filter(p => ['scheduled', 'uploading', 'uploaded'].includes(p.status)).sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at)).slice(0, 5)
   const failed = posts.filter(p => p.status === 'failed')
@@ -66,7 +73,8 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
               )}
               <PublishNetwork posts={posts} sourceError={sourceError || health?.items?.drive?.error} health={health} language={language} now={now} />
               <PublishCalendar posts={posts} language={language} today={today} month={month} onMonth={setMonth} selected={selected} onOpenDay={showDay}
-                platform={platform} onPlatform={setPlatform} showCancelled={showCancelled} onShowCancelled={setShowCancelled} />
+                platform={platform} onPlatform={setPlatform} showCancelled={showCancelled} onShowCancelled={setShowCancelled}
+                onMove={(post, onDay) => setMoving({ id: post.id, day: onDay })} />
               <div className="grid items-start gap-4 lg:grid-cols-2">
                 <section className={panel}>
                   <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-bold"><Clock size={15} className="text-brand" />{t('content.upcoming')}</h2>
@@ -102,8 +110,16 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
       </main>
 
       {openDay && (
-        <DayDetails day={openDay} today={today} posts={posts} language={language} busyId={busyId} onDay={showDay} onClose={() => { if (!scheduling) setOpenDay(null) }}
-          onSchedule={setScheduling} onCancel={onCancel} onRetry={onRetry} />
+        <DayDetails day={openDay} today={today} posts={posts} language={language} busyId={busyId} onDay={showDay} onClose={() => { if (!scheduling && !editing) setOpenDay(null) }}
+          onSchedule={setScheduling} onCancel={onCancel} onRetry={onRetry} onEdit={edit} />
+      )}
+
+      {editing && byId(editing.id) && (
+        <EditModal post={byId(editing.id)} day={editing.day} language={language} now={now} onClose={() => setEditing(null)}
+          onSave={onEdit} onUploadCover={onUploadCover} loadVideo={loadVideo} />
+      )}
+      {moving && byId(moving.id) && (
+        <MoveDialog post={byId(moving.id)} day={moving.day} language={language} now={now} onClose={() => setMoving(null)} onSave={onEdit} onEdit={edit} />
       )}
 
       {scheduling && (

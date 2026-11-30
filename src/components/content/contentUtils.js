@@ -1,5 +1,5 @@
 // أدوات مشتركة لشاشة نشر المحتوى. كل الأيام والمواعيد بتوقيت القاهرة
-import { isoToCairoInput } from '../../lib/cairoTime'
+import { isoToCairoInput, cairoInputToIso } from '../../lib/cairoTime'
 
 const TZ = 'Africa/Cairo'
 const localeOf = (language) => (language === 'en' ? 'en-GB' : 'ar-EG')
@@ -98,3 +98,9 @@ export function summarize(list) {
 
 // يوتيوب العام بيبدأ الرفع قبل الميعاد: ساعة، وساعتين فوق ١ جيجا، و٣ ساعات فوق ٣ جيجا (نفس حساب السيرفر)
 export const youtubeLeadMs = (size) => (size > 3 * 1073741824 ? 180 : size > 1073741824 ? 120 : 60) * 60000
+
+// ─── التعديل والسحب ──────────────────────────────────────────
+// اللي بيتبعت دلوقتي أو نزل خلاص مايتعدلش من هنا (السيرفر بيتأكد برضه)
+export const canEdit = (post) => ['scheduled', 'uploaded'].includes(post.status) || (post.status === 'failed' && !post.platform_post_id)
+// نفس الساعة بتوقيت القاهرة في يوم تاني
+export const movedTo = (post, day) => cairoInputToIso(`${day}T${isoToCairoInput(post.scheduled_at).slice(11)}`)

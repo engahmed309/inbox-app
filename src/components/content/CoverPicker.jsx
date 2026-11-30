@@ -28,7 +28,7 @@ export default function CoverPicker({ cover, onChange, pickText, removeText }) {
           className="flex items-center gap-1.5 rounded-lg border border-dashed border-surface-3 px-3 py-1.5 text-[11px] font-bold text-brand hover:border-brand disabled:opacity-50">
           <ImagePlus size={13} /> {reading ? t('content.cover.reading') : cover ? t('content.cover.change') : pickText}
         </button>
-        {cover && (
+        {cover && removeText && (
           <button type="button" onClick={() => { setProblem(null); onChange(null) }} className="flex items-center gap-1 text-[11px] font-semibold text-fg-subtle hover:text-danger">
             <X size={12} /> {removeText}
           </button>
