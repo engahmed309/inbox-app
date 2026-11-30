@@ -3134,7 +3134,8 @@
       "summary": "Period summary",
       "how": {
         "median": "Typical per post: {{metric}}",
-        "sum": "Total {{metric}}"
+        "sum": "Total {{metric}}",
+        "average": "Average per post: {{metric}}"
       },
       "same": "About the same",
       "noPrevious": "No earlier period to compare",
@@ -3150,7 +3151,6 @@
       },
       "trendTitle": "Week by week",
       "trend": {
-        "typical": "Typical per post: {{metric}}",
         "total": "Total {{metric}}"
       },
       "week": "Week",
@@ -3232,7 +3232,12 @@
           "s30_60": "30–60s",
           "s60_90": "60–90s",
           "s90_180": "1.5–3 min",
-          "over180": "Over 3 min"
+          "over180": "Over 3 min",
+          "under60": "Under 1 min",
+          "s60_180": "1 to 3 min",
+          "m3_10": "3 to 10 min",
+          "m10_30": "10 to 30 min",
+          "over30": "Over 30 min"
         },
         "volume": {
           "few": "1–3 a day",
@@ -3240,10 +3245,9 @@
           "many": "6 or more"
         }
       },
-      "youtubeNote": "YouTube numbers are shown as YouTube returns them. Its terms do not allow averages, scores or derived analysis without approval, so you can sort, search and open any video.",
       "reviewBanner": "{{value}} posts about stopping medicine are waiting for the doctor.",
       "reviewTab": "Doctor review",
-      "reviewIntro": "Posts are flagged from the caption text only (stopping medicine or insulin = high risk; cure or recovery = worth a look). It can miss something said in the video, and can flag something fine. Decisions are only recorded here: nothing is deleted or edited on the platform.",
+      "reviewIntro": "Posts are flagged from the caption text only (stopping medicine or insulin = high risk; cure or recovery = worth a look). It can miss something said in the video, and can flag something fine. YouTube videos are not flagged automatically because of YouTube’s terms; you can send one to review by hand. Decisions are only recorded here: nothing is deleted or edited on the platform.",
       "reviewFilter": {
         "high": "High risk waiting",
         "waiting": "All waiting",
@@ -3323,7 +3327,11 @@
       "days_one": "Last day",
       "days_other": "Last {{value}} days",
       "compareNote_one": "Compares the last day with the same span before it, on posts at least 3 days old ({{posts}} posts). Older posts had longer to collect.",
-      "compareNote_other": "Compares the last {{value}} days with the same span before it, on posts at least 3 days old ({{posts}} posts). Older posts had longer to collect."
+      "compareNote_other": "Compares the last {{value}} days with the same span before it, on posts at least 3 days old ({{posts}} posts). Older posts had longer to collect.",
+      "youtubeOurs": "Totals, averages and comparisons here are calculated by Bridge from YouTube numbers. They are not reported by YouTube.",
+      "youtubeViews": "YouTube changed how views are counted on 27 August and 16 November 2026, so views before and after those dates are not like for like.",
+      "youtubeSimple": "Topic analysis, observations, “× usual” and automatic flags need YouTube’s approval. Until then only totals and averages are shown.",
+      "whatWorksSimple": "Average {{metric}} per post in each group, across {{posts}} posts. Calculated by Bridge. Updates on its own."
     }
   }
 }

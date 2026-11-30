@@ -78,10 +78,19 @@ const panel = 'rounded-3xl border border-surface-3 bg-surface-2 p-3 sm:p-4'
 
 function Body({ data, days, language, onOpen }) {
   const { t } = useTranslation()
-  const raw = data.raw_only
   return (
     <>
-      {raw && <p className="flex gap-2 rounded-2xl border border-surface-3 bg-surface-2 px-4 py-3 text-xs text-fg-muted"><Info size={15} className="mt-0.5 shrink-0 text-brand" />{t('content.perf.youtubeNote')}</p>}
+      {/* شروط يوتيوب: لازم يبان بوضوح إن أي حساب فوق أرقامه محسوب عندنا */}
+      {data.youtube && (
+        <div className="flex gap-2 rounded-2xl border border-brand/40 bg-brand/10 px-4 py-3 text-xs leading-relaxed">
+          <Info size={15} className="mt-0.5 shrink-0 text-brand" />
+          <div className="space-y-1">
+            <p className="font-bold">{t('content.perf.youtubeOurs')}</p>
+            <p className="text-fg-muted">{t('content.perf.youtubeViews')}</p>
+            {data.youtube === 'simple' && <p className="text-fg-muted">{t('content.perf.youtubeSimple')}</p>}
+          </div>
+        </div>
+      )}
       {data.summary && <Summary data={data} days={days} language={language} />}
       {data.observations?.length > 0 && <Observations list={data.observations} main={data.main} language={language} />}
       {data.weeks && <Trend data={data} language={language} />}
@@ -143,7 +152,7 @@ function Observations({ list, main, language }) {
 function Trend({ data, language }) {
   const { t } = useTranslation()
   const options = [
-    ['typical', t('content.perf.trend.typical', { metric: t(`content.perf.metric.${data.main}`) }), data.main],
+    ['typical', t(`content.perf.how.${data.center}`, { metric: t(`content.perf.metric.${data.main}`) }), data.main],
     ['total', t('content.perf.trend.total', { metric: t(`content.perf.metric.${data.main}`) }), data.main],
     ['posts', t('content.perf.metric.posts'), 'posts'],
     data.weeks.some(w => w.skip !== null) && ['skip', t('content.perf.metric.skip_rate'), 'skip_rate'],
@@ -237,7 +246,7 @@ function Insights({ data, language }) {
   return (
     <section className={panel}>
       <h2 className="text-sm font-bold">{t('content.perf.whatWorks')}</h2>
-      <p className="mb-3 mt-0.5 text-[11px] text-fg-muted">{t('content.perf.whatWorksNote', { metric, posts: num(insights.posts, language) })}</p>
+      <p className="mb-3 mt-0.5 text-[11px] text-fg-muted">{t(data.center === 'average' ? 'content.perf.whatWorksSimple' : 'content.perf.whatWorksNote', { metric, posts: num(insights.posts, language) })}</p>
       {groups.length === 0 && insights.volume.length === 0 && <p className="rounded-xl border border-dashed border-surface-3 px-3 py-6 text-center text-xs text-fg-subtle">{t('content.perf.needMore')}</p>}
       <div className="grid gap-3 lg:grid-cols-2">
         {groups.map(name => (

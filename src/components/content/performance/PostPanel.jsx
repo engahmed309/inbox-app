@@ -91,6 +91,7 @@ export default function PostPanel({ post, language, loadPost, saveReview, onSave
               </div>
             ))}
           </div>
+          {post.platform === 'youtube' && values.shares_per_1k != null && <p className="text-[10px] font-semibold text-fg-muted">{t('content.perf.youtubeOurs')}</p>}
           {!data && !error && <p className="py-2 text-center text-xs text-fg-subtle">{t('content.loading')}</p>}
 
           {extra.retention_graph && <section className={box}><h3 className="mb-1 text-xs font-bold">{t('content.perf.retention')}</h3><RetentionLine graph={extra.retention_graph} percent={percent} /></section>}
