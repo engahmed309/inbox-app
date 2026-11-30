@@ -59,7 +59,7 @@ export function duration(ms, language) {
 
 export const videoLength = (sec) => (sec == null ? '—' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`)
 export const megabytes = (bytes) => (bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1048576))} MB`)
-export const thumbnailOf = (post) => (post.platform === 'youtube' && post.platform_post_id ? `https://i.ytimg.com/vi/${post.platform_post_id}/mqdefault.jpg` : null)
+export const thumbnailOf = (post) => post.cover_url || (post.platform === 'youtube' && post.platform_post_id ? `https://i.ytimg.com/vi/${post.platform_post_id}/mqdefault.jpg` : null)
 
 // الرفع الشغال دلوقتي (لو فيه): السيرفر بيبعت live = { phase, percent }
 export function currentTransfer(posts) {

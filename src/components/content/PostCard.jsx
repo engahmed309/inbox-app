@@ -32,6 +32,7 @@ export default function PostCard({ post, language, busy, onCancel, onRetry, deta
           <div className="flex items-center gap-2">
             <p className="text-base font-extrabold leading-none">{timeCairo(post.scheduled_at, language)}</p>
             <span className="rounded-md bg-surface-3 px-1.5 py-0.5 text-[10px] font-semibold text-fg-muted">{draft ? t('content.ttDraft') : t(`content.privacy.${post.privacy}`)}</span>
+            {post.options?.format && <span className="rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand">{t(`content.format.${post.options.format}`)}</span>}
             <span className="flex-1" />
             <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS[post.status]?.pill}`}>{draft && post.status === 'published' ? t('content.draftSent') : t(`content.status.${post.status}`)}</span>
           </div>
@@ -93,6 +94,8 @@ function Details({ post, language, platform, draft }) {
   const retries = history.filter(e => e.type === 'attempt_failed').length
   const rows = [
     [t('content.detail.platform'), platform.name],
+    post.options?.format && [t('content.detail.format'), t(`content.format.${post.options.format}`)],
+    post.cover_url && [t('content.detail.cover'), <a key="cover" href={post.cover_url} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">{t('content.detail.viewCover')}</a>],
     [t('content.detail.visibility'), draft ? t('content.ttDraft') : t(`content.privacy.${post.privacy}`)],
     [t('content.detail.scheduledBy'), post.created_by_name || t('content.unknownUser')],
     post.created_at && [t('content.detail.createdAt'), dateTime(post.created_at, language)],

@@ -2892,7 +2892,8 @@
       "more": "Load more",
       "locked": "The owner blocked downloading",
       "selected": "Selected video",
-      "tooBig": "Larger than {{size}}: upload it from the platform itself"
+      "tooBig": "Larger than {{size}}: upload it from the platform itself",
+      "noMeta": "Drive has not read the video size yet"
     },
     "openOn": "Open on {{platform}}",
     "platformPick": "Platforms (pick one or more)",
@@ -2904,9 +2905,9 @@
     "sameAsYoutube": "Same as YouTube description",
     "tooManyTags": "Instagram allows at most 30 hashtags.",
     "noAngleBrackets": "YouTube does not allow < or > in the title or description.",
-    "alwaysPublic": "Instagram is always public: every follower sees the reel at its time.",
-    "summaryInstagram": "Instagram: we prepare it {{prepare}}; it goes live {{publish}}.",
-    "summaryInstagramNow": "Instagram: we prepare it now; it goes live {{publish}}.",
+    "alwaysPublic": "Instagram is always public: every follower sees it at its time.",
+    "summaryInstagram": "Instagram ({{format}}): we prepare it {{prepare}}; it goes live {{publish}}.",
+    "summaryInstagramNow": "Instagram ({{format}}): we prepare it now; it goes live {{publish}}.",
     "blocked": {
       "queued": "Already scheduled there",
       "type": "Only MP4 or MOV",
@@ -2918,7 +2919,10 @@
       "ttSmall": "Below 360 pixels",
       "fbType": "Facebook Reels accept MP4 or MOV only",
       "fbDuration": "Facebook Reels must be 3 to 90 seconds",
-      "fbSmall": "At least 540×960"
+      "fbSmall": "At least 540×960",
+      "igStorySize": "Instagram stories are limited to 100 MB",
+      "storyDuration": "Stories must be 3 to 60 seconds",
+      "fbVideoType": "Facebook accepts MP4 or MOV only"
     },
     "ttPublish": "Post to account",
     "ttDraft": "Draft",
@@ -2958,7 +2962,9 @@
       "failed": "Failed",
       "retried": "Retry requested",
       "cancelled": "Cancelled",
-      "interrupted": "Interrupted and re-queued"
+      "interrupted": "Interrupted and re-queued",
+      "cover_set": "Cover added",
+      "cover_failed": "Cover was not applied"
     },
     "detail": {
       "platform": "Platform",
@@ -2973,10 +2979,13 @@
       "size": "File size",
       "caption": "Caption",
       "noText": "No text",
-      "history": "Everything that happened to this post"
+      "history": "Everything that happened to this post",
+      "format": "Format",
+      "cover": "Cover",
+      "viewCover": "View image"
     },
     "fbDraftNote": "The video and caption are saved as a draft on the Facebook Page; nothing goes public.",
-    "summaryFacebook": "Facebook: we upload it half an hour before, and it appears on the Page {{publish}}.",
+    "summaryFacebook": "Facebook ({{format}}): we upload it half an hour before, and it appears on the Page {{publish}}.",
     "summaryFacebookDraft": "Facebook: saved as a draft on the Page {{publish}}; nothing goes public.",
     "health": {
       "banner": "A connection is down; publishing there will fail until it is fixed:",
@@ -2989,6 +2998,62 @@
       "when": "Publish time: {{time}}",
       "yes": "Confirm schedule",
       "back": "Back"
+    },
+    "publishAs": "How it will appear",
+    "suggested": "Suggested",
+    "square": "Square",
+    "summaryFacebookVideo": "Facebook (video post): we send it {{publish}}; it takes a few minutes to appear.",
+    "format": {
+      "reel": "Reel",
+      "reel_only": "Reels tab only",
+      "story": "Story",
+      "video": "Video post",
+      "short": "Short",
+      "long": "Regular video",
+      "tiktok": "Video"
+    },
+    "formatNote": {
+      "ytShort": "The video is vertical or square and up to 3 minutes, so YouTube shows it as a Short.",
+      "ytLongShape": "The video is horizontal, so it will be a regular YouTube video.",
+      "ytLongDuration": "The video is longer than 3 minutes, so it will be a regular YouTube video.",
+      "ytUnknown": "Drive has not read the video size yet. YouTube will decide between Short and regular video.",
+      "instagram": {
+        "reel": "Shows in the Reels tab and the feed.",
+        "reel_only": "Shows in the Reels tab only, not in the feed.",
+        "story": "Disappears after 24 hours, with no caption."
+      },
+      "facebook": {
+        "reel": "A reel on the Page.",
+        "story": "A Page story: disappears after 24 hours, with no caption.",
+        "video": "A video post on the Page, any shape and length. Facebook may show it as a reel."
+      }
+    },
+    "shape": {
+      "horizontal": "The video is horizontal and the spot is vertical: it will likely look small with empty space above and below. Nothing is cropped or converted.",
+      "square": "The video is square and the spot is 9:16: expect empty space above and below."
+    },
+    "cover": {
+      "label": "Cover image from your device (optional)",
+      "pick": "Choose image",
+      "change": "Change",
+      "remove": "Remove",
+      "reading": "Preparing the image…",
+      "alt": "Cover image",
+      "hint": "We resize it for you. Any platform can have its own cover from its card.",
+      "own": "Different cover",
+      "ownRemove": "Use the shared one",
+      "usesShared": "Uses the shared cover",
+      "none": "No cover: the platform picks a frame from the video",
+      "storyNone": "Stories have no cover.",
+      "draftNone": "TikTok drafts have no cover.",
+      "mismatch": "The cover does not match this spot ({{frame}}) and may be cropped.",
+      "shorts": "YouTube may not show the cover in the Shorts feed.",
+      "uploadFailed": "The cover was not uploaded, so nothing was scheduled:",
+      "error": {
+        "type": "This file is not an image.",
+        "read": "Could not read the image. Try JPG or PNG.",
+        "big": "The image is too large to compress."
+      }
     }
   }
 }

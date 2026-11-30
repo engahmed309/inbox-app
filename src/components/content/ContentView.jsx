@@ -11,7 +11,7 @@ import ScheduleModal from './ScheduleModal'
 import { platformOf } from './platforms'
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit }) {
+export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -108,6 +108,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
 
       {scheduling && (
         <ScheduleModal posts={posts} browse={browse} health={health} language={language} now={now} day={scheduling} onClose={() => setScheduling(null)}
+          onUploadCover={onUploadCover}
           onSubmit={async (payload) => {
             const ok = await onSubmit(payload)
             if (ok) { setScheduling(null); showPost(payload[0]) }

@@ -111,6 +111,9 @@ export default function ContentScreen() {
     else toast.error(t('content.refreshFailed'))
   }
 
+  // الغلاف بيترفع ساعة الحفظ، والسيرفر بيرجّع مكانه اللي بيتبعت مع المنشور
+  const uploadCover = async (blob) => (await request('/content/covers', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob })).cover
+
   // منشور لكل منصة. لو واحدة بس اللي فشلت، بنقول مين فشلت ونقفل النافذة (الباقي اتجدول فعلًا)
   const submit = async (payloads) => {
     let saved = 0
@@ -126,6 +129,6 @@ export default function ContentScreen() {
   return (
     <ContentView posts={posts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
-      onSubmit={submit} />
+      onSubmit={submit} onUploadCover={uploadCover} />
   )
 }
