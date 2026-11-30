@@ -1,9 +1,9 @@
 // نافذة الجدولة: الفيديو ← المنصات ← نص كل منصة ← الميعاد (بتوقيت القاهرة) ← ملخص هيحصل إيه وإمتى
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus } from 'lucide-react'
+import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus, Send, FileEdit } from 'lucide-react'
 import { cairoInputToIso, isoToCairoInput } from '../../lib/cairoTime'
-import { PLATFORMS, reelProblem, MAX_CAPTION } from './platforms'
+import { PLATFORMS, reelProblem, tiktokProblem, platformOf, MAX_CAPTION } from './platforms'
 import DriveBrowser from './DriveBrowser'
 import { todayKey, dayKey, dayTitle, timeCairo } from './contentUtils'
 
@@ -26,6 +26,7 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
   const [caption, setCaption] = useState('')
   const [sameText, setSameText] = useState(true)
   const [privacy, setPrivacy] = useState('public')
+  const [ttDraft, setTtDraft] = useState(false)
   const [when, setWhen] = useState(() => initialWhen(day, now))
   const [saving, setSaving] = useState(false)
   const [date, time] = when.split('T')
@@ -48,16 +49,19 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
   const blocked = (key) => {
     if (!selected) return null
     if (active.some(p => p.drive_file_id === selected.id && p.platform === key && p.status !== 'published')) return 'queued'
-    return key === 'instagram' ? reelProblem(selected) : null
+    return key === 'instagram' ? reelProblem(selected) : key === 'tiktok' ? tiktokProblem(selected) : null
   }
   const targets = chosen.filter(key => !blocked(key))
-  const toYoutube = targets.includes('youtube'), toInstagram = targets.includes('instagram')
+  const toYoutube = targets.includes('youtube'), toInstagram = targets.includes('instagram'), toTiktok = targets.includes('tiktok')
+  // إنستجرام وتيك توك ليهم كابشن واحد. المسودة تيك توك مابياخدش فيها كابشن
+  const toSocial = toInstagram || (toTiktok && !ttDraft)
+  const socialNames = targets.filter(k => k === 'instagram' || (k === 'tiktok' && !ttDraft)).map(k => platformOf(k).name).join(' + ')
   const toggle = (key) => setChosen(list => (list.includes(key) ? list.filter(x => x !== key) : [...list, key]))
 
   const shared = toYoutube && sameText
-  const igText = shared ? description : caption
-  const tooManyTags = (igText.match(/#[^\s#]+/g) || []).length > 30
-  const captionBad = toInstagram && (igText.length > MAX_CAPTION || tooManyTags)
+  const socialText = shared ? description : caption
+  const tooManyTags = toInstagram && (socialText.match(/#[^\s#]+/g) || []).length > 30
+  const captionBad = toSocial && (socialText.length > MAX_CAPTION || tooManyTags)
   const youtubeBad = toYoutube && /[<>]/.test(title + description)
 
   const at = cairoInputToIso(when)
@@ -68,9 +72,9 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
     if (!ready) return
     setSaving(true)
     const common = { drive_file_id: selected.id, title: title.trim(), scheduled_at: at }
-    const ok = await onSubmit(targets.map(platform => (platform === 'instagram'
-      ? { ...common, platform, description: igText, privacy: 'public' }
-      : { ...common, platform, description, privacy })))
+    const ok = await onSubmit(targets.map(platform => (platform === 'youtube'
+      ? { ...common, platform, description, privacy }
+      : { ...common, platform, description: socialText, privacy: platform === 'tiktok' && ttDraft ? 'private' : 'public' })))
     if (!ok) setSaving(false)
   }
 
@@ -91,6 +95,7 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
       else lines.push(startsNow(LEAD_MS) ? t('content.summaryPublicNow', { publish: moment(at) }) : t('content.summaryPublic', { upload: moment(before(LEAD_MS)), publish: moment(at) }))
     }
     if (toInstagram) lines.push(startsNow(IG_LEAD_MS) ? t('content.summaryInstagramNow', { publish: moment(at) }) : t('content.summaryInstagram', { prepare: moment(before(IG_LEAD_MS)), publish: moment(at) }))
+    if (toTiktok) lines.push(t(ttDraft ? 'content.summaryTiktokDraft' : 'content.summaryTiktok', { publish: moment(at) }))
     return lines
   }
 
@@ -157,16 +162,16 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
             )}
             {youtubeBad && <p className="text-[11px] font-semibold text-danger">{t('content.noAngleBrackets')}</p>}
 
-            {toInstagram && (
+            {toSocial && (
               <div>
-                <span className={`${label} flex justify-between`}><span>{t('content.caption')}</span><span className={captionBad ? 'text-danger' : ''}>{igText.length}/{MAX_CAPTION}</span></span>
+                <span className={`${label} flex justify-between`}><span>{t('content.caption', { platform: socialNames })}</span><span className={captionBad ? 'text-danger' : ''}>{socialText.length}/{MAX_CAPTION}</span></span>
                 {toYoutube && (
                   <label className="mb-2 flex cursor-pointer items-center gap-2 text-xs text-fg-muted">
                     <input type="checkbox" checked={sameText} onChange={e => { setSameText(e.target.checked); if (!e.target.checked && !caption) setCaption(description) }} className="accent-[rgb(var(--color-brand))]" />
                     {t('content.sameAsYoutube')}
                   </label>
                 )}
-                {!shared && <textarea value={caption} onChange={e => setCaption(e.target.value)} rows={3} dir="auto" aria-label={t('content.caption')} className={`${field} resize-y`} />}
+                {!shared && <textarea value={caption} onChange={e => setCaption(e.target.value)} rows={3} dir="auto" aria-label={t('content.caption', { platform: socialNames })} className={`${field} resize-y`} />}
                 {tooManyTags && <p className="mt-1 text-[11px] font-semibold text-danger">{t('content.tooManyTags')}</p>}
               </div>
             )}
@@ -193,6 +198,20 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+            {toTiktok && (
+              <div>
+                <span className={label}>{t('content.tiktokMode')}</span>
+                <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-3 p-1">
+                  {[[false, Send, 'ttPublish'], [true, FileEdit, 'ttDraft']].map(([draft, Icon, key]) => (
+                    <button key={key} type="button" onClick={() => setTtDraft(draft)} aria-pressed={ttDraft === draft}
+                      className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${ttDraft === draft ? 'bg-surface text-brand shadow' : 'text-fg-muted'}`}>
+                      <Icon size={13} /> {t(`content.${key}`)}
+                    </button>
+                  ))}
+                </div>
+                {ttDraft && <p className="mt-1.5 text-[11px] text-fg-muted">{t('content.ttDraftNote')}</p>}
               </div>
             )}
             {toInstagram && (

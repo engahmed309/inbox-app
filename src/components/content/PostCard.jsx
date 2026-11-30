@@ -3,20 +3,22 @@ import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ExternalLink, Film, AlertTriangle } from 'lucide-react'
 import { platformOf } from './platforms'
-import { STATUS, timeCairo, percent, thumbnailOf } from './contentUtils'
+import EventList from './EventList'
+import { STATUS, timeCairo, percent, thumbnailOf, dateTime, duration, historyOf, megabytes, num } from './contentUtils'
 
-export default function PostCard({ post, language, busy, onCancel, onRetry }) {
+export default function PostCard({ post, language, busy, onCancel, onRetry, detailed }) {
   const { t } = useTranslation()
   const platform = platformOf(post.platform)
   const thumb = thumbnailOf(post)
   const [thumbFailed, setThumbFailed] = useState(false)
   // العام المجدول بيترفع بدري ويستنى ميعاده، غير كده مفيش مرحلة انتظار
-  const steps = post.privacy === 'public' ? ['scheduled', 'uploading', 'uploaded', 'published'] : ['scheduled', 'uploading', 'published']
+  const steps = post.privacy === 'public' || post.platform === 'tiktok' ? ['scheduled', 'uploading', 'uploaded', 'published'] : ['scheduled', 'uploading', 'published']
   const reached = steps.indexOf(post.status)
   const live = post.status === 'uploading' ? { phase: post.live?.phase || 'upload', value: post.live ? post.live.percent : post.progress ?? 0 } : null
   const liveText = { download: 'downloading', upload: 'sending', processing: 'theyProcess', publishing: 'publishingNow' }
-  // ريلز المتجهز على إنستجرام لسه مانزلش لحد، فينفع يتلغي
-  const cancellable = ['scheduled', 'failed'].includes(post.status) || (post.platform === 'instagram' && post.status === 'uploaded')
+  // المتجهز لإنستجرام وتيك توك لسه مانزلش لحد، فينفع يتلغي
+  const cancellable = ['scheduled', 'failed'].includes(post.status) || (['instagram', 'tiktok'].includes(post.platform) && post.status === 'uploaded')
+  const draft = post.platform === 'tiktok' && post.privacy === 'private'
   const muted = post.status === 'cancelled'
 
   return (
@@ -29,9 +31,9 @@ export default function PostCard({ post, language, busy, onCancel, onRetry }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <p className="text-base font-extrabold leading-none">{timeCairo(post.scheduled_at, language)}</p>
-            <span className="rounded-md bg-surface-3 px-1.5 py-0.5 text-[10px] font-semibold text-fg-muted">{t(`content.privacy.${post.privacy}`)}</span>
+            <span className="rounded-md bg-surface-3 px-1.5 py-0.5 text-[10px] font-semibold text-fg-muted">{draft ? t('content.ttDraft') : t(`content.privacy.${post.privacy}`)}</span>
             <span className="flex-1" />
-            <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS[post.status]?.pill}`}>{t(`content.status.${post.status}`)}</span>
+            <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS[post.status]?.pill}`}>{draft && post.status === 'published' ? t('content.draftSent') : t(`content.status.${post.status}`)}</span>
           </div>
           <p className="mt-1.5 break-words text-sm font-semibold leading-snug">{post.title}</p>
           <p className="truncate text-[11px] text-fg-subtle" dir="auto">{post.file_name}</p>
@@ -54,10 +56,12 @@ export default function PostCard({ post, language, busy, onCancel, onRetry }) {
         </div>
       )}
 
+      {detailed && <Details post={post} language={language} platform={platform} draft={draft} />}
+
       {live && (
         <div className="mt-3">
           <div className="mb-1 flex justify-between text-[11px] font-semibold text-warning">
-            <span>{t(`content.net.${liveText[live.phase]}`)}</span><span>{live.value != null ? percent(live.value, language) : ''}</span>
+            <span>{t(`content.net.${liveText[live.phase]}`, { platform: platform.name })}</span><span>{live.value != null ? percent(live.value, language) : ''}</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-surface-3"><div className="content-stripes h-full rounded-full bg-warning transition-all duration-700" style={{ width: `${live.value == null ? 100 : Math.max(3, live.value)}%` }} /></div>
         </div>
@@ -76,5 +80,50 @@ export default function PostCard({ post, language, busy, onCancel, onRetry }) {
         </div>
       )}
     </article>
+  )
+}
+
+// تفاصيل المنشور جوه شاشة اليوم: مين جدوله وإمتى، ميعاده واتنشر فعلًا إمتى، الملف والنص، وكل اللي حصل له
+function Details({ post, language, platform, draft }) {
+  const { t } = useTranslation()
+  const late = post.published_at ? new Date(post.published_at).getTime() - new Date(post.scheduled_at).getTime() : null
+  // يوتيوب العام بيظهر في ميعاده بالظبط، وإحنا بنتأكد بعدها بكام دقيقة — فالتأخير الصغير ده مش تأخير نشر
+  const onTime = late != null && late <= 7 * 60000
+  const history = historyOf(post)
+  const retries = history.filter(e => e.type === 'attempt_failed').length
+  const rows = [
+    [t('content.detail.platform'), platform.name],
+    [t('content.detail.visibility'), draft ? t('content.ttDraft') : t(`content.privacy.${post.privacy}`)],
+    [t('content.detail.scheduledBy'), post.created_by_name || t('content.unknownUser')],
+    post.created_at && [t('content.detail.createdAt'), dateTime(post.created_at, language)],
+    [t('content.detail.planned'), dateTime(post.scheduled_at, language)],
+    post.published_at && [t(draft ? 'content.draftSent' : 'content.detail.actual'), `${dateTime(post.published_at, language)} — ${onTime ? t('content.detail.onTime') : t('content.detail.late', { value: duration(late, language) })}`],
+    retries > 0 && [t('content.detail.retries'), num(retries, language)],
+    post.file_size && [t('content.detail.size'), megabytes(Number(post.file_size))]
+  ].filter(Boolean)
+
+  return (
+    <div className="mt-3 space-y-2.5">
+      <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 rounded-xl bg-surface-2 p-2.5 sm:grid-cols-2">
+        {rows.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-[10px] font-bold text-fg-subtle">{label}</dt>
+            {/* bdi: القيمة الإنجليزي تتكتب صح من غير ما محاذاتها تتقلب بعيد عن عنوانها */}
+            <dd className="break-words text-xs font-semibold"><bdi>{value}</bdi></dd>
+          </div>
+        ))}
+      </dl>
+      <details className="rounded-xl bg-surface-2 p-2.5">
+        <summary className="cursor-pointer text-[11px] font-bold text-fg-muted">{t(post.platform === 'youtube' ? 'content.descriptionYoutube' : 'content.detail.caption')}</summary>
+        <p className="mt-1.5 whitespace-pre-wrap break-words text-xs" dir="auto">{post.description || t('content.detail.noText')}</p>
+        <p className="mt-1.5 break-words text-[10px] text-fg-subtle [overflow-wrap:anywhere]" dir="auto">{post.file_name}</p>
+      </details>
+      {history.length > 0 && (
+        <details className="rounded-xl bg-surface-2 p-2.5" open={post.status === 'failed'}>
+          <summary className="cursor-pointer text-[11px] font-bold text-fg-muted">{t('content.detail.history')} ({num(history.length, language)})</summary>
+          <div className="mt-2"><EventList events={history} language={language} withDate /></div>
+        </details>
+      )}
+    </div>
   )
 }

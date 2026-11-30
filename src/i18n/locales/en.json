@@ -2824,7 +2824,6 @@
     "subtitle": "From Drive to every platform · Cairo time",
     "back": "Back",
     "close": "Close",
-    "addHere": "Schedule here",
     "dayEmpty": "No videos on this day.",
     "upcoming": "Up next",
     "show": "Show",
@@ -2846,9 +2845,9 @@
       "today": "Today",
       "previous": "Previous month",
       "next": "Next month",
-      "count": "Videos this month: {{value}}",
       "more": "+{{value}} more",
-      "showCancelled": "Show cancelled"
+      "showCancelled": "Show cancelled",
+      "hint": "Click any day to open its details."
     },
     "net": {
       "title": "Publishing network",
@@ -2874,9 +2873,10 @@
       "allDrive": "All your Drive files",
       "processing": "Processing…",
       "publishing": "Publishing…",
-      "theyProcess": "Instagram is processing the video",
+      "theyProcess": "{{platform}} is processing the video",
       "publishingNow": "Publishing the video",
-      "stepPrepare": "Processing"
+      "stepPrepare": "Processing",
+      "stepDraft": "Draft arrives"
     },
     "summaryPublicNow": "We upload it to YouTube now, hidden; it then becomes public by itself {{publish}}.",
     "summaryUnlisted": "We upload it to YouTube {{publish}}; only people with the link can see it.",
@@ -2899,7 +2899,7 @@
     "postName": "Post name (calendar only, not shown on Instagram)",
     "descriptionYoutube": "YouTube description",
     "visibilityYoutube": "YouTube visibility",
-    "caption": "Instagram caption",
+    "caption": "{{platform}} caption",
     "sameAsYoutube": "Same as YouTube description",
     "tooManyTags": "Instagram allows at most 30 hashtags.",
     "noAngleBrackets": "YouTube does not allow < or > in the title or description.",
@@ -2910,7 +2910,67 @@
       "queued": "Already scheduled there",
       "type": "Only MP4 or MOV",
       "size": "Larger than 300 MB (Reels limit)",
-      "duration": "Reels must be 3 seconds to 15 minutes"
+      "duration": "Reels must be 3 seconds to 15 minutes",
+      "ttType": "Only MP4, MOV or WEBM",
+      "ttSize": "Larger than 1 GB",
+      "ttDuration": "Must be 3 seconds to 10 minutes",
+      "ttSmall": "Below 360 pixels"
+    },
+    "tiktokMode": "TikTok",
+    "ttPublish": "Post to account",
+    "ttDraft": "Draft",
+    "draftSent": "Draft delivered",
+    "ttDraftNote": "You get a notification in the TikTok app to finish and post it. The caption is not carried over with a draft.",
+    "summaryTiktok": "TikTok: we send it {{publish}}; it takes a few minutes to appear.",
+    "summaryTiktokDraft": "TikTok: it reaches you as a draft {{publish}}; nothing goes public until you post it in the app.",
+    "filterAll": "All platforms",
+    "activity": "Recent activity",
+    "byName": "by {{name}}",
+    "unknownUser": "unknown user",
+    "automatic": "automatic",
+    "stats": {
+      "total": "All",
+      "published": "Published",
+      "waiting": "Waiting",
+      "failed": "Failed"
+    },
+    "day": {
+      "title": "Day details",
+      "previous": "Previous day",
+      "next": "Next day",
+      "schedule": "Schedule on this day",
+      "posts": "Posts on this day",
+      "log": "What happened on this day",
+      "noLog": "Nothing happened."
+    },
+    "event": {
+      "created": "Scheduled",
+      "started": "Server started preparing",
+      "ready": "Ready, waiting for its time",
+      "uploaded": "Uploaded, waiting for its time",
+      "sent": "Sent to the platform",
+      "published": "Published",
+      "draft_sent": "Draft delivered",
+      "attempt_failed": "An attempt failed, will retry",
+      "failed": "Failed",
+      "retried": "Retry requested",
+      "cancelled": "Cancelled",
+      "interrupted": "Interrupted and re-queued"
+    },
+    "detail": {
+      "platform": "Platform",
+      "visibility": "Visibility",
+      "scheduledBy": "Scheduled by",
+      "createdAt": "Scheduled on",
+      "planned": "Publish time",
+      "actual": "Actually published",
+      "onTime": "on time",
+      "late": "{{value}} after the time",
+      "retries": "Failed attempts",
+      "size": "File size",
+      "caption": "Caption",
+      "noText": "No text",
+      "history": "Everything that happened to this post"
     }
   }
 }

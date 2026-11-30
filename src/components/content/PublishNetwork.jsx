@@ -2,13 +2,13 @@
 // فبتظبط لوحدها على الموبايل (رأسي) والكمبيوتر (أفقي) وفي الاتجاهين عربي/إنجليزي
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Plus, Clock } from 'lucide-react'
+import { Check, Clock } from 'lucide-react'
 import { PLATFORMS, DriveIcon } from './platforms'
 import { currentTransfer, nextUp, duration, percent, num, dayTitle, dayKey, timeCairo } from './contentUtils'
 
 const BRAND = 'rgb(var(--color-brand))'
 
-export default function PublishNetwork({ posts, sourceError, language, now, onSchedule }) {
+export default function PublishNetwork({ posts, sourceError, language, now }) {
   const { t } = useTranslation()
   const boxRef = useRef(null)
   const nodes = useRef({})
@@ -122,7 +122,7 @@ export default function PublishNetwork({ posts, sourceError, language, now, onSc
           </div>
           <p className="mt-2 text-sm font-bold">Bridge</p>
           <p className="max-w-[170px] text-[11px] text-fg-muted">
-            {transfer ? t(`content.net.${hubText[transfer.phase]}`) : t('content.net.hubIdle')}
+            {transfer ? t(`content.net.${hubText[transfer.phase]}`, { platform: PLATFORMS.find(p => p.key === transfer.post.platform)?.name }) : t('content.net.hubIdle')}
           </p>
         </div>
 
@@ -151,7 +151,7 @@ export default function PublishNetwork({ posts, sourceError, language, now, onSc
         </div>
       </div>
 
-      <NowBar transfer={transfer} upcoming={upcoming} language={language} now={now} onSchedule={onSchedule} />
+      <NowBar transfer={transfer} upcoming={upcoming} language={language} now={now} />
     </section>
   )
 }
@@ -209,16 +209,17 @@ function Badge({ children, tone }) {
 }
 
 // الشريط تحت الشبكة: يا مراحل الرفع الشغال، يا العدّاد للفيديو الجاي
-function NowBar({ transfer, upcoming, language, now, onSchedule }) {
+function NowBar({ transfer, upcoming, language, now }) {
   const { t } = useTranslation()
   if (transfer) {
     const { phase } = transfer
-    const ig = transfer.post.platform === 'instagram'
+    const wePublish = transfer.post.platform !== 'youtube'
+    const draft = transfer.post.platform === 'tiktok' && transfer.post.privacy === 'private'
     // busy = شغالة من غير نسبة (الشريط كله بيتحرك)
     const steps = [
       { label: t('content.net.stepDownload'), value: phase === 'download' ? transfer.percent : 100 },
-      { label: t(ig ? 'content.net.stepPrepare' : 'content.net.stepUpload'), value: phase === 'upload' ? transfer.percent : phase === 'publishing' ? 100 : 0, busy: phase === 'processing' },
-      { label: transfer.post.privacy === 'public' ? t('content.net.stepPublic') : t('content.net.stepDone'), value: 0, busy: phase === 'publishing', note: timeCairo(transfer.post.scheduled_at, language) }
+      { label: t(wePublish ? 'content.net.stepPrepare' : 'content.net.stepUpload'), value: phase === 'upload' ? transfer.percent : phase === 'publishing' ? 100 : 0, busy: phase === 'processing' },
+      { label: t(draft ? 'content.net.stepDraft' : transfer.post.privacy === 'public' ? 'content.net.stepPublic' : 'content.net.stepDone'), value: 0, busy: phase === 'publishing', note: timeCairo(transfer.post.scheduled_at, language) }
     ]
     return (
       <div className="relative border-t border-surface-3 bg-surface/80 px-4 py-3 sm:px-6" aria-live="polite">
@@ -256,9 +257,8 @@ function NowBar({ transfer, upcoming, language, now, onSchedule }) {
     )
   }
   return (
-    <div className="relative flex items-center justify-between gap-3 border-t border-surface-3 bg-surface/80 px-4 py-3 sm:px-6">
+    <div className="relative border-t border-surface-3 bg-surface/80 px-4 py-3 sm:px-6">
       <p className="text-xs text-fg-muted">{t('content.net.nothing')}</p>
-      <button onClick={onSchedule} className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand/10 px-3 py-2 text-xs font-semibold text-brand"><Plus size={14} /> {t('content.schedule')}</button>
     </div>
   )
 }

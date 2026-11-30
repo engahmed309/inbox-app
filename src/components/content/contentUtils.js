@@ -73,3 +73,25 @@ export function currentTransfer(posts) {
 export const nextUp = (posts, now) => posts
   .filter(p => ['scheduled', 'uploaded'].includes(p.status) && new Date(p.scheduled_at).getTime() > now - 60000)
   .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))[0] || null
+
+// ─── السجل والملخصات ─────────────────────────────────────────
+export const dateTime = (iso, language) => `${new Intl.DateTimeFormat(localeOf(language), { day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(iso))} · ${timeCairo(iso, language)}`
+
+// المنشورات القديمة (قبل ما السجل يتضاف) بنبني لها سجل بسيط من الحقول المحفوظة
+export function historyOf(post) {
+  if (post.history?.length) return post.history
+  const events = post.created_at ? [{ type: 'created', at: post.created_at, by_name: post.created_by_name }] : []
+  if (post.published_at) events.push({ type: 'published', at: post.published_at })
+  if (['cancelled', 'failed'].includes(post.status) && post.updated_at) events.push({ type: post.status, at: post.updated_at, note: post.status === 'failed' ? post.last_error : undefined })
+  return events
+}
+
+// كل اللي حصل (لكل المنشورات)، الأحدث الأول
+export const allEvents = (posts) => posts
+  .flatMap(post => historyOf(post).map((event, i) => ({ ...event, post, key: `${post.id}-${i}` })))
+  .sort((a, b) => b.at.localeCompare(a.at))
+
+export function summarize(list) {
+  const count = (statuses) => list.filter(p => statuses.includes(p.status)).length
+  return { total: list.filter(p => p.status !== 'cancelled').length, published: count(['published']), waiting: count(['scheduled', 'uploading', 'uploaded']), failed: count(['failed']), cancelled: count(['cancelled']) }
+}

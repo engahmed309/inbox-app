@@ -62,8 +62,8 @@ export default function ContentScreen() {
 
   // أثناء الرفع (أو قرب ميعاده) بنسأل كل ثانية ونص عشان الحركة والنسبة تبقى حية، وغير كده على مهلنا
   const live = posts.some(p => p.status === 'uploading')
-    || posts.some(p => p.status === 'scheduled' && new Date(p.scheduled_at).getTime() - now < (p.platform === 'instagram' ? 31 : p.privacy === 'public' ? 61 : 2) * 60000)
-    || posts.some(p => p.platform === 'instagram' && p.status === 'uploaded' && new Date(p.scheduled_at).getTime() - now < 2 * 60000)
+    || posts.some(p => p.status === 'scheduled' && new Date(p.scheduled_at).getTime() - now < ({ instagram: 31, tiktok: 11 }[p.platform] || (p.privacy === 'public' ? 61 : 2)) * 60000)
+    || posts.some(p => p.platform !== 'youtube' && p.status === 'uploaded' && new Date(p.scheduled_at).getTime() - now < 2 * 60000)
   const waiting = posts.some(p => ['scheduled', 'uploaded'].includes(p.status))
   const every = live ? 1500 : waiting ? 15000 : 60000
   useEffect(() => {

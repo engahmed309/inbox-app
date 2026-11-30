@@ -23,7 +23,7 @@ export function DriveIcon({ size = 28 }) {
 export const PLATFORMS = [
   { key: 'youtube', name: 'YouTube', color: '#ff2d46', available: true, Icon: Youtube },
   { key: 'instagram', name: 'Instagram', color: '#e1306c', available: true, Icon: Instagram },
-  { key: 'tiktok', name: 'TikTok', color: '#14b8c4', available: false, Icon: TikTokIcon },
+  { key: 'tiktok', name: 'TikTok', color: '#14b8c4', available: true, Icon: TikTokIcon },
   { key: 'facebook', name: 'Facebook', color: '#1877f2', available: false, Icon: Facebook }
 ]
 
@@ -33,6 +33,15 @@ export function reelProblem(video) {
   if (video.mime_type && !['video/mp4', 'video/quicktime'].includes(video.mime_type)) return 'type'
   if (video.size > 300 * 1024 * 1024) return 'size'
   if (video.duration_seconds != null && (video.duration_seconds < 3 || video.duration_seconds > 900)) return 'duration'
+  return null
+}
+
+// حدود تيك توك (نفس اللي السيرفر بيتأكد منه). بيرجّع مفتاح السبب في content.blocked أو null
+export function tiktokProblem(video) {
+  if (video.mime_type && !['video/mp4', 'video/quicktime', 'video/webm'].includes(video.mime_type)) return 'ttType'
+  if (video.size > 1024 * 1024 * 1024) return 'ttSize'
+  if (video.duration_seconds != null && (video.duration_seconds < 3 || video.duration_seconds > 600)) return 'ttDuration'
+  if (video.width && video.height && Math.min(video.width, video.height) < 360) return 'ttSmall'
   return null
 }
 
