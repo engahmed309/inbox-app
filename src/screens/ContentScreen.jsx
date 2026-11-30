@@ -78,7 +78,7 @@ export default function ContentScreen() {
     }
     return cache.get(id)
   }, [])
-  useEffect(() => { request('/content/accounts').then(d => setAccounts(d.accounts || {}), () => {}) }, [])
+  useEffect(() => { request('/content/accounts').then(d => setAccounts({ ...(d.accounts || {}), tiktok_accounts: d.tiktok_accounts || [] }), () => {}) }, [])
 
   useEffect(() => { load(); checkSource(); loadHealth() }, [load, checkSource, loadHealth])
   useEffect(() => {
@@ -107,7 +107,7 @@ export default function ContentScreen() {
   }), [])
 
   // ─── لوحة الأداء ومراجعة الدكتور ───
-  const loadPerformance = useCallback((platform, days) => request(`/content/performance?platform=${platform}&days=${days}`), [])
+  const loadPerformance = useCallback((platform, days, account) => request(`/content/performance?platform=${platform}&days=${days}${account ? `&account=${account}` : ''}`), [])
   const loadPost = useCallback((id) => request(`/content/performance/items/${id}`), [])
   const [review, setReview] = useState({ queue: null, error: null, loading: true })
   const loadReview = useCallback(() => request('/content/performance/review').then(
@@ -180,8 +180,14 @@ export default function ContentScreen() {
     return saved > 0
   }
 
+  // بحسابين تيك توك: كل منشور بيبان عليه اسم حسابه
+  const tiktokAccounts = accounts.tiktok_accounts || []
+  const shownPosts = tiktokAccounts.length > 1
+    ? posts.map(p => (p.platform === 'tiktok' ? { ...p, account_name: tiktokAccounts.find(a => a.id === (p.options?.account || tiktokAccounts[0].id))?.name || t('content.account.gone') } : p))
+    : posts
+
   return (
-    <ContentView posts={posts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
+    <ContentView posts={shownPosts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
       performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} />

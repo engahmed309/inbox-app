@@ -46,6 +46,11 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
   const [confirming, setConfirming] = useState(false)      // خطوة التأكيد قبل أي نشر للناس
   const [previewing, setPreviewing] = useState(false)
   const frame = useThumbnail(selected?.id, loadThumbnail)
+  // أكتر من حساب تيك توك: الأساسي هو المختار، والقايمة بتظهر بس وقتها
+  const ttAccounts = accounts?.tiktok_accounts || []
+  const multiTiktok = ttAccounts.length > 1
+  const [ttPick, setTtPick] = useState(null)
+  const ttAccount = ttAccounts.find(a => a.id === ttPick) || ttAccounts[0] || null
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
@@ -61,7 +66,9 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
     if (auto) setTitle(cleanName(v.name))
   }
 
-  const takenOf = (key) => (selected ? takenSlots(posts, selected.id, key) : new Set())
+  // "متجدول قبل كده" بيتحسب لكل حساب تيك توك لوحده
+  const sameAccount = (p) => !multiTiktok || p.platform !== 'tiktok' || (p.options?.account || ttAccounts[0].id) === ttAccount.id
+  const takenOf = (key) => (selected ? takenSlots(posts.filter(sameAccount), selected.id, key) : new Set())
   // سبب إن المنصة ماتنفعش للفيديو المختار (أو null)
   const blocked = (key) => (selected ? platformProblem(key, selected, takenOf(key)) : null)
   const targets = chosen.filter(key => !blocked(key))
@@ -95,7 +102,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
   const youtubeBad = toYoutube && /[<>]/.test(title + description)
 
   const moment = (iso) => `${dayTitle(dayKey(iso), language)} ${timeCairo(iso, language)}`
-  const slotName = (s) => `${platformOf(s.platform).name}${s.format ? ` · ${t(`content.format.${s.format}`)}` : ''}`
+  const slotName = (s) => `${platformOf(s.platform).name}${s.platform === 'tiktok' && multiTiktok ? ` (${ttAccount.name})` : ''}${s.format ? ` · ${t(`content.format.${s.format}`)}` : ''}`
   const isPast = (iso) => !iso || new Date(iso).getTime() < now
   const late = slots.find(s => isPast(s.at))
   const past = slots.length ? !!late : isPast(cairoInputToIso(when))
@@ -106,7 +113,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
 
   const textOf = (s) => (s.platform === 'youtube' ? description : s.format === 'story' || (s.platform === 'tiktok' && s.draft) ? '' : socialText)
   const previewItems = selected ? slots.map(s => ({ ...s, title, text: textOf(s), cover: coverOf(s)?.url || null, privacy: s.platform === 'youtube' ? privacy : null })) : []
-  const preview = { items: previewItems, video: selected, frame, accounts, language }
+  const preview = { items: previewItems, video: selected, frame, accounts: multiTiktok ? { ...accounts, tiktok: ttAccount } : accounts, language }
 
   const save = async (confirmed) => {
     if (!ready) return
@@ -127,6 +134,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
     } catch (err) { setCoverError(err.message); setSaving(false); return }
     const ok = await onSubmit(slots.map(slot => ({
       drive_file_id: selected.id, title: title.trim(), scheduled_at: slot.at, platform: slot.platform, format: slot.format, cover: covers[slot.key],
+      ...(slot.platform === 'tiktok' && ttAccount ? { account: ttAccount.id } : {}),
       ...(slot.platform === 'youtube' ? { description, privacy } : { description: slot.format === 'story' ? '' : socialText, privacy: slot.draft ? 'private' : 'public' })
     })))
     if (!ok) setSaving(false)
@@ -202,6 +210,19 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
               {PLATFORMS.filter(p => p.available && blocked(p.key)).map(p => (
                 <p key={p.key} className="mt-1.5 text-[11px] font-semibold text-warning">{p.name}: {t(`content.blocked.${blocked(p.key)}`)}</p>
               ))}
+              {multiTiktok && chosen.includes('tiktok') && (
+                <div className="mt-2">
+                  <span className={label}>{t('content.account.pick')}</span>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('content.account.pick')}>
+                    {ttAccounts.map(a => (
+                      <button key={a.id} type="button" onClick={() => setTtPick(a.id)} aria-pressed={ttAccount.id === a.id}
+                        className={`rounded-xl border px-3 py-2 text-xs font-bold ${ttAccount.id === a.id ? 'border-brand bg-brand/10 text-brand ring-1 ring-brand' : 'border-surface-3 text-fg-muted'}`}>
+                        <bdi>{a.name}</bdi>{a.primary && <span className="ms-1 text-[10px] font-semibold text-fg-subtle">{t('content.account.main')}</span>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {selected && targets.length === 0 && <p className="mt-1.5 text-[11px] font-semibold text-danger">{t('content.pickPlatform')}</p>}
               {downTargets.map(k => <p key={k} className="mt-1.5 flex gap-1.5 text-[11px] font-semibold text-danger"><Unplug size={13} className="mt-0.5 shrink-0" /><span>{t('content.health.pickWarning', { platform: platformOf(k).name })} <bdi>{health.items[k].error}</bdi></span></p>)}
             </div>

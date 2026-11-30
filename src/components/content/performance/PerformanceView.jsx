@@ -18,11 +18,13 @@ export default function PerformanceView({ language, loadPerformance, loadPost, s
   const [days, setDays] = useState(28)
   const [state, setState] = useState({ key: null, data: null, error: null })
   const [open, setOpen] = useState(null)
-  const key = `${platform}-${days}`
+  const [account, setAccount] = useState(null)              // حساب تيك توك المعروض (لو أكتر من واحد)
+  const wanted = platform === 'tiktok' ? account : null
+  const key = `${platform}-${days}-${wanted || ''}`
 
   useEffect(() => {
     let alive = true
-    loadPerformance(platform, days).then(data => alive && setState({ key, data, error: null }), err => alive && setState({ key, data: null, error: err.message }))
+    loadPerformance(platform, days, wanted).then(data => alive && setState({ key, data, error: null }), err => alive && setState({ key, data: null, error: err.message }))
     return () => { alive = false }
   }, [key, version])                                               // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -56,6 +58,12 @@ export default function PerformanceView({ language, loadPerformance, loadPost, s
           {data?.updated_at && <span className="text-[10px] text-fg-subtle">{t('content.perf.updated', { time: dateTime(data.updated_at, language) })}</span>}
         </div>
       </div>
+
+      {data?.accounts && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('content.account.pick')}>
+          {data.accounts.map(a => <button key={a.id} onClick={() => setAccount(a.id)} aria-pressed={data.account === a.id} className={`rounded-full border px-3 py-1.5 text-[11px] font-bold ${data.account === a.id ? 'border-brand bg-brand text-white' : 'border-surface-3 text-fg-muted'}`}><bdi>{a.name}</bdi></button>)}
+        </div>
+      )}
 
       {waiting?.waiting_high > 0 && (
         <button onClick={onOpenReview} className="flex w-full items-center gap-2 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-start text-xs font-semibold text-danger">

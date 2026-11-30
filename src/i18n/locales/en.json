@@ -3485,6 +3485,11 @@
       },
       "audienceNote": "Keyword based: it can miss phrasings, and one conversation or comment can count in several rows. Rows under 5 are hidden. YouTube and TikTok are not included. Days are in UTC, and the last two days are not counted yet.",
       "cost": "Cost ${{value}} · {{model}}"
+    },
+    "account": {
+      "pick": "TikTok account",
+      "main": "main",
+      "gone": "Account not linked"
     }
   }
 }

@@ -37,6 +37,7 @@ export default function PostCard({ post, language, busy, onCancel, onRetry, onEd
             <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS[post.status]?.pill}`}>{draft && post.status === 'published' ? t('content.draftSent') : t(`content.status.${post.status}`)}</span>
           </div>
           <p className="mt-1.5 break-words text-sm font-semibold leading-snug">{post.title}</p>
+          {post.account_name && <p className="text-[11px] font-bold text-brand" dir="auto">{post.account_name}</p>}
           <p className="truncate text-[11px] text-fg-subtle" dir="auto">{post.file_name}</p>
         </div>
       </div>
