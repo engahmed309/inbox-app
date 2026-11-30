@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus, Send, FileEdit } from 'lucide-react'
 import { cairoInputToIso, isoToCairoInput } from '../../lib/cairoTime'
-import { PLATFORMS, reelProblem, tiktokProblem, platformOf, MAX_CAPTION } from './platforms'
+import { PLATFORMS, reelProblem, tiktokProblem, facebookProblem, platformOf, MAX_CAPTION } from './platforms'
 import DriveBrowser from './DriveBrowser'
 import { todayKey, dayKey, dayTitle, timeCairo } from './contentUtils'
 
@@ -27,6 +27,7 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
   const [sameText, setSameText] = useState(true)
   const [privacy, setPrivacy] = useState('public')
   const [ttDraft, setTtDraft] = useState(false)
+  const [fbDraft, setFbDraft] = useState(false)
   const [when, setWhen] = useState(() => initialWhen(day, now))
   const [saving, setSaving] = useState(false)
   const [date, time] = when.split('T')
@@ -49,13 +50,14 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
   const blocked = (key) => {
     if (!selected) return null
     if (active.some(p => p.drive_file_id === selected.id && p.platform === key && p.status !== 'published')) return 'queued'
-    return key === 'instagram' ? reelProblem(selected) : key === 'tiktok' ? tiktokProblem(selected) : null
+    return { instagram: reelProblem, tiktok: tiktokProblem, facebook: facebookProblem }[key]?.(selected) || null
   }
   const targets = chosen.filter(key => !blocked(key))
-  const toYoutube = targets.includes('youtube'), toInstagram = targets.includes('instagram'), toTiktok = targets.includes('tiktok')
-  // إنستجرام وتيك توك ليهم كابشن واحد. المسودة تيك توك مابياخدش فيها كابشن
-  const toSocial = toInstagram || (toTiktok && !ttDraft)
-  const socialNames = targets.filter(k => k === 'instagram' || (k === 'tiktok' && !ttDraft)).map(k => platformOf(k).name).join(' + ')
+  const toYoutube = targets.includes('youtube'), toInstagram = targets.includes('instagram'), toTiktok = targets.includes('tiktok'), toFacebook = targets.includes('facebook')
+  // إنستجرام وتيك توك وفيسبوك ليهم كابشن واحد. المسودة على تيك توك بس هي اللي مابتاخدش كابشن
+  const captioned = targets.filter(k => k !== 'youtube' && !(k === 'tiktok' && ttDraft))
+  const toSocial = captioned.length > 0
+  const socialNames = captioned.map(k => platformOf(k).name).join(' + ')
   const toggle = (key) => setChosen(list => (list.includes(key) ? list.filter(x => x !== key) : [...list, key]))
 
   const shared = toYoutube && sameText
@@ -74,7 +76,7 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
     const common = { drive_file_id: selected.id, title: title.trim(), scheduled_at: at }
     const ok = await onSubmit(targets.map(platform => (platform === 'youtube'
       ? { ...common, platform, description, privacy }
-      : { ...common, platform, description: socialText, privacy: platform === 'tiktok' && ttDraft ? 'private' : 'public' })))
+      : { ...common, platform, description: socialText, privacy: (platform === 'tiktok' && ttDraft) || (platform === 'facebook' && fbDraft) ? 'private' : 'public' })))
     if (!ok) setSaving(false)
   }
 
@@ -96,6 +98,7 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
     }
     if (toInstagram) lines.push(startsNow(IG_LEAD_MS) ? t('content.summaryInstagramNow', { publish: moment(at) }) : t('content.summaryInstagram', { prepare: moment(before(IG_LEAD_MS)), publish: moment(at) }))
     if (toTiktok) lines.push(t(ttDraft ? 'content.summaryTiktokDraft' : 'content.summaryTiktok', { publish: moment(at) }))
+    if (toFacebook) lines.push(t(fbDraft ? 'content.summaryFacebookDraft' : 'content.summaryFacebook', { publish: moment(at) }))
     return lines
   }
 
@@ -200,20 +203,8 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
                 </div>
               </div>
             )}
-            {toTiktok && (
-              <div>
-                <span className={label}>{t('content.tiktokMode')}</span>
-                <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-3 p-1">
-                  {[[false, Send, 'ttPublish'], [true, FileEdit, 'ttDraft']].map(([draft, Icon, key]) => (
-                    <button key={key} type="button" onClick={() => setTtDraft(draft)} aria-pressed={ttDraft === draft}
-                      className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${ttDraft === draft ? 'bg-surface text-brand shadow' : 'text-fg-muted'}`}>
-                      <Icon size={13} /> {t(`content.${key}`)}
-                    </button>
-                  ))}
-                </div>
-                {ttDraft && <p className="mt-1.5 text-[11px] text-fg-muted">{t('content.ttDraftNote')}</p>}
-              </div>
-            )}
+            {toTiktok && <Mode title="TikTok" draft={ttDraft} onDraft={setTtDraft} note={t('content.ttDraftNote')} label={label} t={t} />}
+            {toFacebook && <Mode title="Facebook" draft={fbDraft} onDraft={setFbDraft} note={t('content.fbDraftNote')} label={label} t={t} />}
             {toInstagram && (
               <p className="flex items-center gap-1.5 rounded-xl bg-warning/10 px-3 py-2 text-[11px] font-semibold text-warning"><Globe size={13} className="shrink-0" /> {t('content.alwaysPublic')}</p>
             )}
@@ -229,6 +220,24 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
           </button>
         </footer>
       </div>
+    </div>
+  )
+}
+
+// نشر على الحساب ولا مسودة (تيك توك وفيسبوك)
+function Mode({ title, draft, onDraft, note, label, t }) {
+  return (
+    <div>
+      <span className={label}>{title}</span>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-3 p-1" role="group" aria-label={title}>
+        {[[false, Send, 'ttPublish'], [true, FileEdit, 'ttDraft']].map(([value, Icon, key]) => (
+          <button key={key} type="button" onClick={() => onDraft(value)} aria-pressed={draft === value}
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${draft === value ? 'bg-surface text-brand shadow' : 'text-fg-muted'}`}>
+            <Icon size={13} /> {t(`content.${key}`)}
+          </button>
+        ))}
+      </div>
+      {draft && <p className="mt-1.5 text-[11px] text-fg-muted">{note}</p>}
     </div>
   )
 }

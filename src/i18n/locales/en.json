@@ -2876,7 +2876,7 @@
       "theyProcess": "{{platform}} is processing the video",
       "publishingNow": "Publishing the video",
       "stepPrepare": "Processing",
-      "stepDraft": "Draft arrives"
+      "stepDraft": "Becomes a draft"
     },
     "summaryPublicNow": "We upload it to YouTube now, hidden; it then becomes public by itself {{publish}}.",
     "summaryUnlisted": "We upload it to YouTube {{publish}}; only people with the link can see it.",
@@ -2914,12 +2914,14 @@
       "ttType": "Only MP4, MOV or WEBM",
       "ttSize": "Larger than 1 GB",
       "ttDuration": "Must be 3 seconds to 10 minutes",
-      "ttSmall": "Below 360 pixels"
+      "ttSmall": "Below 360 pixels",
+      "fbType": "Facebook Reels accept MP4 or MOV only",
+      "fbDuration": "Facebook Reels must be 3 to 90 seconds",
+      "fbSmall": "At least 540×960"
     },
-    "tiktokMode": "TikTok",
     "ttPublish": "Post to account",
     "ttDraft": "Draft",
-    "draftSent": "Draft delivered",
+    "draftSent": "Saved as draft",
     "ttDraftNote": "You get a notification in the TikTok app to finish and post it. The caption is not carried over with a draft.",
     "summaryTiktok": "TikTok: we send it {{publish}}; it takes a few minutes to appear.",
     "summaryTiktokDraft": "TikTok: it reaches you as a draft {{publish}}; nothing goes public until you post it in the app.",
@@ -2950,7 +2952,7 @@
       "uploaded": "Uploaded, waiting for its time",
       "sent": "Sent to the platform",
       "published": "Published",
-      "draft_sent": "Draft delivered",
+      "draft_sent": "Saved as draft",
       "attempt_failed": "An attempt failed, will retry",
       "failed": "Failed",
       "retried": "Retry requested",
@@ -2971,6 +2973,9 @@
       "caption": "Caption",
       "noText": "No text",
       "history": "Everything that happened to this post"
-    }
+    },
+    "fbDraftNote": "The video and caption are saved as a draft on the Facebook Page; nothing goes public.",
+    "summaryFacebook": "Facebook: we upload it half an hour before, and it appears on the Page {{publish}}.",
+    "summaryFacebookDraft": "Facebook: saved as a draft on the Page {{publish}}; nothing goes public."
   }
 }

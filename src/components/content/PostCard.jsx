@@ -2,7 +2,7 @@
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ExternalLink, Film, AlertTriangle } from 'lucide-react'
-import { platformOf } from './platforms'
+import { platformOf, isDraft } from './platforms'
 import EventList from './EventList'
 import { STATUS, timeCairo, percent, thumbnailOf, dateTime, duration, historyOf, megabytes, num } from './contentUtils'
 
@@ -12,13 +12,13 @@ export default function PostCard({ post, language, busy, onCancel, onRetry, deta
   const thumb = thumbnailOf(post)
   const [thumbFailed, setThumbFailed] = useState(false)
   // العام المجدول بيترفع بدري ويستنى ميعاده، غير كده مفيش مرحلة انتظار
-  const steps = post.privacy === 'public' || post.platform === 'tiktok' ? ['scheduled', 'uploading', 'uploaded', 'published'] : ['scheduled', 'uploading', 'published']
+  const steps = post.privacy === 'public' || post.platform !== 'youtube' ? ['scheduled', 'uploading', 'uploaded', 'published'] : ['scheduled', 'uploading', 'published']
   const reached = steps.indexOf(post.status)
   const live = post.status === 'uploading' ? { phase: post.live?.phase || 'upload', value: post.live ? post.live.percent : post.progress ?? 0 } : null
   const liveText = { download: 'downloading', upload: 'sending', processing: 'theyProcess', publishing: 'publishingNow' }
   // المتجهز لإنستجرام وتيك توك لسه مانزلش لحد، فينفع يتلغي
-  const cancellable = ['scheduled', 'failed'].includes(post.status) || (['instagram', 'tiktok'].includes(post.platform) && post.status === 'uploaded')
-  const draft = post.platform === 'tiktok' && post.privacy === 'private'
+  const cancellable = ['scheduled', 'failed'].includes(post.status) || (post.platform !== 'youtube' && post.status === 'uploaded')
+  const draft = isDraft(post)
   const muted = post.status === 'cancelled'
 
   return (

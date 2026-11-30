@@ -24,7 +24,7 @@ export const PLATFORMS = [
   { key: 'youtube', name: 'YouTube', color: '#ff2d46', available: true, Icon: Youtube },
   { key: 'instagram', name: 'Instagram', color: '#e1306c', available: true, Icon: Instagram },
   { key: 'tiktok', name: 'TikTok', color: '#14b8c4', available: true, Icon: TikTokIcon },
-  { key: 'facebook', name: 'Facebook', color: '#1877f2', available: false, Icon: Facebook }
+  { key: 'facebook', name: 'Facebook', color: '#1877f2', available: true, Icon: Facebook }
 ]
 
 // حدود ريلز إنستجرام (نفس اللي السيرفر بيتأكد منه). بيرجّع مفتاح السبب في content.blocked أو null
@@ -44,5 +44,16 @@ export function tiktokProblem(video) {
   if (video.width && video.height && Math.min(video.width, video.height) < 360) return 'ttSmall'
   return null
 }
+
+// حدود ريلز فيسبوك (نفس اللي السيرفر بيتأكد منه)
+export function facebookProblem(video) {
+  if (video.mime_type && !['video/mp4', 'video/quicktime'].includes(video.mime_type)) return 'fbType'
+  if (video.duration_seconds != null && (video.duration_seconds < 3 || video.duration_seconds > 90)) return 'fbDuration'
+  if (video.width && video.height && (Math.min(video.width, video.height) < 540 || Math.max(video.width, video.height) < 960)) return 'fbSmall'
+  return null
+}
+
+// المنصات اللي "private" عليها معناها مسودة من غير نشر
+export const isDraft = (post) => ['tiktok', 'facebook'].includes(post.platform) && post.privacy === 'private'
 
 export const platformOf = (key) => PLATFORMS.find(p => p.key === key) || PLATFORMS[0]

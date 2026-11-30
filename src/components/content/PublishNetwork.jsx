@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Clock } from 'lucide-react'
-import { PLATFORMS, DriveIcon } from './platforms'
+import { PLATFORMS, DriveIcon, isDraft } from './platforms'
 import { currentTransfer, nextUp, duration, percent, num, dayTitle, dayKey, timeCairo } from './contentUtils'
 
 const BRAND = 'rgb(var(--color-brand))'
@@ -214,7 +214,7 @@ function NowBar({ transfer, upcoming, language, now }) {
   if (transfer) {
     const { phase } = transfer
     const wePublish = transfer.post.platform !== 'youtube'
-    const draft = transfer.post.platform === 'tiktok' && transfer.post.privacy === 'private'
+    const draft = isDraft(transfer.post)
     // busy = شغالة من غير نسبة (الشريط كله بيتحرك)
     const steps = [
       { label: t('content.net.stepDownload'), value: phase === 'download' ? transfer.percent : 100 },
