@@ -2,18 +2,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle } from 'lucide-react'
-import { ScriptOutput, TrendOutput, ManagerOutput, DoctorNote } from './AgentOutputs'
+import { ScriptOutput, TrendOutput, ManagerOutput, CompetitorsOutput, DoctorNote } from './AgentOutputs'
 import { dateTime, num } from '../contentUtils'
 
-const OUTPUT = { script: ScriptOutput, trend: TrendOutput, manager: ManagerOutput }
+const OUTPUT = { script: ScriptOutput, trend: TrendOutput, manager: ManagerOutput, competitors: CompetitorsOutput }
 const MARKETS = { script: ['gulf', 'maghreb', 'egypt', 'all'], trend: ['gulf', 'maghreb', 'egypt'] }
 const pending = (r) => r.status === 'queued' || r.status === 'running'
 const field = 'w-full rounded-xl border border-surface-3 bg-surface px-3 py-2 text-xs text-fg outline-none focus:border-brand'
 
-export default function AgentPanel({ agent, team, language }) {
+export default function AgentPanel({ agent, team, language, initialTopic = '' }) {
   const { t } = useTranslation()
   const [data, setData] = useState({ runs: null, error: null, off: false })
-  const [form, setForm] = useState({ topic: '', market: 'gulf', markets: ['gulf', 'maghreb'], seconds: 45, notes: '' })
+  const [form, setForm] = useState({ topic: initialTopic, market: 'gulf', markets: ['gulf', 'maghreb'], seconds: 45, notes: '', pasted: '' })
   const [sending, setSending] = useState(false)
   const [formError, setFormError] = useState(null)
   const [selected, setSelected] = useState(null)
@@ -43,9 +43,9 @@ export default function AgentPanel({ agent, team, language }) {
   const send = async () => {
     setSending(true); setFormError(null)
     try {
-      const { topic, market, markets, seconds, notes } = form
-      await team.create(agent, agent === 'script' ? { topic, market, seconds, notes } : agent === 'trend' ? { markets, notes } : { notes })
-      setSelected(null); setForm(f => ({ ...f, topic: '', notes: '' }))
+      const { topic, market, markets, seconds, notes, pasted } = form
+      await team.create(agent, agent === 'script' ? { topic, market, seconds, notes } : agent === 'trend' ? { markets, notes } : agent === 'competitors' ? { notes, pasted } : { notes })
+      setSelected(null); setForm(f => ({ ...f, topic: '', notes: '', pasted: '' }))
       await load()
     } catch (err) { setFormError(err.message) } finally { setSending(false) }
   }
@@ -72,6 +72,9 @@ export default function AgentPanel({ agent, team, language }) {
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('content.team.marketLabel')}>
             {MARKETS.trend.map(m => <button key={m} type="button" onClick={() => toggleMarket(m)} aria-pressed={form.markets.includes(m)} className={`rounded-full border px-3 py-1.5 text-[11px] font-bold ${form.markets.includes(m) ? 'border-brand bg-brand text-white' : 'border-surface-3 text-fg-muted'}`}>{t(`content.team.market.${m}`)}</button>)}
           </div>
+        )}
+        {agent === 'competitors' && (
+          <textarea value={form.pasted} onChange={e => setForm(f => ({ ...f, pasted: e.target.value.slice(0, 4000) }))} rows={4} dir="auto" placeholder={t('content.competitors.paste')} aria-label={t('content.competitors.paste')} className={`${field} resize-y`} />
         )}
         <textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value.slice(0, 1000) }))} rows={2} dir="auto" placeholder={t('content.team.notes')} aria-label={t('content.team.notes')} className={`${field} resize-y`} />
         <button type="button" onClick={send} disabled={sending || busy || (agent === 'script' && form.topic.trim().length < 3) || (agent === 'trend' && !form.markets.length)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50">

@@ -10,7 +10,7 @@ export function WeekBars({ points, format, name }) {
   const top = Math.max(...points.map(p => p.value || 0), 0)
   if (!points.length || !top) return <p className="py-8 text-center text-xs text-fg-subtle">{t('content.perf.noData')}</p>
   const shown = active ?? points.length - 1
-  const every = Math.ceil(points.length / 7)
+  const every = Math.ceil(points.length / 4)                // ٤ أسماء بالكتير عشان كل اسم ياخد مكانه على الموبايل
 
   return (
     <div>
@@ -41,8 +41,61 @@ export function WeekBars({ points, format, name }) {
             ))}
           </div>
           <div className="mt-1 flex gap-0.5 text-[10px] text-fg-subtle">
-            {points.map((p, i) => <span key={p.key} className="min-w-0 flex-1 truncate text-center">{(points.length - 1 - i) % every === 0 ? p.label : ''}</span>)}
+            {points.map((p, i) => <span key={p.key} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">{(points.length - 1 - i) % every === 0 ? <bdi>{p.label}</bdi> : ''}</span>)}
           </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// خط لعدد بيتغير قليل بالنسبة لحجمه (المتابعين): المحور من أقل قراءة لأعلى قراءة، والاتنين مكتوبين. points: { key, label, value }
+export function TrendLine({ points, format, name }) {
+  const { t } = useTranslation()
+  const [active, setActive] = useState(null)
+  const [table, setTable] = useState(false)
+  if (points.length < 2) return null
+  const W = 300, H = 90
+  const values = points.map(p => p.value)
+  const low = Math.min(...values), high = Math.max(...values)
+  const x = (i) => (i / (points.length - 1)) * W
+  const y = (v) => (high === low ? H / 2 : H - 4 - ((v - low) / (high - low)) * (H - 8))
+  const move = (event) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    setActive(Math.min(points.length - 1, Math.max(0, Math.round(((event.clientX - box.left) / box.width) * (points.length - 1)))))
+  }
+  const step = (event) => {
+    const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+    if (!by) return
+    event.preventDefault()
+    setActive(i => Math.min(points.length - 1, Math.max(0, (i ?? points.length - 1) + by)))
+  }
+  const shown = active ?? points.length - 1
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="min-w-0 text-xs" aria-live="polite"><span className="font-extrabold">{format(points[shown].value)}</span><span className="text-fg-muted"> · {points[shown].label}</span></p>
+        <button type="button" onClick={() => setTable(v => !v)} aria-pressed={table} className="shrink-0 text-[11px] font-semibold text-brand hover:underline">{t(table ? 'content.perf.asChart' : 'content.perf.asTable')}</button>
+      </div>
+      {table ? (
+        <div className="max-h-52 overflow-y-auto">
+          <table className="w-full text-xs">
+            <thead><tr className="text-fg-subtle"><th className="py-1 text-start font-semibold">{t('content.growth.day')}</th><th className="py-1 text-end font-semibold">{name}</th></tr></thead>
+            <tbody>{points.map(p => <tr key={p.key} className="border-t border-surface-3"><td className="py-1">{p.label}</td><td className="py-1 text-end tabular-nums font-semibold">{format(p.value)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      ) : (
+        <div dir="ltr">
+          <p className="text-[10px] text-fg-subtle"><bdi>{format(high)}</bdi></p>
+          <div className="relative border-y border-dashed border-surface-3">
+            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-24 w-full touch-pan-y outline-none focus-visible:ring-1 focus-visible:ring-brand" onPointerMove={move} onPointerDown={move} onPointerLeave={() => setActive(null)} onKeyDown={step} onBlur={() => setActive(null)} tabIndex={0} role="img" aria-label={name}>
+              <polyline points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} fill="none" stroke="rgb(var(--color-brand))" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              <line x1={x(shown)} x2={x(shown)} y1="0" y2={H} stroke="rgb(var(--color-brand))" strokeOpacity="0.4" vectorEffect="non-scaling-stroke" />
+            </svg>
+            <span className="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-2 ring-surface-2" style={{ left: `${(x(shown) / W) * 100}%`, top: `${(y(points[shown].value) / H) * 100}%` }} />
+          </div>
+          <p className="text-[10px] text-fg-subtle"><bdi>{format(low)}</bdi></p>
+          <div className="flex justify-between text-[10px] text-fg-subtle"><bdi>{points[0].label}</bdi><bdi>{points[points.length - 1].label}</bdi></div>
         </div>
       )}
     </div>

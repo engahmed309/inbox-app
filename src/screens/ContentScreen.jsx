@@ -98,12 +98,25 @@ export default function ContentScreen() {
   }, [every, load])
 
   // ─── المراجع: تقييم فيديو قبل النشر ───
-  const reviewer = useMemo(() => ({ list: () => request('/content/reviews'), get: (id) => request(`/content/reviews/${id}`), create: (body) => post('/content/reviews', body) }), [])
+  const reviewer = useMemo(() => ({ list: () => request('/content/reviews'), get: (id) => request(`/content/reviews/${id}`), create: (body) => post('/content/reviews', body), latest: (videoId) => request(`/content/reviews/latest?drive_file_id=${videoId}`) }), [])
 
   // ─── فريق المحتوى ───
   const team = useMemo(() => ({
     list: (agent) => request(`/content/team/runs?agent=${agent}`), get: (id) => request(`/content/team/runs/${id}`),
     create: (agent, input) => post('/content/team/runs', { agent, input }), audience: (days) => request(`/content/team/audience?days=${days}`)
+  }), [])
+
+  // ─── أدوات النمو: المتابعين، مدير النشر، صائد الفرص، المنافسين ───
+  const growth = useMemo(() => ({
+    board: () => request('/content/growth'),
+    goal: (body) => request('/content/growth/goal', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    advice: () => request('/content/planner/advice'),
+    check: (params) => request(`/content/planner/check?${new URLSearchParams(params)}`),
+    opportunities: () => request('/content/opportunities'),
+    competitors: {
+      list: () => request('/content/competitors'), add: (username) => post('/content/competitors', { username }),
+      refresh: () => post('/content/competitors/refresh'), remove: (id) => request(`/content/competitors/${id}`, { method: 'DELETE' })
+    }
   }), [])
 
   // ─── لوحة الأداء ومراجعة الدكتور ───
@@ -190,6 +203,6 @@ export default function ContentScreen() {
     <ContentView posts={shownPosts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
-      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} />
+      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} growth={growth} />
   )
 }

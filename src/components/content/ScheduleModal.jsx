@@ -12,6 +12,7 @@ import PublishAs from './PublishAs'
 import PostPreview, { PreviewSheet, useThumbnail } from './PostPreview'
 import ScheduleTimes from './ScheduleTimes'
 import DriveBrowser from './DriveBrowser'
+import { HookHint, SlotWarnings } from './ScheduleHints'
 import { todayKey, dayKey, dayTitle, timeCairo, youtubeLeadMs, videoLength } from './contentUtils'
 
 const PRIVACY_ICON = { public: Globe, unlisted: Link2, private: Lock }
@@ -23,7 +24,7 @@ function initialWhen(day, now) {
   return day && day > todayKey(now) ? `${day}T20:00` : soon
 }
 
-export default function ScheduleModal({ posts, browse, health, language, now, day, onClose, onSubmit, onUploadCover, accounts, loadThumbnail }) {
+export default function ScheduleModal({ posts, browse, health, language, now, day, onClose, onSubmit, onUploadCover, accounts, loadThumbnail, reviewer, growth }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState(null)
   const [chosen, setChosen] = useState(['youtube'])
@@ -187,6 +188,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
                 {selected.view_url && <a href={selected.view_url} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-1 text-xs font-semibold text-brand hover:underline"><ExternalLink size={12} /> {t('content.preview')}</a>}
               </div>
             )}
+            {selected && reviewer && <HookHint videoId={selected.id} reviewer={reviewer} language={language} />}
           </div>
 
           <div className="min-w-0 space-y-3.5">
@@ -268,6 +270,8 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
 
             <ScheduleTimes slots={slots} when={when} onWhen={setWhen} split={split} onSplit={setSplit} now={now}
               onTime={(key, value) => setTimes(all => ({ ...all, [key]: value }))} onTimes={setTimes} />
+
+            {selected && growth && <SlotWarnings slots={slots} title={title} growth={growth} language={language} />}
 
             {toYoutube && (
               <div>

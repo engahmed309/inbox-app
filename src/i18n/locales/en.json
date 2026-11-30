@@ -3127,7 +3127,8 @@
         "performance": "Performance",
         "review": "Doctor review",
         "reviewer": "Review video",
-        "team": "Team"
+        "team": "Team",
+        "growth": "Growth"
       },
       "platform": "Platform",
       "period": "Period",
@@ -3410,17 +3411,22 @@
         "manager": "Manager",
         "script": "Script writer",
         "trend": "Trend scout",
-        "audience": "Audience analyst"
+        "audience": "Audience analyst",
+        "planner": "Publishing manager",
+        "hunter": "Opportunity hunter",
+        "competitors": "Competitors"
       },
       "intro": {
         "manager": "A weekly report: what happened, what to shoot more, what to stop, and a 7-day plan. It reads our captions, Facebook and Instagram numbers and the latest trend search. It never sees people’s messages or comments.",
         "script": "Enter a topic to get 3 openings, a timed script and a caption, plus what the doctor must check. It learns from captions of our successful posts that make no medical claims.",
-        "trend": "Searches the web for topics and occasions relevant to the chosen markets, each with its source. Web search does not measure video virality. Takes about two minutes."
+        "trend": "Searches the web for topics and occasions relevant to the chosen markets, each with its source. Web search does not measure video virality. Takes about two minutes.",
+        "competitors": "The analyst reads the captions of the top posts from the accounts added above (or text you paste from any platform) and returns patterns and original ideas for us. It sees captions only, not the videos."
       },
       "run": {
         "manager": "Get this week’s report",
         "script": "Write the script",
-        "trend": "Search for trends"
+        "trend": "Search for trends",
+        "competitors": "Analyze competitors"
       },
       "working": "Working… this can take a minute or two",
       "off": "The content team is not enabled on the server.",
@@ -3443,7 +3449,8 @@
       "doctor": {
         "manager": "The plan has an idea about stopping medicine: the doctor must see it.",
         "script": "The doctor must review the script before filming.",
-        "trend": "A topic mentions stopping medicine: the doctor must see it."
+        "trend": "A topic mentions stopping medicine: the doctor must see it.",
+        "competitors": "One idea talks about stopping medication: the doctor must review it."
       },
       "hooks": "3 openings",
       "scenes": "Timed script",
@@ -3490,6 +3497,88 @@
       "pick": "TikTok account",
       "main": "main",
       "gone": "Account not linked"
+    },
+    "growth": {
+      "off": "Growth tools are not enabled on the server.",
+      "intro": "Follower counts are recorded once a day, each platform and account on its own. Set a goal for each and see how many you need per day.",
+      "empty": "No follower reading yet. The first one is recorded automatically within an hour.",
+      "followers": "followers",
+      "day": "Day",
+      "week": "Last 7 days",
+      "month": "Last 28 days",
+      "soon": "still collecting",
+      "addGoal": "Set a goal",
+      "editGoal": "Edit goal",
+      "target": "Target number",
+      "byDate": "By date",
+      "save": "Save",
+      "clear": "Remove goal",
+      "goal": "Goal {{target}} by {{date}}",
+      "reached": "Goal reached 🎉",
+      "late": "The date passed, {{left}} to go",
+      "perDay": "{{left}} to go · about {{perDay}} per day",
+      "started": "Recording started {{date}}. The chart appears from the second day.",
+      "reachTitle": "Reach week by week",
+      "reachNote": "Totals of the posts published in each week. The latest week is still growing."
+    },
+    "planner": {
+      "intro": "Calculated from our own posts over the last 90 days, without AI. It is a pattern in the numbers, not a proven cause. YouTube is not included.",
+      "notEnough": "Only {{value}} posts counted: at least 20 are needed for advice.",
+      "best": "Best time: {{slot}} (typical {{value}})",
+      "worst": "Weakest time: {{slot}} (typical {{value}})",
+      "noHour": "No clear difference between posting times.",
+      "capData": "Up to {{value}} posts a day works best (from our numbers)",
+      "capDefault": "Starting limit of {{value}} posts a day (not enough data)",
+      "flood": "When {{parts}} parts of one series went out in a day, the typical post got {{typical}} against {{others}} for the rest",
+      "weekNote": "Scheduled and published posts for the coming days. Red means over the limit."
+    },
+    "hunter": {
+      "hot": "Taking off now",
+      "hotNote": "4 days old or less and already double the usual. Use it: a part two, a pinned comment, a story.",
+      "noHot": "Nothing is taking off right now. You will get a notification when it happens.",
+      "remake": "Worth remaking",
+      "remakeNote": "Older than 45 days with 3 times the usual or more. Film it again with a new hook. Posts with a medical flag are left out.",
+      "noRemake": "No older posts at that level in the last 90 days.",
+      "flagged": "Has a medical flag: let the doctor check it before pushing it further",
+      "followUp": "Write a part two",
+      "rewrite": "Rewrite with a new hook",
+      "followTopic": "Part two for the video: {{topic}}",
+      "remakeTopic": "Remake with a new hook: {{topic}}"
+    },
+    "competitors": {
+      "intro": "Add Instagram business or creator accounts (link or @name). Their public numbers and captions are read once a day through the official method, without downloading videos. TikTok has no official method and YouTube terms forbid the comparison: you can paste text from them to the analyst below.",
+      "add": "Add account",
+      "needsPermission": "The Facebook connection lacks permission to read other Instagram accounts.",
+      "permissionTitle": "A Meta permission is needed (once)",
+      "step1": "On developers.facebook.com open the inbox-app app and enable instagram_manage_insights.",
+      "step2": "In the Facebook Login for Business configuration Bridge uses, add instagram_basic and instagram_manage_insights without removing any existing permission.",
+      "step3": "In Bridge: Settings → Channels → reconnect Facebook.",
+      "empty": "No competitors added yet.",
+      "refresh": "Refresh now",
+      "remove": "Remove account",
+      "confirmRemove": "Remove @{{name}} and all its numbers?",
+      "waiting": "Not read yet.",
+      "perWeek": "{{value}} posts a week",
+      "perWeekAtLeast": "at least {{value}} posts a week",
+      "top": "Their top posts in the last 28 days",
+      "vsTheirs": "{{value}}× their usual",
+      "claim": "Medical claim: do not copy",
+      "open": "Open",
+      "analyst": "Competitor analyst",
+      "paste": "Optional: paste a competitor caption or video description (from TikTok or YouTube, for example)",
+      "patterns": "Repeated patterns",
+      "example": "Example:",
+      "why": "Why it may work:",
+      "ideas": "Ideas for us",
+      "avoid": "Not for us"
+    },
+    "hints": {
+      "weakHook": "Weak hook: improve the first 3 seconds before publishing",
+      "reviewing": "The reviewer is watching the video…",
+      "notReviewed": "This video has not been reviewed yet",
+      "crowded": "That day would have {{total}} posts; {{cap}} works best",
+      "series": "That would be part {{total}} of the same series in one day: spread them out",
+      "hour": "{{slot}} is our weakest time. {{best}} is better"
     }
   }
 }

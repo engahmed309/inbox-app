@@ -80,6 +80,41 @@ export function TrendOutput({ output }) {
   )
 }
 
+export function CompetitorsOutput({ output }) {
+  const { t } = useTranslation()
+  return (
+    <div className="space-y-3">
+      <p className="text-xs leading-relaxed" dir="auto">{output.summary}</p>
+      <Section title={t('content.competitors.patterns')}>
+        <ul className="space-y-2">
+          {output.patterns.map((p, i) => (
+            <li key={i} className="border-t border-surface-3 pt-2 text-xs first:border-0 first:pt-0">
+              <p className="font-semibold leading-relaxed" dir="auto">{p.pattern}</p>
+              <p className="text-[11px] leading-relaxed text-fg-muted" dir="auto">{t('content.competitors.example')} {p.example}</p>
+              <p className="text-[11px] leading-relaxed text-fg-muted" dir="auto">{t('content.competitors.why')} {p.why_it_may_work}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title={t('content.competitors.ideas')}>
+        <ul className="space-y-2">
+          {output.ideas_for_us.map((idea, i) => {
+            const platform = platformOf(idea.platform)
+            return (
+              <li key={i} className="border-t border-surface-3 pt-2 first:border-0 first:pt-0">
+                <p className="flex items-start gap-1.5 text-xs leading-relaxed"><platform.Icon size={12} style={{ color: platform.color }} className="mt-1 shrink-0" /><span dir="auto">{idea.idea}</span></p>
+                <div className="mt-1"><Line text={idea.hook} /></div>
+              </li>
+            )
+          })}
+        </ul>
+      </Section>
+      {output.avoid.length > 0 && <Section title={t('content.competitors.avoid')}><Bullets items={output.avoid} /></Section>}
+      <Section title={t('content.team.gaps')}><Bullets items={output.not_known} muted /></Section>
+    </div>
+  )
+}
+
 export function ManagerOutput({ output }) {
   const { t } = useTranslation()
   const advice = (items) => <ul className="space-y-2">{items.map((item, i) => <li key={i} className="border-t border-surface-3 pt-2 text-xs first:border-0 first:pt-0"><p className="font-semibold leading-relaxed" dir="auto">{item.what}</p><p className="text-[11px] leading-relaxed text-fg-muted" dir="auto">{t('content.team.evidence')} {item.evidence}</p></li>)}</ul>
