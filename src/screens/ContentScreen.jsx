@@ -98,7 +98,7 @@ export default function ContentScreen() {
   }, [every, load])
 
   // ─── المراجع: تقييم فيديو قبل النشر ───
-  const reviewer = useMemo(() => ({ list: () => request('/content/reviews'), get: (id) => request(`/content/reviews/${id}`), create: (body) => post('/content/reviews', body), latest: (videoId) => request(`/content/reviews/latest?drive_file_id=${videoId}`) }), [])
+  const reviewer = useMemo(() => ({ list: () => request('/content/reviews'), get: (id) => request(`/content/reviews/${id}`), create: (body) => post('/content/reviews', body), calibration: () => request('/content/reviews/calibration'), latest: (videoId) => request(`/content/reviews/latest?drive_file_id=${videoId}`) }), [])
 
   // ─── فريق المحتوى ───
   const team = useMemo(() => ({

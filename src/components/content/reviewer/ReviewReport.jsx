@@ -74,7 +74,8 @@ export default function ReviewReport({ row, language, loadReview, onAgain, onClo
               )}
               <p className="text-xs leading-relaxed" dir="auto">{r.summary}</p>
               <p className="flex gap-2 rounded-xl bg-surface px-3 py-2 text-[11px] leading-relaxed text-fg-muted"><Info size={13} className="mt-0.5 shrink-0 text-brand" />
-                {t(r.basis.script_given ? 'content.reviewer.basisScript' : 'content.reviewer.basis', { frames: num(r.basis.frames, language), gap: num(r.basis.widest_gap_sec, language) })}
+                <span>{t(r.basis.script_given ? 'content.reviewer.basisScript' : 'content.reviewer.basis', { frames: num(r.basis.frames, language), gap: num(r.basis.widest_gap_sec, language) })}
+                  {r.basis.lessons && <> {t('content.reviewer.learned', { rules: num(r.basis.lessons.rules, language), results: num(r.basis.lessons.results, language) })}</>}</span>
               </p>
               <div className="grid grid-cols-3 gap-1.5">{score('hook', r.hook.score)}{score('attraction', r.attraction.score)}{score('clarity', r.clarity.score)}</div>
 

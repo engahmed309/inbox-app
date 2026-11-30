@@ -75,7 +75,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           {disabled && <p className="py-10 text-center text-sm text-fg-muted">{t('content.disabled')}</p>}
           {error && <p className="rounded-2xl bg-danger/10 px-4 py-3 text-center text-sm text-danger">{error}</p>}
           {loading && <p className="py-4 text-center text-sm text-fg-subtle">{t('content.loading')}</p>}
-          {!disabled && tab === 'team' && <TeamView language={language} team={team} growth={growth} />}
+          {!disabled && tab === 'team' && <TeamView language={language} team={team} growth={growth} browse={browse} />}
           {!disabled && tab === 'growth' && <GrowthView language={language} growth={growth} />}
           {!disabled && tab === 'reviewer' && <ReviewerView language={language} browse={browse} reviewer={reviewer} />}
           {!disabled && tab === 'performance' && (
@@ -154,7 +154,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
 
       {scheduling && (
         <ScheduleModal posts={posts} browse={browse} health={health} language={language} now={now} day={scheduling} onClose={() => setScheduling(null)}
-          onUploadCover={onUploadCover} accounts={accounts} loadThumbnail={loadThumbnail} reviewer={reviewer} growth={growth}
+          onUploadCover={onUploadCover} accounts={accounts} loadThumbnail={loadThumbnail} reviewer={reviewer} growth={growth} team={team}
           onSubmit={async (payload) => {
             const ok = await onSubmit(payload)
             if (ok) { setScheduling(null); showPost(payload[0]) }

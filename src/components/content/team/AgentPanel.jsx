@@ -2,15 +2,19 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle } from 'lucide-react'
-import { ScriptOutput, TrendOutput, ManagerOutput, CompetitorsOutput, DoctorNote } from './AgentOutputs'
+import { ScriptOutput, TrendOutput, ManagerOutput, CompetitorsOutput, HooksOutput, DoctorNote } from './AgentOutputs'
+import { CoverDesigns } from '../CoverDesigns'
+import DriveBrowser from '../DriveBrowser'
 import { dateTime, num } from '../contentUtils'
 
-const OUTPUT = { script: ScriptOutput, trend: TrendOutput, manager: ManagerOutput, competitors: CompetitorsOutput }
+const OUTPUT = { script: ScriptOutput, trend: TrendOutput, manager: ManagerOutput, competitors: CompetitorsOutput, hooks: HooksOutput, cover: CoverDesigns }
+const NO_VIDEOS = new Map()
 const MARKETS = { script: ['gulf', 'maghreb', 'egypt', 'all'], trend: ['gulf', 'maghreb', 'egypt'] }
 const pending = (r) => r.status === 'queued' || r.status === 'running'
 const field = 'w-full rounded-xl border border-surface-3 bg-surface px-3 py-2 text-xs text-fg outline-none focus:border-brand'
 
-export default function AgentPanel({ agent, team, language, initialTopic = '' }) {
+export default function AgentPanel({ agent, team, language, initialTopic = '', browse }) {
+  const [video, setVideo] = useState(null)                 // مصمم الغلاف محتاج فيديو من Drive
   const { t } = useTranslation()
   const [data, setData] = useState({ runs: null, error: null, off: false })
   const [form, setForm] = useState({ topic: initialTopic, market: 'gulf', markets: ['gulf', 'maghreb'], seconds: 45, notes: '', pasted: '' })
@@ -44,7 +48,8 @@ export default function AgentPanel({ agent, team, language, initialTopic = '' })
     setSending(true); setFormError(null)
     try {
       const { topic, market, markets, seconds, notes, pasted } = form
-      await team.create(agent, agent === 'script' ? { topic, market, seconds, notes } : agent === 'trend' ? { markets, notes } : agent === 'competitors' ? { notes, pasted } : { notes })
+      const inputs = { script: { topic, market, seconds, notes }, trend: { markets, notes }, competitors: { notes, pasted }, hooks: { topic, notes }, cover: { drive_file_id: video?.id, topic, notes } }
+      await team.create(agent, inputs[agent] || { notes })
       setSelected(null); setForm(f => ({ ...f, topic: '', notes: '', pasted: '' }))
       await load()
     } catch (err) { setFormError(err.message) } finally { setSending(false) }
@@ -73,11 +78,20 @@ export default function AgentPanel({ agent, team, language, initialTopic = '' })
             {MARKETS.trend.map(m => <button key={m} type="button" onClick={() => toggleMarket(m)} aria-pressed={form.markets.includes(m)} className={`rounded-full border px-3 py-1.5 text-[11px] font-bold ${form.markets.includes(m) ? 'border-brand bg-brand text-white' : 'border-surface-3 text-fg-muted'}`}>{t(`content.team.market.${m}`)}</button>)}
           </div>
         )}
+        {agent === 'cover' && (video ? (
+          <div className="flex items-center gap-2 rounded-xl border border-brand bg-brand/10 px-3 py-2">
+            <span className="line-clamp-2 min-w-0 flex-1 text-xs font-bold [overflow-wrap:anywhere]" dir="auto">{video.name}</span>
+            <button type="button" onClick={() => setVideo(null)} className="shrink-0 text-[11px] font-bold text-brand hover:underline">{t('content.reviewer.change')}</button>
+          </div>
+        ) : <DriveBrowser browse={browse} selected={video} onSelect={setVideo} used={NO_VIDEOS} language={language} />)}
+        {(agent === 'hooks' || agent === 'cover') && (
+          <input value={form.topic} onChange={e => setForm(f => ({ ...f, topic: e.target.value.slice(0, 300) }))} dir="auto" placeholder={t(`content.team.topicFor.${agent}`)} aria-label={t(`content.team.topicFor.${agent}`)} className={`${field} py-2.5`} />
+        )}
         {agent === 'competitors' && (
           <textarea value={form.pasted} onChange={e => setForm(f => ({ ...f, pasted: e.target.value.slice(0, 4000) }))} rows={4} dir="auto" placeholder={t('content.competitors.paste')} aria-label={t('content.competitors.paste')} className={`${field} resize-y`} />
         )}
         <textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value.slice(0, 1000) }))} rows={2} dir="auto" placeholder={t('content.team.notes')} aria-label={t('content.team.notes')} className={`${field} resize-y`} />
-        <button type="button" onClick={send} disabled={sending || busy || (agent === 'script' && form.topic.trim().length < 3) || (agent === 'trend' && !form.markets.length)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50">
+        <button type="button" onClick={send} disabled={sending || busy || (agent === 'cover' && !video) || (agent === 'script' && form.topic.trim().length < 3) || (agent === 'trend' && !form.markets.length)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50">
           {busy && <LoaderCircle size={15} className="animate-spin" />}{busy ? t('content.team.working') : t(`content.team.run.${agent}`)}
         </button>
         {formError && <p role="alert" className="text-xs font-semibold text-danger">{formError}</p>}
@@ -103,7 +117,7 @@ export default function AgentPanel({ agent, team, language, initialTopic = '' })
             <p className="text-[10px] text-fg-subtle">{dateTime(shown.created_at, language)} · {t('content.team.cost', { value: num(Number(shown.cost_usd), language), model: shown.model })}</p>
           </header>
           {shown.doctor_required && <DoctorNote text={t(`content.team.doctor.${agent}`)} />}
-          <Output output={shown.output} />
+          <Output key={shown.id} output={shown.output} language={language} />
         </article>
       )}
     </div>

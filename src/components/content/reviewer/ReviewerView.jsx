@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Film, ShieldAlert, LoaderCircle, Search } from 'lucide-react'
 import DriveBrowser from '../DriveBrowser'
 import ReviewReport, { VerdictBadge } from './ReviewReport'
+import Calibration from './Calibration'
 import { dateTime, num, videoLength } from '../contentUtils'
 
 const NONE = new Map()
@@ -104,6 +105,7 @@ export default function ReviewerView({ language, browse, reviewer }) {
           ))}
         </ul>
       )}
+      <Calibration language={language} reviewer={reviewer} version={data.reviews?.filter(r => r.status === 'done').length || 0} />
       {open && <ReviewReport key={open.id} row={open} language={language} loadReview={reviewer.get} onClose={() => setOpen(null)} onAgain={(full) => send({ drive_file_id: full.drive_file_id, caption: full.caption, script: full.script })} />}
     </div>
   )

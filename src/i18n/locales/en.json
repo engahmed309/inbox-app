@@ -3338,7 +3338,7 @@
     },
     "reviewer": {
       "title": "Review a video before it goes out",
-      "intro": "The reviewer looks at frames from the video (mostly the first 5 seconds), reads the on-screen text and caption, and judges the hook, appeal, clarity and platform policies. It is advice only: it never blocks publishing.",
+      "intro": "The reviewer looks at frames from the video (mostly the first 5 seconds), reads the on-screen text and caption, and judges the hook, appeal, clarity and platform policies. It is advice only: it never blocks publishing. It also learns from the hook lab and from how its earlier scores turned out.",
       "pick": "Pick a video from Drive",
       "change": "Change",
       "captionLabel": "Caption (optional)",
@@ -3404,7 +3404,8 @@
       "rules": "Review rules (updated {{date}}):",
       "cost": "This review cost ${{value}} · {{model}}",
       "again": "Review again",
-      "copy": "Copy"
+      "copy": "Copy",
+      "learned": "It also learned from {{rules}} hook lab rules and {{results}} results of its earlier scores."
     },
     "team": {
       "member": {
@@ -3414,19 +3415,25 @@
         "audience": "Audience analyst",
         "planner": "Publishing manager",
         "hunter": "Opportunity hunter",
-        "competitors": "Competitors"
+        "competitors": "Competitors",
+        "hooks": "Hook lab",
+        "cover": "Cover designer"
       },
       "intro": {
         "manager": "A weekly report: what happened, what to shoot more, what to stop, and a 7-day plan. It reads our captions, Facebook and Instagram numbers and the latest trend search. It never sees people’s messages or comments.",
         "script": "Enter a topic to get 3 openings, a timed script and a caption, plus what the doctor must check. It learns from captions of our successful posts that make no medical claims.",
         "trend": "Searches the web for topics and occasions relevant to the chosen markets, each with its source. Web search does not measure video virality. Takes about two minutes.",
-        "competitors": "The analyst reads the captions of the top posts from the accounts added above (or text you paste from any platform) and returns patterns and original ideas for us. It sees captions only, not the videos."
+        "competitors": "The analyst reads the captions of the top posts from the accounts added above (or text you paste from any platform) and returns patterns and original ideas for us. It sees captions only, not the videos.",
+        "hooks": "Compares the first 4 seconds of 8 Instagram reels people kept watching with 8 they skipped, and returns rules and ready openings. The reviewer and script writer learn from the rules. Posts with a medical flag are left out. Takes about two and a half minutes (about $0.35). Run it once a month.",
+        "cover": "Picks the best 3 frames of the video and writes a headline on them. You can edit the text, its place and color and download the cover, or create it from the schedule window so it goes straight onto the post. About $0.10."
       },
       "run": {
         "manager": "Get this week’s report",
         "script": "Write the script",
         "trend": "Search for trends",
-        "competitors": "Analyze competitors"
+        "competitors": "Analyze competitors",
+        "hooks": "Analyze hooks",
+        "cover": "Design the cover"
       },
       "working": "Working… this can take a minute or two",
       "off": "The content team is not enabled on the server.",
@@ -3450,7 +3457,9 @@
         "manager": "The plan has an idea about stopping medicine: the doctor must see it.",
         "script": "The doctor must review the script before filming.",
         "trend": "A topic mentions stopping medicine: the doctor must see it.",
-        "competitors": "One idea talks about stopping medication: the doctor must review it."
+        "competitors": "One idea talks about stopping medication: the doctor must review it.",
+        "hooks": "One suggested opening talks about stopping medication: the doctor must review it.",
+        "cover": "One design has a headline with a medical flag: change it before using it."
       },
       "hooks": "3 openings",
       "scenes": "Timed script",
@@ -3491,7 +3500,11 @@
         "later": "I will think about it"
       },
       "audienceNote": "Keyword based: it can miss phrasings, and one conversation or comment can count in several rows. Rows under 5 are hidden. YouTube and TikTok are not included. Days are in UTC, and the last two days are not counted yet.",
-      "cost": "Cost ${{value}} · {{model}}"
+      "cost": "Cost ${{value}} · {{model}}",
+      "topicFor": {
+        "hooks": "A topic you want openings for (optional)",
+        "cover": "Video topic (helps write the headline)"
+      }
     },
     "account": {
       "pick": "TikTok account",
@@ -3579,6 +3592,60 @@
       "crowded": "That day would have {{total}} posts; {{cap}} works best",
       "series": "That would be part {{total}} of the same series in one day: spread them out",
       "hour": "{{slot}} is our weakest time. {{best}} is better"
+    },
+    "hooks": {
+      "basis": "Compared {{kept}} videos people kept watching with {{lost}} they skipped, out of {{pool}} eligible reels. Median skip rate {{usual}}. The sample is small: treat the rules as ideas to test.",
+      "rules": "Opening rules",
+      "ideas": "Ready openings",
+      "say": "Say",
+      "shot": "First shot:",
+      "videos": "Videos compared",
+      "group": {
+        "kept": "Kept watching",
+        "lost": "Skipped"
+      }
+    },
+    "designer": {
+      "start": "Cover designer: design it for me (about $0.10)",
+      "again": "Design again (about $0.10)",
+      "working": "The designer is watching the video… about a minute",
+      "headline": "Headline",
+      "sub": "Small line (optional)",
+      "position": "Text position",
+      "at": {
+        "top": "Top",
+        "middle": "Middle",
+        "bottom": "Bottom"
+      },
+      "color": {
+        "yellow": "Yellow",
+        "white": "White",
+        "teal": "Teal",
+        "red": "Red"
+      },
+      "use": "Use it",
+      "used": "Added",
+      "download": "Download",
+      "second": "Second {{value}}",
+      "flagged": "This headline has a medical flag: change it before using it",
+      "failed": "Could not prepare the image, try again",
+      "expired": "Images of this older design were removed. Ask for a new one.",
+      "note": "The frames come from the video itself. Check the text before using it and keep it off the face."
+    },
+    "calibration": {
+      "title": "My scores vs what happened",
+      "intro": "The hook score given before publishing against the result after 3 days: skip rate on Instagram (lower is better) and views on Facebook, compared with the median of our reels. Only videos published from Bridge.",
+      "score": "The prediction was right in {{agreed}} of {{judged}}",
+      "notEnough": "Too early to judge: {{judged}} of the {{needed}} results needed",
+      "waiting": "{{value}} still waiting for stable numbers",
+      "usual": "usual {{value}}",
+      "right": "✅ Right",
+      "wrong": "❌ Wrong",
+      "result": {
+        "better": "Better than usual",
+        "worse": "Weaker than usual",
+        "usual": "About usual"
+      }
     }
   }
 }

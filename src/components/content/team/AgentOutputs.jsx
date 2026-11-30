@@ -115,6 +115,64 @@ export function CompetitorsOutput({ output }) {
   )
 }
 
+export function HooksOutput({ output }) {
+  const { t } = useTranslation()
+  const videos = new Map((output.videos || []).map(v => [v.ref, v]))
+  const rate = (value) => `${Math.round(value * 1000) / 10}%`
+  // رقم الفيديو في القاعدة بيفتح الفيديو نفسه على إنستجرام
+  const Ref = ({ id }) => {
+    const video = videos.get(id)
+    return video?.permalink
+      ? <a href={video.permalink} target="_blank" rel="noopener noreferrer" title={video.caption} className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${video.group === 'kept' ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}><bdi dir="ltr">{id}</bdi></a>
+      : <bdi className="text-[10px] text-fg-subtle">{id}</bdi>
+  }
+  return (
+    <div className="space-y-3">
+      {output.sample && <p className="rounded-xl bg-surface px-3 py-2 text-[11px] leading-relaxed text-fg-muted">{t('content.hooks.basis', { kept: output.sample.kept, lost: output.sample.lost, pool: output.sample.pool, usual: rate(output.sample.usual_skip) })}</p>}
+      <p className="text-xs leading-relaxed" dir="auto">{output.summary}</p>
+      <Section title={t('content.hooks.rules')}>
+        <ol className="space-y-2">
+          {output.rules.map((r, i) => (
+            <li key={i} className="border-t border-surface-3 pt-2 first:border-0 first:pt-0">
+              <p className="text-xs font-bold leading-relaxed" dir="auto">{r.rule}</p>
+              <p className="text-[11px] leading-relaxed text-fg-muted" dir="auto">{r.why}</p>
+              <p className="mt-1 flex flex-wrap gap-1">{r.seen_in.map(id => <Ref key={id} id={id} />)}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+      <Section title={t('content.hooks.ideas')}>
+        <ul className="space-y-3">
+          {output.ideas.map((idea, i) => (
+            <li key={i} className="border-t border-surface-3 pt-2 first:border-0 first:pt-0">
+              <p className="mb-1 text-[11px] font-bold" dir="auto">{idea.topic}</p>
+              <p className="text-[10px] text-fg-subtle">{t('content.hooks.say')}</p><Line text={idea.hook_spoken} />
+              <p className="mt-1 text-[10px] text-fg-subtle">{t('content.team.onScreen')}</p><Line text={idea.on_screen} />
+              <p className="mt-1 text-[11px] leading-relaxed text-fg-muted" dir="auto">{t('content.hooks.shot')} {idea.first_shot}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <details className={box}>
+        <summary className="cursor-pointer text-xs font-extrabold">{t('content.hooks.videos')}</summary>
+        <ul className="mt-2 space-y-2">
+          {(output.videos || []).map(v => {
+            const note = output.video_notes?.find(n => n.ref === v.ref)
+            return (
+              <li key={v.ref} className="border-t border-surface-3 pt-2 text-[11px] leading-relaxed">
+                <p className="flex flex-wrap items-center gap-1.5"><Ref id={v.ref} /><span className="font-bold">{t(`content.hooks.group.${v.group}`)} · {t('content.perf.metric.skip_rate')} {rate(v.skip_rate)}</span></p>
+                <p className="line-clamp-2 text-fg-muted" dir="auto">{v.caption}</p>
+                {note && <p dir="auto">{note.first_seen} — <span className="text-fg-muted">{note.note}</span></p>}
+              </li>
+            )
+          })}
+        </ul>
+      </details>
+      <Section title={t('content.team.gaps')}><Bullets items={output.not_known} muted /></Section>
+    </div>
+  )
+}
+
 export function ManagerOutput({ output }) {
   const { t } = useTranslation()
   const advice = (items) => <ul className="space-y-2">{items.map((item, i) => <li key={i} className="border-t border-surface-3 pt-2 text-xs first:border-0 first:pt-0"><p className="font-semibold leading-relaxed" dir="auto">{item.what}</p><p className="text-[11px] leading-relaxed text-fg-muted" dir="auto">{t('content.team.evidence')} {item.evidence}</p></li>)}</ul>

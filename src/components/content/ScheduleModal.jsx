@@ -13,6 +13,7 @@ import PostPreview, { PreviewSheet, useThumbnail } from './PostPreview'
 import ScheduleTimes from './ScheduleTimes'
 import DriveBrowser from './DriveBrowser'
 import { HookHint, SlotWarnings } from './ScheduleHints'
+import { CoverDesigner } from './CoverDesigns'
 import { todayKey, dayKey, dayTitle, timeCairo, youtubeLeadMs, videoLength } from './contentUtils'
 
 const PRIVACY_ICON = { public: Globe, unlisted: Link2, private: Lock }
@@ -24,7 +25,7 @@ function initialWhen(day, now) {
   return day && day > todayKey(now) ? `${day}T20:00` : soon
 }
 
-export default function ScheduleModal({ posts, browse, health, language, now, day, onClose, onSubmit, onUploadCover, accounts, loadThumbnail, reviewer, growth }) {
+export default function ScheduleModal({ posts, browse, health, language, now, day, onClose, onSubmit, onUploadCover, accounts, loadThumbnail, reviewer, growth, team }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState(null)
   const [chosen, setChosen] = useState(['youtube'])
@@ -259,6 +260,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
             {selected && targets.length > 0 && (
               <>
                 {covered.length > 0 && <CoverStudio cover={cover} onChange={setCover} spots={spots} removeText={t('content.cover.remove')} />}
+                {covered.length > 0 && team && <CoverDesigner videoId={selected.id} topic={title} team={team} language={language} onUse={setCover} />}
                 <div>
                   <span className={label}>{t('content.publishAs')}</span>
                   <PublishAs targets={targets} video={selected} formats={shapes} onFormat={(k, value) => setFormats(all => ({ ...all, [k]: value }))}
