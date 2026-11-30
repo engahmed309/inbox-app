@@ -100,7 +100,7 @@ export default function ContentView({ posts, browse, sourceError, loading, disab
         <ScheduleModal posts={posts} browse={browse} language={language} now={now} day={scheduling} onClose={() => setScheduling(null)}
           onSubmit={async (payload) => {
             const ok = await onSubmit(payload)
-            if (ok) { setScheduling(null); goTo(payload) }
+            if (ok) { setScheduling(null); goTo(payload[0]) }
             return ok
           }} />
       )}

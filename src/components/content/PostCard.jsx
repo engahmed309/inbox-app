@@ -13,7 +13,10 @@ export default function PostCard({ post, language, busy, onCancel, onRetry }) {
   // العام المجدول بيترفع بدري ويستنى ميعاده، غير كده مفيش مرحلة انتظار
   const steps = post.privacy === 'public' ? ['scheduled', 'uploading', 'uploaded', 'published'] : ['scheduled', 'uploading', 'published']
   const reached = steps.indexOf(post.status)
-  const live = post.status === 'uploading' ? { phase: post.live?.phase, value: post.live?.percent ?? post.progress ?? 0 } : null
+  const live = post.status === 'uploading' ? { phase: post.live?.phase || 'upload', value: post.live ? post.live.percent : post.progress ?? 0 } : null
+  const liveText = { download: 'downloading', upload: 'sending', processing: 'theyProcess', publishing: 'publishingNow' }
+  // ريلز المتجهز على إنستجرام لسه مانزلش لحد، فينفع يتلغي
+  const cancellable = ['scheduled', 'failed'].includes(post.status) || (post.platform === 'instagram' && post.status === 'uploaded')
   const muted = post.status === 'cancelled'
 
   return (
@@ -54,9 +57,9 @@ export default function PostCard({ post, language, busy, onCancel, onRetry }) {
       {live && (
         <div className="mt-3">
           <div className="mb-1 flex justify-between text-[11px] font-semibold text-warning">
-            <span>{live.phase === 'download' ? t('content.net.downloading') : t('content.net.sending')}</span><span>{percent(live.value, language)}</span>
+            <span>{t(`content.net.${liveText[live.phase]}`)}</span><span>{live.value != null ? percent(live.value, language) : ''}</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-surface-3"><div className="content-stripes h-full rounded-full bg-warning transition-all duration-700" style={{ width: `${Math.max(3, live.value)}%` }} /></div>
+          <div className="h-2 overflow-hidden rounded-full bg-surface-3"><div className="content-stripes h-full rounded-full bg-warning transition-all duration-700" style={{ width: `${live.value == null ? 100 : Math.max(3, live.value)}%` }} /></div>
         </div>
       )}
 
@@ -64,12 +67,12 @@ export default function PostCard({ post, language, busy, onCancel, onRetry }) {
         <p className="mt-2.5 flex gap-1.5 break-words rounded-xl bg-danger/10 px-2.5 py-2 text-[11px] text-danger"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span className="min-w-0">{post.last_error}</span></p>
       )}
 
-      {(post.platform_url || post.status === 'scheduled' || post.status === 'failed') && (
+      {(post.platform_url || cancellable) && (
         <div className="mt-2.5 flex items-center gap-2">
-          {post.platform_url && <a href={post.platform_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline"><ExternalLink size={12} /> {t('content.openVideo')}</a>}
+          {post.platform_url && <a href={post.platform_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline"><ExternalLink size={12} /> {t('content.openOn', { platform: platform.name })}</a>}
           <span className="flex-1" />
           {post.status === 'failed' && !post.platform_post_id && <button onClick={() => onRetry(post)} disabled={busy} className="rounded-xl bg-brand px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{t('content.retry')}</button>}
-          {['scheduled', 'failed'].includes(post.status) && <button onClick={() => onCancel(post)} disabled={busy} className="rounded-xl bg-surface-3 px-3 py-1.5 text-xs text-fg-muted hover:text-danger disabled:opacity-40">{t('content.cancel')}</button>}
+          {cancellable && <button onClick={() => onCancel(post)} disabled={busy} className="rounded-xl bg-surface-3 px-3 py-1.5 text-xs text-fg-muted hover:text-danger disabled:opacity-40">{t('content.cancel')}</button>}
         </div>
       )}
     </article>

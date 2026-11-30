@@ -61,19 +61,22 @@ export default function PublishNetwork({ posts, sourceError, language, now, onSc
   const transfer = currentTransfer(posts)
   const upcoming = nextUp(posts, now)
   const of = (platform) => posts.filter(p => p.platform === platform)
-  const waiting = of('youtube').some(p => p.status === 'uploaded')
+  const hubText = { download: 'downloading', upload: 'sending', processing: 'theyProcess', publishing: 'publishingNow' }
 
   const linkState = (key) => {
     if (key === 'drive') return transfer?.phase === 'download' ? 'active' : sourceError ? 'broken' : 'idle'
     const platform = PLATFORMS.find(p => p.key === key)
     if (!platform.available) return 'off'
-    if (transfer && transfer.post.platform === key && transfer.phase === 'upload') return 'active'
-    return key === 'youtube' && waiting ? 'waiting' : 'idle'
+    if (transfer && transfer.post.platform === key && transfer.phase !== 'download') return 'active'
+    return of(key).some(x => x.status === 'uploaded') ? 'waiting' : 'idle'
   }
 
   const platformLine = (p) => {
     if (!p.available) return t('content.net.soon')
-    if (transfer?.post.platform === p.key) return transfer.phase === 'upload' ? `${t('content.net.uploading')} ${percent(transfer.percent, language)}` : t('content.net.preparing')
+    if (transfer?.post.platform === p.key) {
+      if (transfer.phase === 'upload') return `${t('content.net.uploading')} ${percent(transfer.percent, language)}`
+      return t(transfer.phase === 'processing' ? 'content.net.processing' : transfer.phase === 'publishing' ? 'content.net.publishing' : 'content.net.preparing')
+    }
     const mine = nextUp(of(p.key), now)
     if (mine) return `${t('content.net.next')} ${timeCairo(mine.scheduled_at, language)}`
     const done = of(p.key).filter(x => x.status === 'published').length
@@ -119,7 +122,7 @@ export default function PublishNetwork({ posts, sourceError, language, now, onSc
           </div>
           <p className="mt-2 text-sm font-bold">Bridge</p>
           <p className="max-w-[170px] text-[11px] text-fg-muted">
-            {transfer ? (transfer.phase === 'download' ? t('content.net.downloading') : t('content.net.sending')) : t('content.net.hubIdle')}
+            {transfer ? t(`content.net.${hubText[transfer.phase]}`) : t('content.net.hubIdle')}
           </p>
         </div>
 
@@ -132,10 +135,10 @@ export default function PublishNetwork({ posts, sourceError, language, now, onSc
               <div key={p.key} className={`flex min-w-0 flex-col items-center gap-1.5 text-center md:w-56 md:flex-row md:gap-3 md:text-start ${p.available ? '' : 'opacity-45'}`}>
                 <div className="relative shrink-0">
                   <Node refCallback={setNode(p.key)} size={54} color={p.color} dashed={!p.available} glow={active}
-                    ring={active ? transfer.percent : null}>
+                    ring={active ? transfer.percent : null} spin={active && transfer.percent == null}>
                     <p.Icon size={23} style={{ color: p.color }} />
                   </Node>
-                  {active && <Badge>{percent(transfer.percent, language)}</Badge>}
+                  {active && transfer.percent != null && <Badge>{percent(transfer.percent, language)}</Badge>}
                   {!active && queued > 0 && <Badge tone="brand">{num(queued, language)}</Badge>}
                 </div>
                 <div className="min-w-0">
@@ -183,12 +186,13 @@ function Link({ d, state, color }) {
 }
 
 // دايرة العقدة، وحواليها حلقة النسبة لما يكون فيه رفع
-function Node({ refCallback, size, color, ring, glow, dashed, children }) {
+function Node({ refCallback, size, color, ring, spin, glow, dashed, children }) {
   const outer = size + 10
   return (
     <div ref={refCallback} className="relative flex items-center justify-center rounded-full bg-surface shadow-lg"
       style={{ width: size, height: size, border: `2px ${dashed ? 'dashed' : 'solid'} ${dashed ? 'rgb(var(--color-fg-subtle) / 0.5)' : color}`, boxShadow: glow ? `0 0 26px -4px ${color}` : undefined }}>
       {children}
+      {spin && <span aria-hidden="true" className="absolute animate-spin rounded-full border-[3px] border-transparent" style={{ width: outer + 2, height: outer + 2, left: -8, top: -8, borderTopColor: color, borderRightColor: color }} />}
       {ring != null && (
         <svg className="absolute -rotate-90" style={{ width: outer, height: outer, left: -7, top: -7 }} viewBox="0 0 100 100" aria-hidden="true">
           <circle cx="50" cy="50" r="47" fill="none" stroke="rgb(var(--color-surface-3))" strokeWidth="6" />
@@ -208,11 +212,13 @@ function Badge({ children, tone }) {
 function NowBar({ transfer, upcoming, language, now, onSchedule }) {
   const { t } = useTranslation()
   if (transfer) {
-    const uploading = transfer.phase === 'upload'
+    const { phase } = transfer
+    const ig = transfer.post.platform === 'instagram'
+    // busy = شغالة من غير نسبة (الشريط كله بيتحرك)
     const steps = [
-      { label: t('content.net.stepDownload'), value: uploading ? 100 : transfer.percent },
-      { label: t('content.net.stepUpload'), value: uploading ? transfer.percent : 0 },
-      { label: transfer.post.privacy === 'public' ? t('content.net.stepPublic') : t('content.net.stepDone'), value: 0, note: timeCairo(transfer.post.scheduled_at, language) }
+      { label: t('content.net.stepDownload'), value: phase === 'download' ? transfer.percent : 100 },
+      { label: t(ig ? 'content.net.stepPrepare' : 'content.net.stepUpload'), value: phase === 'upload' ? transfer.percent : phase === 'publishing' ? 100 : 0, busy: phase === 'processing' },
+      { label: transfer.post.privacy === 'public' ? t('content.net.stepPublic') : t('content.net.stepDone'), value: 0, busy: phase === 'publishing', note: timeCairo(transfer.post.scheduled_at, language) }
     ]
     return (
       <div className="relative border-t border-surface-3 bg-surface/80 px-4 py-3 sm:px-6" aria-live="polite">
@@ -225,7 +231,7 @@ function NowBar({ transfer, upcoming, language, now, onSchedule }) {
                 {step.value >= 100 ? <Check size={13} className="shrink-0 text-success" /> : <span className="shrink-0" dir="auto">{step.note || (step.value ? percent(step.value, language) : '')}</span>}
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-surface-3">
-                <div className={`h-full rounded-full transition-all duration-700 ${step.value >= 100 ? 'bg-success' : 'bg-warning content-stripes'}`} style={{ width: `${step.value}%` }} />
+                <div className={`h-full rounded-full transition-all duration-700 ${!step.busy && step.value >= 100 ? 'bg-success' : 'bg-warning content-stripes'}`} style={{ width: `${step.busy ? 100 : step.value}%` }} />
               </div>
             </div>
           ))}

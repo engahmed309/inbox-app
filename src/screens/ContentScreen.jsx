@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { useLanguage } from '../contexts/LanguageContext'
 import ContentView from '../components/content/ContentView'
+import { platformOf } from '../components/content/platforms'
 
 async function request(path, options) {
   const res = await apiFetch(`${API_URL}${path}`, options)
@@ -61,7 +62,8 @@ export default function ContentScreen() {
 
   // أثناء الرفع (أو قرب ميعاده) بنسأل كل ثانية ونص عشان الحركة والنسبة تبقى حية، وغير كده على مهلنا
   const live = posts.some(p => p.status === 'uploading')
-    || posts.some(p => p.status === 'scheduled' && new Date(p.scheduled_at).getTime() - now < (p.privacy === 'public' ? 61 : 2) * 60000)
+    || posts.some(p => p.status === 'scheduled' && new Date(p.scheduled_at).getTime() - now < (p.platform === 'instagram' ? 31 : p.privacy === 'public' ? 61 : 2) * 60000)
+    || posts.some(p => p.platform === 'instagram' && p.status === 'uploaded' && new Date(p.scheduled_at).getTime() - now < 2 * 60000)
   const waiting = posts.some(p => ['scheduled', 'uploaded'].includes(p.status))
   const every = live ? 1500 : waiting ? 15000 : 60000
   useEffect(() => {
@@ -82,8 +84,8 @@ export default function ContentScreen() {
     setBusyId(p.id)
     try { await post(`/content/posts/${p.id}/retry`, confirmed ? { confirmed_not_on_youtube: true } : {}); await load() }
     catch (err) {
-      // الرفع كان بدأ: لازم الأدمن يتأكد من يوتيوب الأول عشان الفيديو مايتنشرش مرتين
-      if (err.code === 'confirm_needed' && window.confirm(`${err.message}\n\n${t('content.confirmRetry')}`)) return retry(p, true)
+      // الرفع كان بدأ: لازم الأدمن يتأكد من المنصة الأول عشان الفيديو مايتنشرش مرتين
+      if (err.code === 'confirm_needed' && window.confirm(`${err.message}\n\n${t('content.confirmRetry', { platform: platformOf(p.platform).name })}`)) return retry(p, true)
       if (err.code !== 'confirm_needed') toast.error(err.message)
     } finally { setBusyId(null) }
   }
@@ -98,9 +100,16 @@ export default function ContentScreen() {
     else toast.error(t('content.refreshFailed'))
   }
 
-  const submit = async (payload) => {
-    try { await post('/content/posts', payload); toast.success(t('content.saved')); await load(); return true }
-    catch (err) { toast.error(err.message); return false }
+  // منشور لكل منصة. لو واحدة بس اللي فشلت، بنقول مين فشلت ونقفل النافذة (الباقي اتجدول فعلًا)
+  const submit = async (payloads) => {
+    let saved = 0
+    for (const payload of payloads) {
+      try { await post('/content/posts', payload); saved++ }
+      catch (err) { toast.error(`${platformOf(payload.platform).name}: ${err.message}`) }
+    }
+    if (saved === payloads.length) toast.success(t('content.saved'))
+    if (saved) await load()
+    return saved > 0
   }
 
   return (

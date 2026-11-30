@@ -65,7 +65,8 @@ export const thumbnailOf = (post) => (post.platform === 'youtube' && post.platfo
 export function currentTransfer(posts) {
   const post = posts.find(p => p.status === 'uploading')
   if (!post) return null
-  return { post, phase: post.live?.phase || (post.progress > 0 ? 'upload' : 'download'), percent: post.live?.percent ?? post.progress ?? 0 }
+  // percent = null يعني مرحلة من غير نسبة (إنستجرام بيجهز أو بينشر)
+  return { post, phase: post.live?.phase || (post.progress > 0 ? 'upload' : 'download'), percent: post.live ? post.live.percent : post.progress ?? 0 }
 }
 
 // أقرب فيديو لسه ميعاده ماجاش

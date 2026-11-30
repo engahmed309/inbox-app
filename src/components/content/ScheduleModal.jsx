@@ -1,14 +1,15 @@
-// نافذة الجدولة: الفيديو ← المنصة ← الميعاد (بتوقيت القاهرة) ← ملخص هيحصل إيه وإمتى
+// نافذة الجدولة: الفيديو ← المنصات ← نص كل منصة ← الميعاد (بتوقيت القاهرة) ← ملخص هيحصل إيه وإمتى
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus } from 'lucide-react'
 import { cairoInputToIso, isoToCairoInput } from '../../lib/cairoTime'
-import { PLATFORMS } from './platforms'
+import { PLATFORMS, reelProblem, MAX_CAPTION } from './platforms'
 import DriveBrowser from './DriveBrowser'
 import { todayKey, dayKey, dayTitle, timeCairo } from './contentUtils'
 
 const PRIVACY_ICON = { public: Globe, unlisted: Link2, private: Lock }
-const LEAD_MS = 60 * 60 * 1000
+const LEAD_MS = 60 * 60 * 1000          // يوتيوب: الرفع قبل الميعاد بساعة
+const IG_LEAD_MS = 30 * 60 * 1000       // إنستجرام: التجهيز قبل الميعاد بنص ساعة
 
 // لو المستخدم اختار يوم من التقويم بنبدأ بيه الساعة ٨ مساءً، ولو النهارده يبقى بعد ساعتين من دلوقتي
 function initialWhen(day, now) {
@@ -19,8 +20,11 @@ function initialWhen(day, now) {
 export default function ScheduleModal({ posts, browse, language, now, day, onClose, onSubmit }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState(null)
+  const [chosen, setChosen] = useState(['youtube'])
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [caption, setCaption] = useState('')
+  const [sameText, setSameText] = useState(true)
   const [privacy, setPrivacy] = useState('public')
   const [when, setWhen] = useState(() => initialWhen(day, now))
   const [saving, setSaving] = useState(false)
@@ -32,20 +36,41 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const used = new Map(posts.filter(p => !['cancelled', 'failed'].includes(p.status)).map(p => [p.drive_file_id, p.status]))
+  const active = posts.filter(p => !['cancelled', 'failed'].includes(p.status))
+  const used = new Map(active.map(p => [p.drive_file_id, p.status]))
   const pick = (v) => {
     const auto = !title.trim() || (selected && title === cleanName(selected.name))
     setSelected(v)
     if (auto) setTitle(cleanName(v.name))
   }
+
+  // سبب إن المنصة ماتنفعش للفيديو المختار (أو null)
+  const blocked = (key) => {
+    if (!selected) return null
+    if (active.some(p => p.drive_file_id === selected.id && p.platform === key && p.status !== 'published')) return 'queued'
+    return key === 'instagram' ? reelProblem(selected) : null
+  }
+  const targets = chosen.filter(key => !blocked(key))
+  const toYoutube = targets.includes('youtube'), toInstagram = targets.includes('instagram')
+  const toggle = (key) => setChosen(list => (list.includes(key) ? list.filter(x => x !== key) : [...list, key]))
+
+  const shared = toYoutube && sameText
+  const igText = shared ? description : caption
+  const tooManyTags = (igText.match(/#[^\s#]+/g) || []).length > 30
+  const captionBad = toInstagram && (igText.length > MAX_CAPTION || tooManyTags)
+  const youtubeBad = toYoutube && /[<>]/.test(title + description)
+
   const at = cairoInputToIso(when)
   const past = !at || new Date(at).getTime() < now
-  const ready = selected && title.trim() && !past && !saving
+  const ready = selected && title.trim() && targets.length > 0 && !past && !captionBad && !youtubeBad && !saving
 
   const save = async () => {
     if (!ready) return
     setSaving(true)
-    const ok = await onSubmit({ drive_file_id: selected.id, platform: 'youtube', title: title.trim(), description, privacy, scheduled_at: at })
+    const common = { drive_file_id: selected.id, title: title.trim(), scheduled_at: at }
+    const ok = await onSubmit(targets.map(platform => (platform === 'instagram'
+      ? { ...common, platform, description: igText, privacy: 'public' }
+      : { ...common, platform, description, privacy })))
     if (!ok) setSaving(false)
   }
 
@@ -56,7 +81,18 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
   const field = 'w-full rounded-xl border border-surface-3 bg-surface px-3 py-2.5 text-sm text-fg outline-none focus:border-brand'
   const label = 'mb-1.5 block text-[11px] font-bold text-fg-muted'
   const moment = (iso) => `${dayTitle(dayKey(iso), language)} ${timeCairo(iso, language)}`
-  const uploadAt = at && (privacy === 'public' ? new Date(Math.max(now, new Date(at).getTime() - LEAD_MS)).toISOString() : at)
+  const before = (lead) => new Date(Math.max(now, new Date(at).getTime() - lead)).toISOString()
+  const startsNow = (lead) => new Date(at).getTime() - lead <= now
+
+  const summary = () => {
+    const lines = []
+    if (toYoutube) {
+      if (privacy !== 'public') lines.push(t(privacy === 'unlisted' ? 'content.summaryUnlisted' : 'content.summaryPrivate', { publish: moment(at) }))
+      else lines.push(startsNow(LEAD_MS) ? t('content.summaryPublicNow', { publish: moment(at) }) : t('content.summaryPublic', { upload: moment(before(LEAD_MS)), publish: moment(at) }))
+    }
+    if (toInstagram) lines.push(startsNow(IG_LEAD_MS) ? t('content.summaryInstagramNow', { publish: moment(at) }) : t('content.summaryInstagram', { prepare: moment(before(IG_LEAD_MS)), publish: moment(at) }))
+    return lines
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm lg:items-center lg:p-6" onClick={onClose}>
@@ -86,25 +122,55 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
 
           <div className="min-w-0 space-y-3.5">
             <div>
-              <span className={label}>{t('content.platform')}</span>
+              <span className={label}>{t('content.platformPick')}</span>
               <div className="grid grid-cols-4 gap-2">
-                {PLATFORMS.map(p => (
-                  <div key={p.key} className={`flex flex-col items-center gap-1 rounded-xl border py-2 ${p.available ? 'border-brand bg-brand/10' : 'border-dashed border-surface-3 opacity-45'}`}>
-                    <p.Icon size={18} style={{ color: p.color }} />
-                    <span className="text-[10px] font-bold">{p.name}</span>
-                    {!p.available && <span className="text-[9px] text-fg-muted">{t('content.net.soon')}</span>}
-                  </div>
-                ))}
+                {PLATFORMS.map(p => {
+                  const why = p.available ? blocked(p.key) : null
+                  const on = targets.includes(p.key)
+                  return (
+                    <button key={p.key} type="button" onClick={() => toggle(p.key)} disabled={!p.available || !!why} aria-pressed={on}
+                      className={`relative flex flex-col items-center gap-1 rounded-xl border py-2 disabled:opacity-45 ${on ? 'border-brand bg-brand/10 ring-1 ring-brand' : p.available ? 'border-surface-3 bg-surface hover:border-brand/50' : 'border-dashed border-surface-3'}`}>
+                      {on && <Check size={12} className="absolute end-1 top-1 text-brand" />}
+                      <p.Icon size={18} style={{ color: p.color }} />
+                      <span className="text-[10px] font-bold">{p.name}</span>
+                      {!p.available && <span className="text-[9px] text-fg-muted">{t('content.net.soon')}</span>}
+                    </button>
+                  )
+                })}
               </div>
+              {PLATFORMS.filter(p => p.available && blocked(p.key)).map(p => (
+                <p key={p.key} className="mt-1.5 text-[11px] font-semibold text-warning">{p.name}: {t(`content.blocked.${blocked(p.key)}`)}</p>
+              ))}
+              {selected && targets.length === 0 && <p className="mt-1.5 text-[11px] font-semibold text-danger">{t('content.pickPlatform')}</p>}
             </div>
+
             <label className="block">
-              <span className={`${label} flex justify-between`}><span>{t('content.videoTitle')}</span><span>{title.length}/100</span></span>
+              <span className={`${label} flex justify-between`}><span>{toYoutube ? t('content.videoTitle') : t('content.postName')}</span><span>{title.length}/100</span></span>
               <input value={title} onChange={e => setTitle(e.target.value.slice(0, 100))} dir="auto" className={field} />
             </label>
-            <label className="block">
-              <span className={label}>{t('content.description')}</span>
-              <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} dir="auto" className={`${field} resize-y`} />
-            </label>
+
+            {toYoutube && (
+              <label className="block">
+                <span className={label}>{t('content.descriptionYoutube')}</span>
+                <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} dir="auto" className={`${field} resize-y`} />
+              </label>
+            )}
+            {youtubeBad && <p className="text-[11px] font-semibold text-danger">{t('content.noAngleBrackets')}</p>}
+
+            {toInstagram && (
+              <div>
+                <span className={`${label} flex justify-between`}><span>{t('content.caption')}</span><span className={captionBad ? 'text-danger' : ''}>{igText.length}/{MAX_CAPTION}</span></span>
+                {toYoutube && (
+                  <label className="mb-2 flex cursor-pointer items-center gap-2 text-xs text-fg-muted">
+                    <input type="checkbox" checked={sameText} onChange={e => { setSameText(e.target.checked); if (!e.target.checked && !caption) setCaption(description) }} className="accent-[rgb(var(--color-brand))]" />
+                    {t('content.sameAsYoutube')}
+                  </label>
+                )}
+                {!shared && <textarea value={caption} onChange={e => setCaption(e.target.value)} rows={3} dir="auto" aria-label={t('content.caption')} className={`${field} resize-y`} />}
+                {tooManyTags && <p className="mt-1 text-[11px] font-semibold text-danger">{t('content.tooManyTags')}</p>}
+              </div>
+            )}
+
             <div>
               <span className={label}>{t('content.when')}</span>
               <div className="grid grid-cols-2 gap-2">
@@ -115,28 +181,30 @@ export default function ScheduleModal({ posts, browse, language, now, day, onClo
                 {quick.map(q => <button key={q.key} onClick={() => setWhen(q.value)} className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${when === q.value ? 'border-brand bg-brand/10 text-brand' : 'border-surface-3 text-fg-muted hover:border-brand/50'}`}>{t(`content.quick.${q.key}`)}</button>)}
               </div>
             </div>
-            <div>
-              <span className={label}>{t('content.visibility')}</span>
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-3 p-1">
-                {Object.entries(PRIVACY_ICON).map(([key, Icon]) => (
-                  <button key={key} onClick={() => setPrivacy(key)} aria-pressed={privacy === key}
-                    className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${privacy === key ? 'bg-surface text-brand shadow' : 'text-fg-muted'}`}>
-                    <Icon size={13} /> {t(`content.privacy.${key}`)}
-                  </button>
-                ))}
+
+            {toYoutube && (
+              <div>
+                <span className={label}>{toInstagram ? t('content.visibilityYoutube') : t('content.visibility')}</span>
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-3 p-1">
+                  {Object.entries(PRIVACY_ICON).map(([key, Icon]) => (
+                    <button key={key} onClick={() => setPrivacy(key)} aria-pressed={privacy === key}
+                      className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${privacy === key ? 'bg-surface text-brand shadow' : 'text-fg-muted'}`}>
+                      <Icon size={13} /> {t(`content.privacy.${key}`)}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
+            {toInstagram && (
+              <p className="flex items-center gap-1.5 rounded-xl bg-warning/10 px-3 py-2 text-[11px] font-semibold text-warning"><Globe size={13} className="shrink-0" /> {t('content.alwaysPublic')}</p>
+            )}
           </div>
         </div>
 
         <footer className="border-t border-surface-3 p-3 lg:flex lg:items-center lg:gap-4">
-          <p className={`mb-2 flex-1 text-xs leading-relaxed lg:mb-0 ${past ? 'font-bold text-danger' : 'text-fg-muted'}`}>
-            {past ? t('content.pastTime') : privacy !== 'public'
-              ? t(privacy === 'unlisted' ? 'content.summaryUnlisted' : 'content.summaryPrivate', { publish: moment(at) })
-              : new Date(uploadAt).getTime() <= now
-                ? t('content.summaryPublicNow', { publish: moment(at) })
-                : t('content.summaryPublic', { upload: moment(uploadAt), publish: moment(at) })}
-          </p>
+          <div className={`mb-2 flex-1 text-xs leading-relaxed lg:mb-0 ${past ? 'font-bold text-danger' : 'text-fg-muted'}`}>
+            {past ? <p>{t('content.pastTime')}</p> : summary().map(line => <p key={line}>{line}</p>)}
+          </div>
           <button onClick={save} disabled={!ready} className="w-full shrink-0 rounded-xl bg-brand px-8 py-3 text-sm font-bold text-white disabled:opacity-40 lg:w-auto">
             {saving ? t('content.saving') : t('content.save')}
           </button>
