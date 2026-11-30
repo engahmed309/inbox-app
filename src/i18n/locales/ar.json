@@ -2790,7 +2790,6 @@
     "refresh": "تحديث",
     "loading": "جاري التحميل…",
     "disabled": "قسم نشر المحتوى لسه مش مفعّل على السيرفر.",
-    "empty": "مفيش فيديوهات متجدولة لسه.",
     "openVideo": "فتح على يوتيوب",
     "retry": "إعادة المحاولة",
     "cancel": "إلغاء",
@@ -2809,8 +2808,6 @@
     "visibility": "الظهور",
     "save": "جدولة",
     "saving": "جاري الحفظ…",
-    "hintPublic": "بيترفع قبل الميعاد بساعة، ويوتيوب بينشره للجمهور في الميعاد بالظبط.",
-    "hintOther": "بيترفع في الميعاد نفسه، ومايظهرش للجمهور.",
     "status": {
       "scheduled": "مجدول",
       "uploading": "بيترفع",
@@ -2823,6 +2820,60 @@
       "public": "عام",
       "unlisted": "غير مدرج",
       "private": "خاص"
+    },
+    "subtitle": "من Drive لكل المنصات · المواعيد بتوقيت القاهرة",
+    "back": "رجوع",
+    "close": "قفل",
+    "platform": "المنصة",
+    "addHere": "جدولة هنا",
+    "dayEmpty": "مفيش فيديوهات في اليوم ده.",
+    "upcoming": "الجاي",
+    "show": "اعرض",
+    "failedBanner": "فيه فيديوهات فشل نشرها: {{value}}",
+    "pastTime": "الميعاد ده فات. اختار ميعاد جاي.",
+    "summaryPublic": "الرفع يبدأ {{upload}}، ويبقى عام للجمهور {{publish}}.",
+    "summaryOther": "هيترفع {{publish}}، ومايظهرش للجمهور.",
+    "quick": {
+      "tonight": "النهارده ٨ م",
+      "tomorrowNoon": "بكرة ١٢ الظهر",
+      "tomorrowNight": "بكرة ٨ م"
+    },
+    "step": {
+      "scheduled": "مجدول",
+      "uploading": "الرفع",
+      "uploaded": "مستني الميعاد",
+      "published": "اتنشر"
+    },
+    "cal": {
+      "today": "النهارده",
+      "previous": "الشهر اللي فات",
+      "next": "الشهر الجاي",
+      "count": "فيديوهات الشهر: {{value}}",
+      "more": "+{{value}} كمان",
+      "showCancelled": "اعرض الملغي"
+    },
+    "net": {
+      "title": "شبكة النشر",
+      "busy": "فيه رفع شغال",
+      "idle": "الشبكة جاهزة",
+      "source": "المصدر",
+      "folder": "فولدر النشر",
+      "videos": "فيديوهات: {{value}}",
+      "hubIdle": "مستني الميعاد الجاي",
+      "downloading": "بيسحب الفيديو من Drive",
+      "sending": "بيرفع على المنصة",
+      "preparing": "بيتجهز…",
+      "uploading": "بيترفع",
+      "soon": "قريبًا",
+      "ready": "جاهز",
+      "next": "الجاي",
+      "nextVideo": "الفيديو الجاي",
+      "in": "فاضل",
+      "nothing": "مفيش حاجة في الطابور دلوقتي.",
+      "stepDownload": "من Drive",
+      "stepUpload": "الرفع للمنصة",
+      "stepPublic": "يبقى عام",
+      "stepDone": "يخلص"
     }
   }
 }

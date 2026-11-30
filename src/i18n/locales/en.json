@@ -2790,7 +2790,6 @@
     "refresh": "Refresh",
     "loading": "Loading…",
     "disabled": "Content publishing is not enabled on the server yet.",
-    "empty": "No scheduled videos yet.",
     "openVideo": "Open on YouTube",
     "retry": "Retry",
     "cancel": "Cancel",
@@ -2809,8 +2808,6 @@
     "visibility": "Visibility",
     "save": "Schedule",
     "saving": "Saving…",
-    "hintPublic": "Uploaded an hour early; YouTube makes it public exactly at the scheduled time.",
-    "hintOther": "Uploaded at the scheduled time; not shown to the public.",
     "status": {
       "scheduled": "Scheduled",
       "uploading": "Uploading",
@@ -2823,6 +2820,60 @@
       "public": "Public",
       "unlisted": "Unlisted",
       "private": "Private"
+    },
+    "subtitle": "From Drive to every platform · Cairo time",
+    "back": "Back",
+    "close": "Close",
+    "platform": "Platform",
+    "addHere": "Schedule here",
+    "dayEmpty": "No videos on this day.",
+    "upcoming": "Up next",
+    "show": "Show",
+    "failedBanner": "Videos that failed to publish: {{value}}",
+    "pastTime": "That time has passed. Pick a later one.",
+    "summaryPublic": "Upload starts {{upload}}, goes public {{publish}}.",
+    "summaryOther": "Uploads {{publish}}; not shown to the public.",
+    "quick": {
+      "tonight": "Today 8 PM",
+      "tomorrowNoon": "Tomorrow noon",
+      "tomorrowNight": "Tomorrow 8 PM"
+    },
+    "step": {
+      "scheduled": "Scheduled",
+      "uploading": "Upload",
+      "uploaded": "Waiting",
+      "published": "Published"
+    },
+    "cal": {
+      "today": "Today",
+      "previous": "Previous month",
+      "next": "Next month",
+      "count": "Videos this month: {{value}}",
+      "more": "+{{value}} more",
+      "showCancelled": "Show cancelled"
+    },
+    "net": {
+      "title": "Publishing network",
+      "busy": "Uploading now",
+      "idle": "Network ready",
+      "source": "Source",
+      "folder": "Publish folder",
+      "videos": "videos: {{value}}",
+      "hubIdle": "Waiting for the next slot",
+      "downloading": "Pulling the video from Drive",
+      "sending": "Uploading to the platform",
+      "preparing": "Preparing…",
+      "uploading": "Uploading",
+      "soon": "Soon",
+      "ready": "Ready",
+      "next": "Next",
+      "nextVideo": "Next video",
+      "in": "In",
+      "nothing": "Nothing in the queue right now.",
+      "stepDownload": "From Drive",
+      "stepUpload": "To platform",
+      "stepPublic": "Goes public",
+      "stepDone": "Done"
     }
   }
 }
