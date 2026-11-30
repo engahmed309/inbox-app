@@ -2783,5 +2783,46 @@
     "new": "Subscription",
     "unknownPackage": "Package not recorded (before tracking started)",
     "unknownDate": "Unknown date"
+  },
+  "content": {
+    "title": "Content publishing",
+    "schedule": "Schedule video",
+    "refresh": "Refresh",
+    "loading": "Loading…",
+    "disabled": "Content publishing is not enabled on the server yet.",
+    "empty": "No scheduled videos yet.",
+    "openVideo": "Open on YouTube",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "confirmCancel": "Cancel the schedule for \"{{title}}\"?",
+    "confirmRetry": "Have you checked the video is not on YouTube, and want to upload again?",
+    "saved": "Scheduled",
+    "pickVideo": "Pick a video from the publish folder",
+    "loadingVideos": "Reading the Drive folder…",
+    "noVideos": "The publish folder is empty.",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "preview": "Watch on Drive",
+    "videoTitle": "Title",
+    "description": "Description",
+    "when": "Publish time (Cairo time)",
+    "visibility": "Visibility",
+    "save": "Schedule",
+    "saving": "Saving…",
+    "hintPublic": "Uploaded an hour early; YouTube makes it public exactly at the scheduled time.",
+    "hintOther": "Uploaded at the scheduled time; not shown to the public.",
+    "status": {
+      "scheduled": "Scheduled",
+      "uploading": "Uploading",
+      "uploaded": "Uploaded, waiting for time",
+      "published": "Published",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "privacy": {
+      "public": "Public",
+      "unlisted": "Unlisted",
+      "private": "Private"
+    }
   }
 }
