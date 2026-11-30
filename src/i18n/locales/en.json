@@ -3126,7 +3126,8 @@
         "publish": "Publishing",
         "performance": "Performance",
         "review": "Doctor review",
-        "reviewer": "Review video"
+        "reviewer": "Review video",
+        "team": "Team"
       },
       "platform": "Platform",
       "period": "Period",
@@ -3403,6 +3404,87 @@
       "cost": "This review cost ${{value}} · {{model}}",
       "again": "Review again",
       "copy": "Copy"
+    },
+    "team": {
+      "member": {
+        "manager": "Manager",
+        "script": "Script writer",
+        "trend": "Trend scout",
+        "audience": "Audience analyst"
+      },
+      "intro": {
+        "manager": "A weekly report: what happened, what to shoot more, what to stop, and a 7-day plan. It reads our captions, Facebook and Instagram numbers and the latest trend search. It never sees people’s messages or comments.",
+        "script": "Enter a topic to get 3 openings, a timed script and a caption, plus what the doctor must check. It learns from captions of our successful posts that make no medical claims.",
+        "trend": "Searches the web for topics and occasions relevant to the chosen markets, each with its source. Web search does not measure video virality. Takes about two minutes."
+      },
+      "run": {
+        "manager": "Get this week’s report",
+        "script": "Write the script",
+        "trend": "Search for trends"
+      },
+      "working": "Working… this can take a minute or two",
+      "off": "The content team is not enabled on the server.",
+      "empty": "No results yet.",
+      "history": "Earlier results",
+      "topic": "Video topic (e.g. fatty liver, 3 daily habits)",
+      "notes": "Notes (optional)",
+      "marketLabel": "Market",
+      "length": "Length",
+      "secondsOption": "{{value}} seconds",
+      "market": {
+        "gulf": "Gulf",
+        "maghreb": "Maghreb",
+        "egypt": "Egypt",
+        "all": "All",
+        "other": "Other countries",
+        "unknown": "Country not recorded"
+      },
+      "spend": "Team spend this month: ${{used}} of a ${{cap}} cap (the reviewer has its own cap)",
+      "doctor": {
+        "manager": "The plan has an idea about stopping medicine: the doctor must see it.",
+        "script": "The doctor must review the script before filming.",
+        "trend": "A topic mentions stopping medicine: the doctor must see it."
+      },
+      "hooks": "3 openings",
+      "scenes": "Timed script",
+      "onScreen": "On screen",
+      "claims": "For the doctor to check",
+      "filming": "Filming notes",
+      "care": "Medical caution:",
+      "noSource": "No confirmed source",
+      "calendar": "Upcoming occasions",
+      "notVerified": "Not verified",
+      "evidence": "Evidence:",
+      "decisions": "Needs your decision",
+      "shootMore": "Shoot more",
+      "stop": "Stop",
+      "weekPlan": "7-day plan",
+      "happened": "What happened",
+      "gaps": "What we do not know",
+      "audienceOff": "The audience analyst is not enabled on the server.",
+      "audienceIntro": "Counts only, computed by code on our server without AI: no text or name is shown or leaves. From Facebook and Instagram comments, and the first 48 hours of messages in new conversations (WhatsApp, Messenger, Instagram).",
+      "filling": "{{done}} of {{all}} days computed so far; the rest fill in over the next hours.",
+      "commentsTitle": "What comments are about",
+      "messagesTitle": "What new customers ask about",
+      "outOf": "Share of {{value}} comments",
+      "outOfChats": "Share of {{value}} new conversations",
+      "fromAds": "{{value}} of them from ads",
+      "times": "{{value}} times",
+      "before": "before {{value}}",
+      "about": "Topic: {{topic}}",
+      "theme": {
+        "price": "Price",
+        "booking": "Booking or signing up",
+        "how": "How the programme works",
+        "location": "Location or online",
+        "payment": "Payment method",
+        "medication": "Medicine and treatment",
+        "too_expensive": "Too expensive or asking a discount",
+        "trust": "Trust and results",
+        "later": "I will think about it"
+      },
+      "audienceNote": "Keyword based: it can miss phrasings, and one conversation or comment can count in several rows. Rows under 5 are hidden. YouTube and TikTok are not included. Days are in UTC, and the last two days are not counted yet.",
+      "cost": "Cost ${{value}} · {{model}}"
     }
   }
 }

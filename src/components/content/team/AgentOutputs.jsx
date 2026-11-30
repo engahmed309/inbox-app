@@ -1,0 +1,110 @@
+// عرض نتيجة كل موظف
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Copy, Check, ExternalLink, ShieldAlert } from 'lucide-react'
+import { platformOf } from '../platforms'
+
+const box = 'rounded-2xl border border-surface-3 bg-surface p-3'
+const Section = ({ title, children }) => <section className={box}><h4 className="mb-2 text-xs font-extrabold">{title}</h4>{children}</section>
+const Bullets = ({ items, muted }) => <ul className={`list-disc space-y-1 ps-4 text-xs leading-relaxed ${muted ? 'text-fg-muted' : ''}`}>{items.map((item, i) => <li key={i} dir="auto">{item}</li>)}</ul>
+
+function CopyButton({ text }) {
+  const { t } = useTranslation()
+  const [done, setDone] = useState(false)
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500) } catch { /* المتصفح مانع النسخ: النص ظاهر ويتحدد بالإيد */ }
+  }
+  return <button type="button" onClick={copy} aria-label={t('content.reviewer.copy')} title={t('content.reviewer.copy')} className="shrink-0 rounded-lg p-1.5 text-fg-subtle hover:bg-surface-3 hover:text-brand">{done ? <Check size={13} className="text-success" /> : <Copy size={13} />}</button>
+}
+const Line = ({ text }) => <div className="flex items-start gap-1 rounded-lg bg-surface-2 py-1.5 pe-1 ps-3"><p className="min-w-0 flex-1 whitespace-pre-wrap text-xs leading-relaxed" dir="auto">{text}</p><CopyButton text={text} /></div>
+
+export function DoctorNote({ text }) {
+  return <p className="flex gap-2 rounded-2xl border border-danger/50 bg-danger/10 px-3 py-2.5 text-xs font-bold text-danger"><ShieldAlert size={16} className="shrink-0" />{text}</p>
+}
+
+export function ScriptOutput({ output }) {
+  const { t } = useTranslation()
+  const whole = [...output.scenes.map(s => `[${s.time}] ${s.say}\n(${t('content.team.onScreen')}: ${s.on_screen})`), `\n${output.call_to_action}`].join('\n')
+  return (
+    <div className="space-y-3">
+      <p className="text-xs leading-relaxed text-fg-muted" dir="auto">{output.angle}</p>
+      <Section title={t('content.team.hooks')}><div className="space-y-1">{output.hooks.map((h, i) => <Line key={i} text={h} />)}</div></Section>
+      <section className={box}>
+        <div className="mb-2 flex items-center justify-between"><h4 className="text-xs font-extrabold">{t('content.team.scenes')}</h4><CopyButton text={whole} /></div>
+        <ol className="space-y-2">
+          {output.scenes.map((s, i) => (
+            <li key={i} className="border-t border-surface-3 pt-2 first:border-0 first:pt-0">
+              <p className="text-[10px] font-bold text-brand"><bdi dir="ltr">{s.time}</bdi></p>
+              <p className="text-xs leading-relaxed" dir="auto">{s.say}</p>
+              <p className="mt-0.5 text-[11px] text-fg-muted" dir="auto">{t('content.team.onScreen')}: {s.on_screen}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      {output.claims_to_check.length > 0 && (
+        <Section title={t('content.team.claims')}>
+          <ul className="space-y-2">{output.claims_to_check.map((c, i) => <li key={i} className="text-xs"><p className="font-semibold" dir="auto">{c.claim}</p><p className="text-[11px] text-fg-muted" dir="auto">{c.why}</p></li>)}</ul>
+        </Section>
+      )}
+      <Section title={t('content.reviewer.cta')}><Line text={output.call_to_action} /></Section>
+      <Section title={t('content.reviewer.caption')}><Line text={output.caption} /></Section>
+      <Section title={t('content.team.filming')}><Bullets items={output.filming_notes} /></Section>
+    </div>
+  )
+}
+
+export function TrendOutput({ output }) {
+  const { t } = useTranslation()
+  return (
+    <div className="space-y-3">
+      <p className="text-xs leading-relaxed" dir="auto">{output.summary}</p>
+      {output.topics.map((topic, i) => (
+        <section key={i} className={box}>
+          <p className="mb-1 flex flex-wrap items-center gap-2 text-sm font-bold" dir="auto">{topic.title}<span className="rounded-full bg-surface-3 px-2 py-0.5 text-[10px] font-semibold text-fg-muted">{t(`content.team.market.${topic.market}`)}</span></p>
+          <p className="text-[11px] leading-relaxed text-fg-muted" dir="auto">{topic.why_now}</p>
+          <p className="mt-1 text-xs leading-relaxed" dir="auto">{topic.angle}</p>
+          <div className="mt-2"><Line text={topic.hook} /></div>
+          <p className="mt-2 text-[11px] font-semibold leading-relaxed text-warning" dir="auto">{t('content.team.care')} {topic.medical_care}</p>
+          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
+            {topic.sources.length === 0 ? <span className="font-bold text-danger">{t('content.team.noSource')}</span> : topic.sources.map((s, n) => <a key={n} href={s.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-brand hover:underline"><ExternalLink size={10} />{s.title}</a>)}
+          </p>
+        </section>
+      ))}
+      {output.calendar.length > 0 && (
+        <Section title={t('content.team.calendar')}>
+          <ul className="space-y-2">{output.calendar.map((c, i) => <li key={i} className="text-xs"><p className="font-semibold" dir="auto">{c.event} · <span className="text-fg-muted">{c.when}</span></p><p className="text-[11px] text-fg-muted" dir="auto">{c.idea}</p></li>)}</ul>
+        </Section>
+      )}
+      <Section title={t('content.team.notVerified')}><Bullets items={output.not_verified} muted /></Section>
+    </div>
+  )
+}
+
+export function ManagerOutput({ output }) {
+  const { t } = useTranslation()
+  const advice = (items) => <ul className="space-y-2">{items.map((item, i) => <li key={i} className="border-t border-surface-3 pt-2 text-xs first:border-0 first:pt-0"><p className="font-semibold leading-relaxed" dir="auto">{item.what}</p><p className="text-[11px] leading-relaxed text-fg-muted" dir="auto">{t('content.team.evidence')} {item.evidence}</p></li>)}</ul>
+  return (
+    <div className="space-y-3">
+      <p className="rounded-2xl border border-brand/40 bg-brand/10 px-3 py-2.5 text-sm font-bold leading-relaxed" dir="auto">{output.headline}</p>
+      <Section title={t('content.team.decisions')}><Bullets items={output.decisions_for_you} /></Section>
+      <Section title={t('content.team.shootMore')}>{advice(output.shoot_more)}</Section>
+      <Section title={t('content.team.stop')}>{advice(output.stop)}</Section>
+      <Section title={t('content.team.weekPlan')}>
+        <ul className="space-y-2">
+          {output.week_plan.map((d, i) => {
+            const platform = platformOf(d.platform)
+            return (
+              <li key={i} className="border-t border-surface-3 pt-2 first:border-0 first:pt-0">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold"><platform.Icon size={12} style={{ color: platform.color }} /><span dir="auto">{d.day}</span></p>
+                <p className="text-xs leading-relaxed" dir="auto">{d.idea}</p>
+                <div className="mt-1"><Line text={d.hook} /></div>
+              </li>
+            )
+          })}
+        </ul>
+      </Section>
+      <Section title={t('content.team.happened')}><Bullets items={output.what_happened} /></Section>
+      <Section title={t('content.team.gaps')}><Bullets items={output.data_gaps} muted /></Section>
+    </div>
+  )
+}

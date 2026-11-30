@@ -100,6 +100,12 @@ export default function ContentScreen() {
   // ─── المراجع: تقييم فيديو قبل النشر ───
   const reviewer = useMemo(() => ({ list: () => request('/content/reviews'), get: (id) => request(`/content/reviews/${id}`), create: (body) => post('/content/reviews', body) }), [])
 
+  // ─── فريق المحتوى ───
+  const team = useMemo(() => ({
+    list: (agent) => request(`/content/team/runs?agent=${agent}`), get: (id) => request(`/content/team/runs/${id}`),
+    create: (agent, input) => post('/content/team/runs', { agent, input }), audience: (days) => request(`/content/team/audience?days=${days}`)
+  }), [])
+
   // ─── لوحة الأداء ومراجعة الدكتور ───
   const loadPerformance = useCallback((platform, days) => request(`/content/performance?platform=${platform}&days=${days}`), [])
   const loadPost = useCallback((id) => request(`/content/performance/items/${id}`), [])
@@ -178,6 +184,6 @@ export default function ContentScreen() {
     <ContentView posts={posts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
-      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} />
+      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} />
   )
 }
