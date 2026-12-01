@@ -31,15 +31,17 @@ export default function TeamSection({ data, language, actions, busy }) {
         <Card key={m.id}>
           <header className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
-              <h3 className="truncate text-sm font-bold"><bdi>{m.name}</bdi></h3>
+              <h3 className="flex items-center gap-1.5 text-sm font-bold"><bdi className="truncate">{m.name}</bdi>{m.supervisor && <span className="shrink-0 rounded-full bg-brand/15 px-2 py-0.5 text-[10px] text-brand">{t('settings.common.roleSupervisor')}</span>}</h3>
               <p className="break-all text-[11px] text-fg-muted" dir="ltr">{m.email}</p>
               <p className="text-[10px] text-fg-subtle">{m.suspended ? <span className="font-bold text-danger">{t('content.settings.team.suspended')}</span> : m.last_seen_at ? t('content.settings.team.lastSeen', { time: dateTime(m.last_seen_at, language) }) : t('content.settings.team.never')}</p>
             </div>
-            <button type="button" disabled={busy} onClick={() => window.confirm(t(m.suspended ? 'content.settings.team.confirmResume' : 'content.settings.team.confirmSuspend', { name: m.name })) && actions.suspend(m.id, !m.suspended)}
+            {/* المشرف: الإيقاف بيقفل حسابه كله، فبيتعمل من إعدادات الموظفين مش من هنا */}
+            {!m.supervisor && <button type="button" disabled={busy} onClick={() => window.confirm(t(m.suspended ? 'content.settings.team.confirmResume' : 'content.settings.team.confirmSuspend', { name: m.name })) && actions.suspend(m.id, !m.suspended)}
               className="flex shrink-0 items-center gap-1 rounded-lg bg-surface-3 px-2.5 py-1.5 text-[11px] font-bold text-fg-muted hover:text-fg disabled:opacity-50">
               {m.suspended ? <PlayCircle size={13} /> : <PauseCircle size={13} />}{t(m.suspended ? 'content.settings.team.resume' : 'content.settings.team.suspend')}
-            </button>
+            </button>}
           </header>
+          {m.supervisor && <p className="text-[11px] leading-relaxed text-fg-muted">{t('content.settings.team.supervisorNote')}</p>}
           <Switch label={t('content.settings.team.manager')} note={t('content.settings.team.managerNote')} checked={m.manager} disabled={busy} onChange={(value) => actions.updateMember(m.id, { manager: value })} />
           <Switch label={t('content.settings.team.publish')} note={t('content.settings.team.publishNote')} checked={m.manager || m.publish} disabled={busy || m.manager} onChange={(value) => actions.updateMember(m.id, { publish: value })} />
           <CapInput label={t('content.settings.team.ownCap')} value={m.cap_usd} allowEmpty busy={busy}

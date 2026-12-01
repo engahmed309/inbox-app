@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { formatDateTime } from '../lib/locale'
 import { Bell, Check, X, UserPlus, Tag, Clock, ShieldAlert, Bot, ArrowLeftRight, Server, TrendingUp, BarChart3, AlertTriangle, Clapperboard } from 'lucide-react'
+import { contentAccessOf } from '../lib/roles'
 
 const NOTIFICATIONS_PAGE_SIZE = 30
 
@@ -32,7 +33,8 @@ export default function NotificationBell({ inline = false }) {
   const navigate = useNavigate()
   const isAdmin = agent?.role === 'admin'
   const isContent = agent?.role === 'content'               // موظف المحتوى: تنبيهات المحتوى بس
-  const tabs = isContent ? TABS.filter(x => x.key === 'content') : TABS.filter(x => !x.adminOnly || isAdmin)
+  const inContent = contentAccessOf(agent).enter             // ومنهم المشرف اللي معاه صلاحية محتوى
+  const tabs = isContent ? TABS.filter(x => x.key === 'content') : TABS.filter(x => !x.adminOnly || isAdmin || (x.key === 'content' && inContent))
 
   const [items, setItems] = useState([])
   const [counts, setCounts] = useState({ delays: 0, content: 0, comments: 0, requests: 0, reports: 0 })   // غير المقروء لكل قسم

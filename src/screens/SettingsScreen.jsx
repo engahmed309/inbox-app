@@ -19,6 +19,7 @@ import {
   Radio, Phone, UserCog, ChevronUp, ChevronDown, Bot, BookOpen, Link2, FileText, RefreshCw, Music2, Smartphone,
   QrCode, Filter, Send, Youtube, Activity, Star, Package, Clock, Lock, Users2, PauseCircle, PlayCircle, GitBranch
 } from 'lucide-react'
+import { hasContentGrant } from '../lib/roles'
 
 const TABS = [
   { key: 'agents', labelKey: 'settings.tabs.agents', icon: Users },
@@ -664,11 +665,11 @@ function AccessScopeField({ value, onChange }) {
 }
 
 // صلاحيات موظف المحتوى. المدير = النشر + المنافسين والأهداف
-function ContentAccessFields({ value, onChange }) {
+function ContentAccessFields({ value, onChange, note = 'settings.agents.contentAccess.note' }) {
   const { t } = useTranslation()
   return (
     <div className="space-y-2 rounded-xl border border-brand/40 p-3">
-      <p className="text-[11px] leading-relaxed text-fg-muted">{t('settings.agents.contentAccess.note')}</p>
+      <p className="text-[11px] leading-relaxed text-fg-muted">{t(note)}</p>
       <Toggle label={t('settings.agents.contentAccess.manager')} value={!!value.manager} onChange={v => onChange({ ...value, manager: v })} />
       <Toggle label={t('settings.agents.contentAccess.publish')} value={!!(value.manager || value.publish)} onChange={v => onChange({ ...value, publish: v })} />
     </div>
@@ -702,7 +703,14 @@ function AgentCard({ agent, counts, onEdit, onDelete, onUpdate, onToggleSuspend,
   const changes = () => {
     if (form.role === 'content') return { name: form.name, role: 'content', content_access: { manager: !!form.content_access.manager, publish: !!form.content_access.publish } }
     const { content_access, ...rest } = form
-    return agent.role === 'content' ? { ...rest, content_access: {}, max_conversations: rest.max_conversations || 10 } : rest
+    const base = agent.role === 'content' ? { ...rest, max_conversations: rest.max_conversations || 10 } : rest
+    const had = Object.keys(agent.content_access || {}).length > 0
+    // المشرف: صلاحية المحتوى اختيارية فوق العرض. أي دور تاني غير كده مالوش صلاحية محتوى محفوظة
+    if (form.role === 'supervisor') {
+      const manager = !!content_access.manager, publish = manager || !!content_access.publish
+      return manager || publish || had ? { ...base, content_access: { manager, publish } } : base
+    }
+    return had || agent.role === 'content' ? { ...base, content_access: {} } : base
   }
   const c = counts || { open: 0, follow_up: 0, closed: 0 }
   const toast = useToast()
@@ -745,6 +753,7 @@ function AgentCard({ agent, counts, onEdit, onDelete, onUpdate, onToggleSuspend,
           <Toggle label={t('settings.agents.seeAllConversations')} value={form.can_see_all_conversations} onChange={v => setForm({ ...form, can_see_all_conversations: v })} />
           <Toggle label={t('settings.agents.canViewCalls')} value={form.can_view_calls} onChange={v => setForm({ ...form, can_view_calls: v })} />
           </>}
+          {form.role === 'supervisor' && <ContentAccessFields note="settings.agents.contentAccess.supervisorNote" value={form.content_access} onChange={v => setForm({ ...form, content_access: v })} />}
           <div className="flex gap-2">
             <button onClick={() => onUpdate(changes())} className="flex-1 py-2 bg-brand rounded-xl text-sm text-white">{t('settings.common.save')}</button>
             <button onClick={onEdit} className="px-3 py-2 bg-surface-3 rounded-xl text-sm text-fg-muted">{t('settings.common.cancel')}</button>
@@ -773,6 +782,7 @@ function AgentCard({ agent, counts, onEdit, onDelete, onUpdate, onToggleSuspend,
               {agent.role === 'content'
                 ? <p className="text-xs text-fg-subtle">{[agent.content_access?.manager && t('settings.agents.contentAccess.managerShort'), (agent.content_access?.manager || agent.content_access?.publish) && t('settings.agents.contentAccess.publishShort')].filter(Boolean).join(' · ') || t('settings.agents.contentAccess.noPublish')}</p>
                 : <p className="text-xs text-fg-subtle">{t('settings.agents.limitPrefix')} {agent.max_conversations == null ? t('settings.common.unlimited') : t('settings.common.conversationsCount', { count: agent.max_conversations })}</p>}
+              {hasContentGrant(agent) && <p className="text-xs font-semibold text-brand">{[agent.content_access?.manager && t('settings.agents.contentAccess.managerShort'), t('settings.agents.contentAccess.publishShort')].filter(Boolean).join(' · ')}</p>}
             </div>
             <div className="flex gap-1.5">
               <button onClick={resetPassword} title={t('settings.agents.resetPasswordTitle')} className="w-8 h-8 flex items-center justify-center text-fg-muted hover:text-fg rounded-lg hover:bg-surface-3">

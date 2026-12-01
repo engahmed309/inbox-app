@@ -228,7 +228,8 @@
         "publish": "Can publish (schedule, edit, cancel)",
         "managerShort": "Content manager",
         "publishShort": "Publishes",
-        "noPublish": "No publishing"
+        "noPublish": "No publishing",
+        "supervisorNote": "The supervisor stays view only for conversations and reports. This adds access inside the content section only."
       },
       "addAgent": "Add Agent",
       "addedSuccess": "Agent added successfully",
@@ -2862,7 +2863,8 @@
         "confirmSuspend": "Suspend {{name}}? They cannot sign in until you reactivate them.",
         "confirmResume": "Reactivate {{name}}?",
         "lastSeen": "Last sign-in {{time}}",
-        "never": "Has not signed in yet"
+        "never": "Has not signed in yet",
+        "supervisorNote": "Supervisor: also views conversations and reports. Suspend the account from staff settings."
       },
       "agents": {
         "monthlyCap": "Monthly limit",
