@@ -19,14 +19,15 @@ import { platformOf } from './platforms'
 import { ContentAccess } from './access'
 import StaffBar from './StaffBar'
 import UsageView from './settings/UsageView'
-const TABS = ['publish', 'team', 'reviewer', 'growth', 'performance', 'review', 'usage']
+import BoardView from './board/BoardView'
+const TABS = ['publish', 'board', 'team', 'reviewer', 'growth', 'performance', 'review', 'usage']
 const linkOf = (search) => {
   const params = new URLSearchParams(search || '')
-  return { tab: TABS.includes(params.get('tab')) ? params.get('tab') : null, member: params.get('member') }
+  return { tab: TABS.includes(params.get('tab')) ? params.get('tab') : null, member: params.get('member'), task: params.get('task') }
 }
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer, team, growth, voice, link, access = { publish: true, manage: true, admin: true }, staff, loadUsage, onSettings }) {
+export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer, team, growth, voice, board, rules, link, access = { publish: true, manage: true, admin: true }, staff, loadUsage, onSettings }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -92,7 +93,8 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           {disabled && <p className="py-10 text-center text-sm text-fg-muted">{t('content.disabled')}</p>}
           {error && <p className="rounded-2xl bg-danger/10 px-4 py-3 text-center text-sm text-danger">{error}</p>}
           {loading && <p className="py-4 text-center text-sm text-fg-subtle">{t('content.loading')}</p>}
-          {!disabled && tab === 'team' && <TeamView key={link?.key} language={language} team={team} growth={growth} browse={browse} voice={voice} initialMember={linkOf(link?.search).member} />}
+          {!disabled && tab === 'board' && <BoardView key={link?.key} api={board} browse={browse} language={language} initialTask={linkOf(link?.search).task} />}
+          {!disabled && tab === 'team' && <TeamView key={link?.key} language={language} team={team} growth={growth} browse={browse} voice={voice} board={board} rules={rules} initialMember={linkOf(link?.search).member} />}
           {!disabled && tab === 'growth' && <GrowthView language={language} growth={growth} />}
           {!disabled && tab === 'usage' && <UsageView load={loadUsage} language={language} />}
           {!disabled && tab === 'reviewer' && <ReviewerView language={language} browse={browse} reviewer={reviewer} voice={voice} />}

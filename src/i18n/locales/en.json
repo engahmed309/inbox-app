@@ -222,7 +222,14 @@
       }
     },
     "agents": {
-      "contentAccess": {"note":"Content section only: no conversations, comments, calls or customer data, and no settings.","manager":"Content manager (publishes and manages competitors and goals)","publish":"Can publish (schedule, edit, cancel)","managerShort":"Content manager","publishShort":"Publishes","noPublish":"No publishing"},
+      "contentAccess": {
+        "note": "Content section only: no conversations, comments, calls or customer data, and no settings.",
+        "manager": "Content manager (publishes and manages competitors and goals)",
+        "publish": "Can publish (schedule, edit, cancel)",
+        "managerShort": "Content manager",
+        "publishShort": "Publishes",
+        "noPublish": "No publishing"
+      },
       "addAgent": "Add Agent",
       "addedSuccess": "Agent added successfully",
       "inviteSentSuccess": "Invitation sent to the agent's email",
@@ -2737,7 +2744,11 @@
       "move": "Move comments",
       "moved": "Moved {{count}} comments",
       "savedTitle": "Saved replies",
-      "kind": { "public": "Public reply", "private": "Private message", "both": "Both" },
+      "kind": {
+        "public": "Public reply",
+        "private": "Private message",
+        "both": "Both"
+      },
       "savedHint": "Replies agents can insert with one tap in the reply window. Write {name} to insert the commenter's first name.",
       "replyTitle": "Reply title",
       "replyBody": "Reply text…",
@@ -2817,12 +2828,14 @@
         "hooks": "Hook lab",
         "cover": "Cover designer",
         "clips": "Clip finder",
-        "audience": "Audience analyst"
+        "audience": "Audience analyst",
+        "rules": "Rule measuring"
       },
       "caps": {
         "reviewer_usd": "Reviewer",
         "team_usd": "AI team",
-        "transcribe_usd": "Transcription"
+        "transcribe_usd": "Transcription",
+        "rules_usd": "Rule measuring"
       },
       "team": {
         "generalCap": "Monthly budget per employee",
@@ -2863,7 +2876,8 @@
           "hooks": "Compares reel openings.",
           "cover": "Designs covers.",
           "clips": "Finds clips in episodes.",
-          "audience": "Counts question topics with code, no AI and no cost."
+          "audience": "Counts question topics with code, no AI and no cost.",
+          "rules": "Marks the hook rules on reels so we learn which rules work."
         }
       },
       "auto": {
@@ -2874,7 +2888,11 @@
         "weeklyNote": "The manager report every Saturday from 8 AM with an alert. About $0.15.",
         "breakouts": "Taking-off post alert",
         "breakoutsNote": "A notification when a post passes double the usual. No cost.",
-        "note": "Changes apply within a minute without restarting the server."
+        "note": "Changes apply within a minute without restarting the server.",
+        "rules": "Tag new reels automatically",
+        "rulesNote": "Up to 8 reels a day from the last 14 days, after rules are adopted. Spends from the rule measuring cap.",
+        "reminders": "Late card reminders",
+        "remindersNote": "Once a day after 10am: each member gets their cards, managers get the total."
       },
       "links": {
         "title": "Connection status",
@@ -2909,7 +2927,13 @@
         "estimate": "Cost is calculated from usage and published prices. The official invoice is at Anthropic and Groq. Months are in UTC."
       }
     },
-    "staff": {"manager":"Content manager","member":"Content team","theme":"Theme","signOut":"Sign out","confirmSignOut":"Sign out?"},
+    "staff": {
+      "manager": "Content manager",
+      "member": "Content team",
+      "theme": "Theme",
+      "signOut": "Sign out",
+      "confirmSignOut": "Sign out?"
+    },
     "title": "Content publishing",
     "schedule": "Schedule video",
     "refresh": "Refresh",
@@ -3251,7 +3275,8 @@
         "review": "Doctor review",
         "reviewer": "Review video",
         "team": "Team",
-        "growth": "Growth"
+        "growth": "Growth",
+        "board": "Board"
       },
       "platform": "Platform",
       "period": "Period",
@@ -3814,6 +3839,120 @@
       "first": "Starts with (from the transcript)",
       "excerpt": "Full text",
       "note": "Times come from the transcript, so check each start and end on the video before cutting. The clip finder did not see the video."
+    },
+    "board": {
+      "new": "New card",
+      "card": "Content card",
+      "close": "Close",
+      "create": "Create card",
+      "save": "Save",
+      "remove": "Remove",
+      "confirmRemove": "Remove this card from the board?",
+      "discard": "You have unsaved changes. Close without saving?",
+      "reload": "Reload card",
+      "readOnly": "This card belongs to someone else: you can read it and comment.",
+      "emptyStage": "No cards here",
+      "nobody": "Unassigned",
+      "late": "Late",
+      "lateCount": "⚠️ Late cards: {{value}}",
+      "hasVideo": "Has a linked video",
+      "who": {
+        "all": "All cards",
+        "mine": "My cards",
+        "none": "Unassigned",
+        "member": "A member"
+      },
+      "stage": {
+        "idea": "Idea",
+        "script": "Script",
+        "filming": "Filming",
+        "editing": "Editing",
+        "review": "Review",
+        "ready": "Ready to publish",
+        "scheduled": "Scheduled",
+        "published": "Published"
+      },
+      "source": {
+        "hooks": "Hook lab",
+        "trend": "Trend hunter",
+        "script": "Script writer"
+      },
+      "field": {
+        "title": "Title",
+        "stage": "Stage",
+        "due": "Due date",
+        "assignee": "Owner",
+        "hook_spoken": "Spoken hook",
+        "on_screen": "On-screen text",
+        "first_shot": "First shot",
+        "script": "Script",
+        "notes": "Notes"
+      },
+      "claim": "Take this card",
+      "unclaim": "Undo",
+      "leave": "Release card",
+      "keep": "Keep it",
+      "video": "Video and results",
+      "link": "Link a Drive video",
+      "unlink": "Unlink",
+      "videoNote": "When this video is scheduled or published from Bridge, the card moves by itself and the numbers appear here.",
+      "reviewed": "Reviewer: {{verdict}} · hook {{score}}/10",
+      "openPost": "Open post",
+      "log": "Comments and history",
+      "comment": "Write a comment",
+      "send": "Send",
+      "auto": "Automatic",
+      "event": {
+        "stage": "moved from “{{from}}” to “{{to}}”",
+        "assign": "set the owner: {{name}}",
+        "unassign": "removed the owner",
+        "due": "set the due date: {{date}}",
+        "created": "created the card",
+        "link": "changed the linked video",
+        "edit": "edited the text",
+        "archived": "removed the card"
+      },
+      "toCard": "Make it a card"
+    },
+    "rules": {
+      "title": "Do the rules work?",
+      "intro": "The AI looks at the first 4 seconds of each reel and marks which rules it follows, without seeing how the video performed. Bridge then compares skip rates.",
+      "notAdopted": "Adopt the rules to start measuring. New reels are then tagged automatically (up to 8 a day).",
+      "noLab": "Run the hook lab first so there are rules.",
+      "adopt": "Adopt the latest lab rules ({{value}})",
+      "managerOnly": "The content manager or admin adopts them.",
+      "newer": "A newer hook lab run has new rules.",
+      "useNewer": "Use the new ones",
+      "confirmNewer": "Measuring restarts on the new rules; the old results stay stored. Continue?",
+      "progress": "{{done}} of {{all}} reels tagged (last 90 days)",
+      "spend": "This month {{used}} of {{cap}}",
+      "switchedOff": "Measuring is switched off in content settings.",
+      "failed": "Reels we could not tag: {{value}}",
+      "running": "Working… {{value}} left",
+      "stop": "Stop",
+      "run20": "Tag the newest 20 (about {{cost}})",
+      "runAll": "Tag the remaining {{value}} (about {{cost}})",
+      "confirmAll": "{{value}} reels will be tagged for about {{cost}}. Start?",
+      "basis": "Based on {{measured}} reels older than a week, average skip rate {{usual}}. Left out: the lowest quarter by reach and the {{excluded}} videos the rules came from. No verdict below {{min}} videos on each side.",
+      "verdict": {
+        "helps": "Lower skip with the rule",
+        "hurts": "Opposite: higher skip",
+        "unclear": "No clear difference",
+        "early": "Too early to tell"
+      },
+      "side": {
+        "yes": "Followed it ({{value}})",
+        "no": "Did not ({{value}})"
+      },
+      "need": "At least {{min}} videos needed on each side",
+      "lower": "Skip is {{value}} points lower when followed",
+      "higher": "Skip is {{value}} points higher when followed",
+      "na": "does not apply to {{value}}",
+      "forward": "since adoption: {{yes}} followed, {{no}} did not",
+      "caution": "This is correlation, not proof of cause: topic, guest and posting time can matter. With several rules, one may look effective by chance. Tags are an AI judgement and can be wrong, especially for rules with more than one condition.",
+      "recent": "Recently tagged reels",
+      "same": "Both sides average about the same",
+      "maybeChance": "(could be chance)"
     }
   }
 }

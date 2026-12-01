@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Copy, Check, ExternalLink, ShieldAlert } from 'lucide-react'
 import { platformOf } from '../platforms'
+import ToCard from '../board/ToCard'
 
 const box = 'rounded-2xl border border-surface-3 bg-surface p-3'
 const Section = ({ title, children }) => <section className={box}><h4 className="mb-2 text-xs font-extrabold">{title}</h4>{children}</section>
@@ -68,6 +69,7 @@ export function TrendOutput({ output }) {
           <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
             {topic.sources.length === 0 ? <span className="font-bold text-danger">{t('content.team.noSource')}</span> : topic.sources.map((s, n) => <a key={n} href={s.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-brand hover:underline"><ExternalLink size={10} />{s.title}</a>)}
           </p>
+          <ToCard index={i} />
         </section>
       ))}
       {output.calendar.length > 0 && (
@@ -149,6 +151,7 @@ export function HooksOutput({ output }) {
               <p className="text-[10px] text-fg-subtle">{t('content.hooks.say')}</p><Line text={idea.hook_spoken} />
               <p className="mt-1 text-[10px] text-fg-subtle">{t('content.team.onScreen')}</p><Line text={idea.on_screen} />
               <p className="mt-1 text-[11px] leading-relaxed text-fg-muted" dir="auto">{t('content.hooks.shot')} {idea.first_shot}</p>
+              <ToCard index={i} />
             </li>
           ))}
         </ul>

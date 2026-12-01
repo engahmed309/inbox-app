@@ -108,6 +108,17 @@ export default function ContentScreen() {
     create: (agent, input) => post('/content/team/runs', { agent, input }), audience: (days) => request(`/content/team/audience?days=${days}`)
   }), [])
 
+  // ─── لوحة الإنتاج و«القواعد شغالة ولا لأ؟» ───
+  const board = useMemo(() => {
+    const send = (path, method, body) => request(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+    return {
+      board: () => request('/content/board'), get: (id) => request(`/content/board/tasks/${id}`), create: (body) => post('/content/board/tasks', body),
+      update: (id, body) => send(`/content/board/tasks/${id}`, 'PATCH', body), comment: (id, note) => post(`/content/board/tasks/${id}/comments`, { note }),
+      remove: (id) => request(`/content/board/tasks/${id}`, { method: 'DELETE' })
+    }
+  }, [])
+  const rules = useMemo(() => ({ board: () => request('/content/rules'), adopt: () => post('/content/rules/adopt'), run: (limit) => post('/content/rules/run', { limit }), stop: () => post('/content/rules/stop') }), [])
+
   // ─── السمع: مفتاح خدمة التفريغ وتجربة الدقة ───
   const voice = useMemo(() => ({
     status: () => request('/content/voice'),
@@ -216,6 +227,6 @@ export default function ContentScreen() {
     <ContentView posts={shownPosts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
-      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} growth={growth} voice={voice} access={access} staff={staff} loadUsage={loadUsage} onSettings={() => navigate('/content/settings')} link={{ search: location.search, key: location.key }} />
+      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} growth={growth} voice={voice} board={board} rules={rules} access={access} staff={staff} loadUsage={loadUsage} onSettings={() => navigate('/content/settings')} link={{ search: location.search, key: location.key }} />
   )
 }

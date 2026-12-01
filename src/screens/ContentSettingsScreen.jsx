@@ -21,7 +21,8 @@ const SECTIONS = [['team', Users], ['agents', Bot], ['auto', Repeat], ['links', 
 const GROUPS = [
   ['reviewer_usd', ['reviewer']],
   ['team_usd', ['manager', 'script', 'trend', 'competitors', 'hooks', 'cover', 'clips']],
-  ['transcribe_usd', ['transcribe']]
+  ['transcribe_usd', ['transcribe']],
+  ['rules_usd', ['rules']]
 ]
 const ADMIN_ACCESS = { publish: true, manage: true, admin: true }
 
@@ -134,6 +135,8 @@ export default function ContentSettingsScreen() {
                   </label>
                 </Card>
                 <Card><Switch label={t('content.settings.auto.weekly')} note={t('content.settings.auto.weeklyNote')} checked={!!settings.auto.weekly_report} disabled={busy} onChange={(value) => actions.save({ auto: { weekly_report: value } })} /></Card>
+                <Card><Switch label={t('content.settings.auto.rules')} note={t('content.settings.auto.rulesNote')} checked={!!settings.auto.rule_tagging} disabled={busy} onChange={(value) => actions.save({ auto: { rule_tagging: value } })} /></Card>
+                <Card><Switch label={t('content.settings.auto.reminders')} note={t('content.settings.auto.remindersNote')} checked={!!settings.auto.board_reminders} disabled={busy} onChange={(value) => actions.save({ auto: { board_reminders: value } })} /></Card>
                 <Card><Switch label={t('content.settings.auto.breakouts')} note={t('content.settings.auto.breakoutsNote')} checked={!!settings.auto.breakout_alerts} disabled={busy} onChange={(value) => actions.save({ auto: { breakout_alerts: value } })} /></Card>
                 <p className="px-1 text-[11px] leading-relaxed text-fg-subtle">{t('content.settings.auto.note')}</p>
               </>

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { LoaderCircle } from 'lucide-react'
 import { ScriptOutput, TrendOutput, ManagerOutput, CompetitorsOutput, HooksOutput, ClipsOutput, DoctorNote } from './AgentOutputs'
 import { CoverDesigns } from '../CoverDesigns'
+import ToCard, { CardSource } from '../board/ToCard'
 import DriveBrowser from '../DriveBrowser'
 import VoiceSetup from '../VoiceSetup'
 import { dateTime, num } from '../contentUtils'
@@ -15,7 +16,10 @@ const MARKETS = { script: ['gulf', 'maghreb', 'egypt', 'all'], trend: ['gulf', '
 const pending = (r) => r.status === 'queued' || r.status === 'running'
 const field = 'w-full rounded-xl border border-surface-3 bg-surface px-3 py-2 text-xs text-fg outline-none focus:border-brand'
 
-export default function AgentPanel({ agent, team, language, initialTopic = '', browse, voice }) {
+// اللي أفكارهم بتتحول لكروت على لوحة الإنتاج
+const MAKES_CARDS = ['hooks', 'trend', 'script']
+
+export default function AgentPanel({ agent, team, language, initialTopic = '', browse, voice, board }) {
   const [video, setVideo] = useState(null)                 // مصمم الغلاف ومقطّع الحلقات محتاجين فيديو من Drive
   const { t } = useTranslation()
   const [data, setData] = useState({ runs: null, error: null, off: false })
@@ -120,7 +124,10 @@ export default function AgentPanel({ agent, team, language, initialTopic = '', b
             <p className="text-[10px] text-fg-subtle">{dateTime(shown.created_at, language)} · {t('content.team.cost', { value: num(Number(shown.cost_usd), language), model: shown.model })}</p>
           </header>
           {shown.doctor_required && <DoctorNote text={t(`content.team.doctor.${agent}`)} />}
-          <Output key={shown.id} output={shown.output} language={language} />
+          <CardSource.Provider value={board && MAKES_CARDS.includes(agent) ? { runId: shown.id, kind: agent, create: board.create } : null}>
+            {agent === 'script' && <ToCard />}
+            <Output key={shown.id} output={shown.output} language={language} />
+          </CardSource.Provider>
         </article>
       )}
     </div>
