@@ -33,9 +33,12 @@ export default function RuleScorePanel({ api, language }) {
   const pct = (v) => (v === null || v === undefined ? '—' : `${num(Math.round(v * 1000) / 10, language)}%`)
   const points = (v) => num(Math.round(Math.abs(v) * 1000) / 10, language)
   const money = (v) => `⁦${num(v, language)}$⁩`
+  // الزراير بتستهدف اللي بيدخل في الحساب، ولما يخلصوا بتبقى على الباقي
+  const counting = data?.progress?.counting_pending || 0
+  const target = counting || data?.progress?.pending || 0
+  const targetCost = counting ? data?.cost?.counting_estimate_usd : data?.cost?.pending_estimate_usd
   const runAll = () => {
-    const { pending } = data.progress
-    if (window.confirm(t('content.rules.confirmAll', { value: num(pending, language), cost: money(data.cost.pending_estimate_usd) }))) act(() => api.run(pending))
+    if (window.confirm(t('content.rules.confirmAll', { value: num(target, language), cost: money(targetCost) }))) act(() => api.run(target))
   }
   const adopt = () => act(() => api.adopt())
   const button = 'rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-50'
@@ -73,6 +76,7 @@ export default function RuleScorePanel({ api, language }) {
               <span className="text-[10px] font-semibold text-fg-subtle">{t('content.rules.spend', { used: money(data.month_cost_usd), cap: money(data.month_cap_usd) })}</span>
             </p>
             <div className="h-2 overflow-hidden rounded bg-surface-3"><div className="h-full rounded bg-brand" style={{ width: `${data.progress.reels ? (data.progress.tagged / data.progress.reels) * 100 : 0}%` }} /></div>
+            <p className="text-[11px] text-fg-muted">{t('content.rules.counting', { done: num(data.progress.counting_tagged, language), all: num(data.progress.counting, language) })}</p>
             {!data.switched_on && <p className="text-[11px] font-semibold text-warning">{t('content.rules.switchedOff')}</p>}
             {data.progress.last_error && <p className="text-[11px] font-semibold text-danger" dir="auto">{data.progress.last_error}</p>}
             {data.progress.failed > 0 && <p className="text-[11px] text-fg-muted">{t('content.rules.failed', { value: num(data.progress.failed, language) })}</p>}
@@ -83,8 +87,8 @@ export default function RuleScorePanel({ api, language }) {
               </p>
             ) : access.manage && data.progress.pending > 0 && (
               <div className="flex flex-wrap gap-2">
-                {data.progress.pending > 20 && <button type="button" onClick={() => act(() => api.run(20))} disabled={busy || !data.switched_on} className={`${button} flex-1 bg-brand text-white`}>{t('content.rules.run20', { cost: money(Math.round(20 * data.cost.per_video_usd * 100) / 100) })}</button>}
-                <button type="button" onClick={runAll} disabled={busy || !data.switched_on} className={`${button} flex-1 border border-brand text-brand`}>{t('content.rules.runAll', { value: num(data.progress.pending, language), cost: money(data.cost.pending_estimate_usd) })}</button>
+                {target > 20 && <button type="button" onClick={() => act(() => api.run(20))} disabled={busy || !data.switched_on} className={`${button} flex-1 bg-brand text-white`}>{t('content.rules.run20', { cost: money(Math.round(20 * data.cost.per_video_usd * 100) / 100) })}</button>}
+                <button type="button" onClick={runAll} disabled={busy || !data.switched_on} className={`${button} flex-1 border border-brand text-brand`}>{t(counting ? 'content.rules.runCounting' : 'content.rules.runAll', { value: num(target, language), cost: money(targetCost) })}</button>
               </div>
             )}
           </div>
