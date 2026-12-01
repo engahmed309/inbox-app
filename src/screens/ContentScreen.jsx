@@ -8,6 +8,7 @@ import { useToast } from '../contexts/ToastContext'
 import { useLanguage } from '../contexts/LanguageContext'
 import ContentView from '../components/content/ContentView'
 import { platformOf } from '../components/content/platforms'
+import { contentAccessOf, isContentStaff } from '../lib/roles'
 
 async function request(path, options) {
   const res = await apiFetch(`${API_URL}${path}`, options)
@@ -19,7 +20,7 @@ const post = (path, body) => request(path, { method: 'POST', headers: { 'Content
 
 export default function ContentScreen() {
   const { t } = useTranslation()
-  const { agent } = useAuth()
+  const { agent, signOut } = useAuth()
   const { language } = useLanguage()
   const toast = useToast()
   const navigate = useNavigate()
@@ -140,7 +141,9 @@ export default function ContentScreen() {
   const saveReview = (id, body) => request(`/content/performance/items/${id}/review`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   const [version, setVersion] = useState(0)                 // زرار التحديث بيزوده عشان لوحة الأداء تقرا من جديد
 
-  if (agent && agent.role !== 'admin') return <Navigate to="/" replace />
+  const access = contentAccessOf(agent)
+  if (agent && !access.enter) return <Navigate to="/" replace />
+  const staff = isContentStaff(agent) ? { name: agent.name, role: access.manage ? 'manager' : 'member', onSignOut: signOut } : null
 
   const cancel = async (p) => {
     if (!window.confirm(t('content.confirmCancel', { title: p.title }))) return
@@ -212,6 +215,6 @@ export default function ContentScreen() {
     <ContentView posts={shownPosts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
-      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} growth={growth} voice={voice} link={{ search: location.search, key: location.key }} />
+      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} growth={growth} voice={voice} access={access} staff={staff} link={{ search: location.search, key: location.key }} />
   )
 }

@@ -7,6 +7,7 @@ import { RetentionLine, RankBars } from './Charts'
 import { Thumb, ReviewBadge } from './PostRow'
 import { metricValue, shortDate } from './perfUtils'
 import { dateTime, videoLength } from '../contentUtils'
+import { useContentAccess } from '../access'
 
 const DECISIONS = ['ok', 'edit', 'remove', 'check']
 // أسماء مصادر المشاهدة زي ما تيك توك بيرجعها. الاسم اللي مش هنا بيتعرض زي ما هو
@@ -16,6 +17,7 @@ const ORDER = ['reach', 'views', 'skip_rate', 'completion_rate', 'avg_watch_sec'
 
 export default function PostPanel({ post, language, loadPost, saveReview, onSaved, onClose }) {
   const { t } = useTranslation()
+  const access = useContentAccess()                        // قرار المراجعة الطبية للأدمن بس
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [review, setReview] = useState(post.review || null)
@@ -117,7 +119,7 @@ export default function PostPanel({ post, language, loadPost, saveReview, onSave
             </section>
           )}
 
-          <section className={box}>
+          {access.admin && <section className={box}>
             <h3 className="text-xs font-bold">{t('content.perf.decision')}</h3>
             <p className="mb-2 mt-0.5 text-[11px] text-fg-muted">{t('content.perf.decisionNote')}</p>
             {review?.status && <p className="mb-2 text-[11px] font-semibold">{t('content.perf.decidedBy', { name: review.by_name || t('content.unknownUser'), time: shortDate(review.at, language) })}</p>}
@@ -132,7 +134,7 @@ export default function PostPanel({ post, language, loadPost, saveReview, onSave
               ))}
             </div>
             {review?.status && <button type="button" onClick={() => decide(null)} disabled={!!saving} className="mt-2 text-[11px] font-semibold text-fg-subtle hover:text-danger">{t('content.perf.decide.clear')}</button>}
-          </section>
+          </section>}
           {error && <p role="alert" className="text-xs font-semibold text-danger">{error}</p>}
         </div>
       </div>

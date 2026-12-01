@@ -6,6 +6,7 @@ import { platformOf } from '../platforms'
 import { WeekBars, TrendLine } from '../performance/Charts'
 import { compact, shortDate } from '../performance/perfUtils'
 import { num } from '../contentUtils'
+import { useContentAccess } from '../access'
 
 const exact = (value, language) => new Intl.NumberFormat(language === 'en' ? 'en-US' : 'ar-EG').format(value)
 
@@ -23,6 +24,7 @@ function Change({ value, label, language }) {
 function SeriesCard({ row, language, onGoal }) {
   const { t } = useTranslation()
   const platform = platformOf(row.platform)
+  const access = useContentAccess()
   const [editing, setEditing] = useState(false)
   const [target, setTarget] = useState(row.goal?.target || '')
   const [byDate, setByDate] = useState(row.goal?.by_date || '')
@@ -41,7 +43,7 @@ function SeriesCard({ row, language, onGoal }) {
       <header className="mb-1 flex items-center gap-2">
         <platform.Icon size={16} style={{ color: platform.color }} />
         <h3 className="min-w-0 flex-1 truncate text-xs font-bold">{platform.name}{row.name ? <> · <bdi>{row.name}</bdi></> : null}</h3>
-        <button type="button" onClick={() => setEditing(v => !v)} className="flex items-center gap-1 text-[11px] font-bold text-brand hover:underline"><Target size={12} />{t(row.goal ? 'content.growth.editGoal' : 'content.growth.addGoal')}</button>
+        {access.manage && <button type="button" onClick={() => setEditing(v => !v)} className="flex items-center gap-1 text-[11px] font-bold text-brand hover:underline"><Target size={12} />{t(row.goal ? 'content.growth.editGoal' : 'content.growth.addGoal')}</button>}
       </header>
       <p className="text-2xl font-extrabold"><bdi>{exact(row.followers, language)}</bdi> <span className="text-[11px] font-semibold text-fg-muted">{t('content.growth.followers')}</span></p>
       <p className="mb-2 flex flex-wrap gap-x-3">

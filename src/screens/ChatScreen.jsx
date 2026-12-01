@@ -360,7 +360,7 @@ export default function ChatScreen() {
 
       // Agents list (لأي agent يقدر يعيّن/يستلم محادثات) — بنستبعد صف الـ AI Agent نفسه، عشان
       // مربع "تعيين" ده لتحويل المحادثة لموظف بشري بس، مش وسيلة لتفعيل رد الـ AI
-      const { data: ags } = await supabase.from('agents').select('id, name, is_online, status, avatar_url').neq('role', 'ai').order('name')
+      const { data: ags } = await supabase.from('agents').select('id, name, is_online, status, avatar_url').neq('role', 'ai').neq('role', 'content').order('name')
       if (cancelled) return
       setAgents(ags || [])
 

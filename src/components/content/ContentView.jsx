@@ -16,6 +16,8 @@ import ReviewerView from './reviewer/ReviewerView'
 import TeamView from './team/TeamView'
 import GrowthView from './growth/GrowthView'
 import { platformOf } from './platforms'
+import { ContentAccess } from './access'
+import StaffBar from './StaffBar'
 const TABS = ['publish', 'team', 'reviewer', 'growth', 'performance', 'review']
 const linkOf = (search) => {
   const params = new URLSearchParams(search || '')
@@ -23,7 +25,7 @@ const linkOf = (search) => {
 }
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer, team, growth, voice, link }) {
+export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer, team, growth, voice, link, access = { publish: true, manage: true, admin: true }, staff }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -34,9 +36,11 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
   const [scheduling, setScheduling] = useState(null)       // اليوم اللي هنبدأ بيه، أو null = النافذة مقفولة
   const [editing, setEditing] = useState(null)             // { id, day? } المنشور اللي بيتعدل
   const [moving, setMoving] = useState(null)               // { id, day } المنشور اللي اتسحب ليوم تاني
-  const [tab, setTab] = useState(() => linkOf(link?.search).tab || 'publish')
+  const tabs = TABS.filter(key => access.admin || key !== 'review')
+  const allowed = (key) => (key && (access.admin || key !== 'review') ? key : null)
+  const [tab, setTab] = useState(() => allowed(linkOf(link?.search).tab) || 'publish')
   // ضغطة على تنبيه وإنت جوه الشاشة بتنقلك للتبويب
-  useEffect(() => { const wanted = linkOf(link?.search).tab; if (wanted) setTab(wanted) }, [link?.key])   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const wanted = allowed(linkOf(link?.search).tab); if (wanted) setTab(wanted) }, [link?.key])   // eslint-disable-line react-hooks/exhaustive-deps
   const queueCounts = performance?.review.queue?.counts
   // قرار اتحفظ: نحدّث العدادات وقايمة المراجعة
   const reviewSaved = () => performance.loadReview()
@@ -54,20 +58,22 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
   const panel = 'rounded-3xl border border-surface-3 bg-surface-2 p-3'
 
   return (
+    <ContentAccess.Provider value={access}>
     <div className="flex h-full flex-col bg-surface text-fg">
-      <header className="shrink-0 border-b border-surface-3 bg-surface-2">
+      <header className="shrink-0 border-b border-surface-3 bg-surface-2 pt-safe">
+        {staff && <StaffBar name={staff.name} role={staff.role} onSignOut={staff.onSignOut} />}
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-3 sm:px-4">
-          <button onClick={onBack} aria-label={t('content.back')} className="flex h-9 w-9 items-center justify-center rounded-xl text-fg-muted hover:bg-surface-3 hover:text-fg"><BackArrow size={18} /></button>
+          {!staff && <button onClick={onBack} aria-label={t('content.back')} className="flex h-9 w-9 items-center justify-center rounded-xl text-fg-muted hover:bg-surface-3 hover:text-fg"><BackArrow size={18} /></button>}
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/15 text-brand"><Clapperboard size={18} /></span>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-sm font-bold">{t('content.title')}</h1>
             <p className="truncate text-[11px] text-fg-subtle">{t('content.subtitle')}</p>
           </div>
           <button onClick={onRefresh} disabled={refreshing} aria-busy={refreshing || undefined} title={t('content.refresh')} aria-label={t('content.refresh')} className={`flex h-9 w-9 items-center justify-center rounded-xl hover:bg-surface-3 hover:text-fg ${refreshing ? 'text-brand' : 'text-fg-muted'}`}><RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /></button>
-          {!disabled && <button onClick={() => setScheduling(today)} className="flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-xs font-bold text-white shadow-lg shadow-brand/30 hover:bg-brand-dark"><Plus size={15} /> {t('content.schedule')}</button>}
+          {!disabled && access.publish && <button onClick={() => setScheduling(today)} className="flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-xs font-bold text-white shadow-lg shadow-brand/30 hover:bg-brand-dark"><Plus size={15} /> {t('content.schedule')}</button>}
         </div>
         <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-2 sm:px-4" role="tablist" aria-label={t('content.title')}>
-          {TABS.map(key => (
+          {tabs.map(key => (
             <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
               className={`flex flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-[11px] font-bold sm:flex-none sm:px-5 sm:text-xs ${tab === key ? 'bg-brand/15 text-brand' : 'text-fg-muted hover:bg-surface-3'}`}>
               {t(`content.perf.tab.${key}`)}
@@ -88,7 +94,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           {!disabled && tab === 'performance' && (
             <PerformanceView language={language} loadPerformance={performance.loadPerformance} loadPost={performance.loadPost}
               saveReview={async (id, body) => { const saved = await performance.saveReview(id, body); reviewSaved(); return saved }}
-              waiting={queueCounts} onOpenReview={() => setTab('review')} version={performance.version} />
+              waiting={access.admin ? queueCounts : null} onOpenReview={() => setTab('review')} version={performance.version} />
           )}
           {!disabled && tab === 'review' && (
             <ReviewView queue={performance.review.queue} error={performance.review.error} loading={performance.review.loading} language={language}
@@ -111,7 +117,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
               <PublishNetwork posts={posts} sourceError={sourceError || health?.items?.drive?.error} health={health} language={language} now={now} />
               <PublishCalendar posts={posts} language={language} today={today} month={month} onMonth={setMonth} selected={selected} onOpenDay={showDay}
                 platform={platform} onPlatform={setPlatform} showCancelled={showCancelled} onShowCancelled={setShowCancelled}
-                onMove={(post, onDay) => setMoving({ id: post.id, day: onDay })} />
+                onMove={access.publish ? (post, onDay) => setMoving({ id: post.id, day: onDay }) : null} />
               <div className="grid items-start gap-4 lg:grid-cols-2">
                 <section className={panel}>
                   <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-bold"><Clock size={15} className="text-brand" />{t('content.upcoming')}</h2>
@@ -148,7 +154,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
 
       {openDay && (
         <DayDetails day={openDay} today={today} posts={posts} language={language} busyId={busyId} onDay={showDay} onClose={() => { if (!scheduling && !editing) setOpenDay(null) }}
-          onSchedule={setScheduling} onCancel={onCancel} onRetry={onRetry} onEdit={edit} />
+          onSchedule={access.publish ? setScheduling : null} onCancel={access.publish ? onCancel : null} onRetry={access.publish ? onRetry : null} onEdit={access.publish ? edit : null} />
       )}
 
       {editing && byId(editing.id) && (
@@ -169,5 +175,6 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           }} />
       )}
     </div>
+    </ContentAccess.Provider>
   )
 }

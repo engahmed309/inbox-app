@@ -25,17 +25,18 @@ const ACTIONABLE = ['transfer_request', 'admin_request']
 const escapeLike = (s) => s.replace(/[\\%_]/g, m => `\\${m}`)
 
 // جرس الإشعارات — ثابت فوق كل الشاشات بعد تسجيل الدخول
-export default function NotificationBell() {
+export default function NotificationBell({ inline = false }) {
   const { t } = useTranslation()
   const { agent } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const isAdmin = agent?.role === 'admin'
-  const tabs = TABS.filter(x => !x.adminOnly || isAdmin)
+  const isContent = agent?.role === 'content'               // موظف المحتوى: تنبيهات المحتوى بس
+  const tabs = isContent ? TABS.filter(x => x.key === 'content') : TABS.filter(x => !x.adminOnly || isAdmin)
 
   const [items, setItems] = useState([])
   const [counts, setCounts] = useState({ delays: 0, content: 0, comments: 0, requests: 0, reports: 0 })   // غير المقروء لكل قسم
-  const [tab, setTab] = useState('delays')
+  const [tab, setTab] = useState(isContent ? 'content' : 'delays')
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [employee, setEmployee] = useState('all')   // 'all' | 'none' | اسم الموظف — فلتر تبويب التأخيرات (للأدمن)
   const [employees, setEmployees] = useState([])
@@ -257,9 +258,9 @@ export default function NotificationBell() {
   }
 
   return (
-    <div ref={wrapRef} className="fixed z-[60] end-3" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
+    <div ref={wrapRef} className={inline ? 'relative z-[60]' : 'fixed z-[60] end-3'} style={inline ? undefined : { top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
       <button onClick={() => setOpen(v => !v)} title={t('notificationBell.title')}
-        className="relative w-10 h-10 flex items-center justify-center bg-surface-2 border border-surface-3 rounded-full shadow-lg text-fg-muted hover:text-fg transition-colors">
+        className={inline ? 'relative flex h-8 w-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-3 hover:text-fg' : 'relative w-10 h-10 flex items-center justify-center bg-surface-2 border border-surface-3 rounded-full shadow-lg text-fg-muted hover:text-fg transition-colors'}>
         <Bell size={17} />
         {totalUnread > 0 && (
           <span className="absolute -top-1 -start-1 min-w-[16px] h-4 px-1 flex items-center justify-center bg-danger text-white text-[10px] font-bold rounded-full">
@@ -269,7 +270,8 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute top-full end-0 mt-2 w-[22rem] max-w-[calc(100vw-1.5rem)] max-h-[75vh] flex flex-col bg-surface-2 border border-surface-3 rounded-2xl shadow-2xl z-50">
+        <div className={`${inline ? 'fixed inset-x-3 mx-auto' : 'absolute top-full end-0 mt-2'} w-[22rem] max-w-[calc(100vw-1.5rem)] max-h-[75vh] flex flex-col bg-surface-2 border border-surface-3 rounded-2xl shadow-2xl z-50`}
+          style={inline ? { top: 'calc(env(safe-area-inset-top, 0px) + 48px)' } : undefined}>
           <div className="flex items-center justify-between px-4 py-3 border-b border-surface-3 flex-shrink-0">
             <span className="font-semibold text-sm text-fg">{t('notificationBell.title')}</span>
             {counts[tab] > 0 && (

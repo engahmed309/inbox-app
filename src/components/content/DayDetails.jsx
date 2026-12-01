@@ -62,7 +62,7 @@ export default function DayDetails({ day, today, posts, language, busyId, onDay,
             {perPlatform.map(([p, n]) => <span key={p.key} className="flex items-center gap-1 text-xs font-semibold text-fg-muted"><p.Icon size={13} style={{ color: p.color }} />{p.name}: {num(n, language)}</span>)}
             {stats.cancelled > 0 && <span className="text-xs text-fg-subtle">{t('content.status.cancelled')}: {num(stats.cancelled, language)}</span>}
             <span className="flex-1" />
-            {day >= today && <button onClick={() => onSchedule(day)} className="flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-bold text-white"><Plus size={14} /> {t('content.day.schedule')}</button>}
+            {day >= today && onSchedule && <button onClick={() => onSchedule(day)} className="flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-bold text-white"><Plus size={14} /> {t('content.day.schedule')}</button>}
           </div>
         </header>
 

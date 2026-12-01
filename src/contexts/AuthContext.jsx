@@ -53,7 +53,7 @@ export function AuthProvider({ children }) {
     if (logErr) console.error('فشل تسجيل تغيير الحالة في سجل الحضور:', logErr.message)
     setAgent(prev => prev && prev.id === agentId ? { ...prev, status, is_online: status === 'online', last_seen_at: now } : prev)
     // لما موظف يبقى متاح، حاول توزّع أي محادثات كانت مستنية موظف فاضي
-    if (status === 'online') {
+    if (status === 'online' && agentRef.current?.role !== 'content') {
       apiFetch(`${API_URL}/rebalance`, { method: 'POST' }).catch(() => {})
     }
   }

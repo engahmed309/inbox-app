@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { Ear, Check, Trash2, LoaderCircle, ExternalLink } from 'lucide-react'
 import DriveBrowser from './DriveBrowser'
 import { num } from './contentUtils'
+import { useContentAccess } from './access'
 
 const NO_VIDEOS = new Map()
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
 
 export default function VoiceSetup({ voice, browse, language, onChange }) {
   const { t } = useTranslation()
+  const access = useContentAccess()                        // المفتاح بيحطه ويمسحه الأدمن بس
   const [state, setState] = useState({ status: null, off: false, error: null })
   const [open, setOpen] = useState(false)
   const [key, setKey] = useState('')
@@ -64,8 +66,10 @@ export default function VoiceSetup({ voice, browse, language, onChange }) {
               <Check size={13} className="text-success" />
               <span className="font-semibold">{status.source === 'server' ? t('content.voice.fromServer') : <>{t('content.voice.saved')} <bdi dir="ltr">••••{status.last4}</bdi></>}</span>
               <span className="text-[11px] text-fg-muted">{t('content.voice.usage', { minutes: num(status.month_minutes, language), used: num(status.month_cost_usd, language), cap: num(status.month_cap_usd, language) })}</span>
-              {status.source === 'saved' && <button type="button" onClick={remove} disabled={!!busy} className="flex items-center gap-1 text-[11px] font-bold text-fg-subtle hover:text-danger"><Trash2 size={11} />{t('content.voice.remove')}</button>}
+              {status.source === 'saved' && access.admin && <button type="button" onClick={remove} disabled={!!busy} className="flex items-center gap-1 text-[11px] font-bold text-fg-subtle hover:text-danger"><Trash2 size={11} />{t('content.voice.remove')}</button>}
             </p>
+          ) : !access.admin ? (
+            <p className="text-[11px] font-semibold text-warning">{t('content.voice.askAdmin')}</p>
           ) : (
             <ol className="list-decimal space-y-1 ps-4 text-[11px] leading-relaxed">
               <li>{t('content.voice.step1')} <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-brand hover:underline"><bdi dir="ltr">console.groq.com</bdi><ExternalLink size={10} /></a></li>
@@ -73,7 +77,7 @@ export default function VoiceSetup({ voice, browse, language, onChange }) {
               <li>{t('content.voice.step3')}</li>
             </ol>
           )}
-          {status.source !== 'server' && (
+          {status.source !== 'server' && access.admin && (
             <form onSubmit={save} className="flex gap-2">
               <input type="password" value={key} onChange={e => setKey(e.target.value)} dir="ltr" autoComplete="off" spellCheck={false} data-1p-ignore data-lpignore="true"
                 placeholder={ready ? t('content.voice.replace') : 'gsk_…'} aria-label={t('content.voice.key')} className="min-w-0 flex-1 rounded-xl border border-surface-3 bg-surface px-3 py-2.5 text-sm text-fg outline-none focus:border-brand" />

@@ -5,9 +5,11 @@ import { Plus, Trash2, ExternalLink, RefreshCw, ShieldAlert, KeyRound } from 'lu
 import AgentPanel from './AgentPanel'
 import { compact, shortDate } from '../performance/perfUtils'
 import { num, dateTime } from '../contentUtils'
+import { useContentAccess } from '../access'
 
 export default function CompetitorsPanel({ team, growth, language }) {
   const { t } = useTranslation()
+  const access = useContentAccess()                        // الإضافة والمسح لمدير المحتوى
   const [state, setState] = useState({ data: null, error: null, off: false })
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(null)
@@ -38,14 +40,14 @@ export default function CompetitorsPanel({ team, growth, language }) {
     <div className="space-y-3">
       <section className="space-y-2 rounded-3xl border border-surface-3 bg-surface-2 p-3 sm:p-4">
         <p className="text-[11px] leading-relaxed text-fg-muted">{t('content.competitors.intro')}</p>
-        <form onSubmit={add} className="flex gap-2">
+        {access.manage && <form onSubmit={add} className="flex gap-2">
           <input value={name} onChange={e => setName(e.target.value)} dir="ltr" placeholder="@account" aria-label={t('content.competitors.add')} className="min-w-0 flex-1 rounded-xl border border-surface-3 bg-surface px-3 py-2.5 text-sm text-fg outline-none focus:border-brand" />
           <button type="submit" disabled={busy === 'add' || !name.trim()} className="flex items-center gap-1 rounded-xl bg-brand px-4 text-xs font-bold text-white disabled:opacity-40"><Plus size={14} />{busy === 'add' ? t('content.saving') : t('content.competitors.add')}</button>
-        </form>
+        </form>}
         {message && <p role="alert" className="text-xs font-semibold text-danger" dir="auto">{message}</p>}
       </section>
 
-      {data?.needs_permission && (
+      {data?.needs_permission && access.admin && (
         <section className="rounded-3xl border border-warning/50 bg-warning/10 p-3 text-xs leading-relaxed sm:p-4">
           <h3 className="mb-1 flex items-center gap-2 font-extrabold text-warning"><KeyRound size={15} />{t('content.competitors.permissionTitle')}</h3>
           <ol className="list-decimal space-y-1 ps-4">{[1, 2, 3].map(step => <li key={step}>{t(`content.competitors.step${step}`)}</li>)}</ol>
@@ -67,7 +69,7 @@ export default function CompetitorsPanel({ team, growth, language }) {
               <h3 className="truncate text-sm font-bold" dir="auto">{c.name}</h3>
               <a href={`https://www.instagram.com/${c.username}/`} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-[11px] text-brand hover:underline">@{c.username}</a>
             </div>
-            <button type="button" disabled={!!busy} aria-label={t('content.competitors.remove')} title={t('content.competitors.remove')} onClick={() => window.confirm(t('content.competitors.confirmRemove', { name: c.username })) && run(c.id, () => growth.competitors.remove(c.id))} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-3 hover:text-danger"><Trash2 size={14} /></button>
+            {access.manage && <button type="button" disabled={!!busy} aria-label={t('content.competitors.remove')} title={t('content.competitors.remove')} onClick={() => window.confirm(t('content.competitors.confirmRemove', { name: c.username })) && run(c.id, () => growth.competitors.remove(c.id))} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-3 hover:text-danger"><Trash2 size={14} /></button>}
           </header>
           {c.status !== 'ok' && <p className="mt-1 text-[11px] font-semibold text-warning" dir="auto">{c.status === 'needs_permission' ? t('content.competitors.needsPermission') : c.error || t('content.competitors.waiting')}</p>}
           {c.followers !== null && (

@@ -185,6 +185,7 @@
       "missedCallEnable": "Send automatically"
     },
     "common": {
+      "roleContent": "Content team",
       "cancel": "Cancel",
       "add": "Add",
       "save": "Save",
@@ -221,6 +222,7 @@
       }
     },
     "agents": {
+      "contentAccess": {"note":"Content section only: no conversations, comments, calls or customer data, and no settings.","manager":"Content manager (publishes and manages competitors and goals)","publish":"Can publish (schedule, edit, cancel)","managerShort":"Content manager","publishShort":"Publishes","noPublish":"No publishing"},
       "addAgent": "Add Agent",
       "addedSuccess": "Agent added successfully",
       "inviteSentSuccess": "Invitation sent to the agent's email",
@@ -2793,6 +2795,7 @@
     "unknownDate": "Unknown date"
   },
   "content": {
+    "staff": {"manager":"Content manager","member":"Content team","theme":"Theme","signOut":"Sign out","confirmSignOut":"Sign out?"},
     "title": "Content publishing",
     "schedule": "Schedule video",
     "refresh": "Refresh",
@@ -3662,6 +3665,7 @@
       }
     },
     "voice": {
+      "askAdmin": "Speech to text is not connected yet. The admin adds the key.",
       "title": "Hearing: speech to text",
       "on": "Connected",
       "off": "Not connected",

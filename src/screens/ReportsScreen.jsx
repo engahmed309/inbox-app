@@ -1005,7 +1005,7 @@ function AttendanceTab() {
   }, [selectedAgentIds, selectedDate])
 
   const loadAgents = async () => {
-    const { data } = await supabase.from('agents').select('id, name, status, is_online, last_seen_at').order('name')
+    const { data } = await supabase.from('agents').select('id, name, status, is_online, last_seen_at').neq('role', 'content').order('name')
     setAgents(data || [])
     setSelectedAgentIds(prev => prev || (data || []).map(a => a.id)) // أول تحميل: كل الموظفين مختارين
   }

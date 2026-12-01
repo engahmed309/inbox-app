@@ -9,6 +9,7 @@ import ConversationsScreen from './screens/ConversationsScreen'
 import ChatScreen from './screens/ChatScreen'
 import SetPasswordScreen from './screens/SetPasswordScreen'
 import CallCenter from './components/CallCenter'
+import { isContentStaff } from './lib/roles'
 
 // الشاشتين دول (ومعاهم مكتبة الشارتات الخاصة بالتقارير) مش محتاجهم غير الأدمن، فبنأجّل تحميلهم
 // عشان الموظفين العاديين ميحملوش الحجم ده كله كل مرة يفتحوا التطبيق
@@ -82,7 +83,21 @@ function HomeForAgent() {
   return <ConversationsScreen />
 }
 
+// موظف المحتوى: قسم المحتوى بس. أي رابط تاني بيرجّعه ليه، ومفيش مكالمات
+function ContentStaffApp() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginScreen />} />
+      <Route path="/set-password" element={<SetPasswordScreen />} />
+      <Route path="/content" element={<PrivateRoute><Suspense fallback={<ScreenLoader />}><ContentScreen /></Suspense></PrivateRoute>} />
+      <Route path="*" element={<Navigate to="/content" replace />} />
+    </Routes>
+  )
+}
+
 export default function App() {
+  const { agent } = useAuth()
+  if (isContentStaff(agent)) return <ContentStaffApp />
   return (
     <>
       <InstagramOAuthHandler />

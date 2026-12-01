@@ -13,7 +13,7 @@ export default function PublishCalendar({ posts, language, today, month, onMonth
   const [dragged, setDragged] = useState(null)           // المنشور اللي بيتسحب
   const [over, setOver] = useState(null)                 // اليوم اللي فوقه
   const accepts = (key) => !!dragged && key >= today && key !== dayKey(dragged.scheduled_at)
-  const drop = (event, key) => { event.preventDefault(); if (accepts(key)) onMove(dragged, key); setDragged(null); setOver(null) }
+  const drop = (event, key) => { event.preventDefault(); if (accepts(key) && onMove) onMove(dragged, key); setDragged(null); setOver(null) }
   const rtl = language !== 'en'
   const Previous = rtl ? ChevronRight : ChevronLeft
   const Next = rtl ? ChevronLeft : ChevronRight
@@ -88,7 +88,7 @@ export default function PublishCalendar({ posts, language, today, month, onMonth
                 {list.slice(0, 2).map(p => {
                   const item = platformOf(p.platform)
                   return (
-                    <span key={p.id} title={`${p.title} — ${t(`content.status.${p.status}`)}`} draggable={canEdit(p)}
+                    <span key={p.id} title={`${p.title} — ${t(`content.status.${p.status}`)}`} draggable={!!onMove && canEdit(p)}
                       onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', p.id); setDragged(p) }}
                       onDragEnd={() => { setDragged(null); setOver(null) }}
                       className={`flex min-w-0 flex-col rounded-lg border px-1.5 py-1 text-[10px] leading-tight ${canEdit(p) ? 'cursor-grab active:cursor-grabbing' : ''} ${STATUS[p.status]?.chip}`}>
