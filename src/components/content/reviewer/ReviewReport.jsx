@@ -74,8 +74,9 @@ export default function ReviewReport({ row, language, loadReview, onAgain, onClo
               )}
               <p className="text-xs leading-relaxed" dir="auto">{r.summary}</p>
               <p className="flex gap-2 rounded-xl bg-surface px-3 py-2 text-[11px] leading-relaxed text-fg-muted"><Info size={13} className="mt-0.5 shrink-0 text-brand" />
-                <span>{t(r.basis.script_given ? 'content.reviewer.basisScript' : 'content.reviewer.basis', { frames: num(r.basis.frames, language), gap: num(r.basis.widest_gap_sec, language) })}
-                  {r.basis.lessons && <> {t('content.reviewer.learned', { rules: num(r.basis.lessons.rules, language), results: num(r.basis.lessons.results, language) })}</>}</span>
+                <span>{t(r.basis.script_given ? 'content.reviewer.basisScript' : r.basis.transcript ? 'content.reviewer.basisHeard' : 'content.reviewer.basis', { frames: num(r.basis.frames, language), gap: num(r.basis.widest_gap_sec, language) })}
+                  {r.basis.lessons && <> {t('content.reviewer.learned', { rules: num(r.basis.lessons.rules, language), results: num(r.basis.lessons.results, language) })}</>}
+                  {r.basis.transcript_error && <span className="mt-1 block font-bold text-warning">{t('content.reviewer.transcriptFailed')} <bdi>{r.basis.transcript_error}</bdi></span>}</span>
               </p>
               <div className="grid grid-cols-3 gap-1.5">{score('hook', r.hook.score)}{score('attraction', r.attraction.score)}{score('clarity', r.clarity.score)}</div>
 
@@ -144,6 +145,12 @@ export default function ReviewReport({ row, language, loadReview, onAgain, onClo
               <Section title={t('content.reviewer.notChecked')}>
                 <ul className="list-disc space-y-1 ps-4 text-[11px] leading-relaxed text-fg-muted">{r.not_checked.map((item, i) => <li key={i} dir="auto">{item}</li>)}</ul>
               </Section>
+              {r.transcript && (
+                <details className={box}>
+                  <summary className="cursor-pointer text-xs font-extrabold">{t('content.reviewer.heard')}</summary>
+                  <p className="mt-2 whitespace-pre-wrap text-[11px] leading-relaxed text-fg-muted" dir="auto">{r.transcript}</p>
+                </details>
+              )}
               <details className={box}>
                 <summary className="cursor-pointer text-xs font-extrabold">{t('content.reviewer.onScreen')}</summary>
                 <p className="mt-2 whitespace-pre-wrap text-[11px] leading-relaxed text-fg-muted" dir="auto">{r.on_screen_text}</p>

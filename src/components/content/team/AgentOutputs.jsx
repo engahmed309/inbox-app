@@ -173,6 +173,42 @@ export function HooksOutput({ output }) {
   )
 }
 
+export function ClipsOutput({ output }) {
+  const { t } = useTranslation()
+  const sheet = output.clips.map((c, i) => `${i + 1}) ${c.from} → ${c.to} (${c.seconds}s) ${c.title}\n${t('content.team.onScreen')}: ${c.on_screen_hook}`).join('\n\n')
+  return (
+    <div className="space-y-3">
+      <p className="text-xs leading-relaxed" dir="auto">{output.summary}</p>
+      {output.clips.length === 0 ? <p className="text-xs text-fg-subtle">{t('content.clips.none')}</p> : (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-surface px-3 py-1.5">
+          <span className="text-[11px] font-bold">{t('content.clips.sheet')}</span><CopyButton text={sheet} />
+        </div>
+      )}
+      {output.clips.map((c, i) => (
+        <section key={i} className={box}>
+          <p className="flex flex-wrap items-center gap-2">
+            <bdi dir="ltr" className="rounded-lg bg-brand/15 px-2 py-0.5 text-xs font-extrabold text-brand">{c.from} → {c.to}</bdi>
+            <span className="text-[10px] text-fg-subtle">{t('content.clips.seconds', { value: c.seconds })}</span>
+          </p>
+          <h5 className="mt-1 text-sm font-bold" dir="auto">{c.title}</h5>
+          {c.flag && <p className="mt-1 flex gap-1 text-[11px] font-bold text-danger"><ShieldAlert size={12} className="mt-0.5 shrink-0" />{t('content.clips.flagged')}</p>}
+          <p className="mt-1 text-[11px] leading-relaxed text-fg-muted" dir="auto">{c.why}</p>
+          <p className="mt-2 text-[10px] text-fg-subtle">{t('content.clips.first')}</p>
+          <p className="text-xs leading-relaxed" dir="auto">«{c.first_line}»</p>
+          <p className="mt-2 text-[10px] text-fg-subtle">{t('content.team.onScreen')}</p><Line text={c.on_screen_hook} />
+          <p className="mt-1 text-[10px] text-fg-subtle">{t('content.reviewer.caption')}</p><Line text={c.caption} />
+          <details className="mt-2">
+            <summary className="cursor-pointer text-[11px] font-bold text-brand">{t('content.clips.excerpt')}</summary>
+            <p className="mt-1 text-[11px] leading-relaxed text-fg-muted" dir="auto">{c.excerpt}</p>
+          </details>
+        </section>
+      ))}
+      <p className="text-[10px] text-fg-subtle">{t('content.clips.note')}</p>
+      {output.not_known.length > 0 && <Section title={t('content.team.gaps')}><Bullets items={output.not_known} muted /></Section>}
+    </div>
+  )
+}
+
 export function ManagerOutput({ output }) {
   const { t } = useTranslation()
   const advice = (items) => <ul className="space-y-2">{items.map((item, i) => <li key={i} className="border-t border-surface-3 pt-2 text-xs first:border-0 first:pt-0"><p className="font-semibold leading-relaxed" dir="auto">{item.what}</p><p className="text-[11px] leading-relaxed text-fg-muted" dir="auto">{t('content.team.evidence')} {item.evidence}</p></li>)}</ul>

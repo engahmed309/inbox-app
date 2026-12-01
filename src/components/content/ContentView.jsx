@@ -23,7 +23,7 @@ const linkOf = (search) => {
 }
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer, team, growth, link }) {
+export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer, team, growth, voice, link }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -82,9 +82,9 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           {disabled && <p className="py-10 text-center text-sm text-fg-muted">{t('content.disabled')}</p>}
           {error && <p className="rounded-2xl bg-danger/10 px-4 py-3 text-center text-sm text-danger">{error}</p>}
           {loading && <p className="py-4 text-center text-sm text-fg-subtle">{t('content.loading')}</p>}
-          {!disabled && tab === 'team' && <TeamView key={link?.key} language={language} team={team} growth={growth} browse={browse} initialMember={linkOf(link?.search).member} />}
+          {!disabled && tab === 'team' && <TeamView key={link?.key} language={language} team={team} growth={growth} browse={browse} voice={voice} initialMember={linkOf(link?.search).member} />}
           {!disabled && tab === 'growth' && <GrowthView language={language} growth={growth} />}
-          {!disabled && tab === 'reviewer' && <ReviewerView language={language} browse={browse} reviewer={reviewer} />}
+          {!disabled && tab === 'reviewer' && <ReviewerView language={language} browse={browse} reviewer={reviewer} voice={voice} />}
           {!disabled && tab === 'performance' && (
             <PerformanceView language={language} loadPerformance={performance.loadPerformance} loadPost={performance.loadPost}
               saveReview={async (id, body) => { const saved = await performance.saveReview(id, body); reviewSaved(); return saved }}

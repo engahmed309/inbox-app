@@ -107,6 +107,14 @@ export default function ContentScreen() {
     create: (agent, input) => post('/content/team/runs', { agent, input }), audience: (days) => request(`/content/team/audience?days=${days}`)
   }), [])
 
+  // ─── السمع: مفتاح خدمة التفريغ وتجربة الدقة ───
+  const voice = useMemo(() => ({
+    status: () => request('/content/voice'),
+    saveKey: (key) => request('/content/voice/key', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) }),
+    removeKey: () => request('/content/voice/key', { method: 'DELETE' }),
+    tryVideo: (id) => post('/content/voice/try', { drive_file_id: id })
+  }), [])
+
   // ─── أدوات النمو: المتابعين، مدير النشر، صائد الفرص، المنافسين ───
   const growth = useMemo(() => ({
     board: () => request('/content/growth'),
@@ -204,6 +212,6 @@ export default function ContentScreen() {
     <ContentView posts={shownPosts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
-      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} growth={growth} link={{ search: location.search, key: location.key }} />
+      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} growth={growth} voice={voice} link={{ search: location.search, key: location.key }} />
   )
 }

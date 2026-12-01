@@ -1,16 +1,16 @@
-// فريق المحتوى: المدير، وكاتب الاسكريبت، وصياد الترند، ومحلل الجمهور، ومدير النشر، وصائد الفرص، ومراقب المنافسين، ومعمل الهوك، ومصمم الغلاف
+// فريق المحتوى: المدير، وكاتب الاسكريبت، وصياد الترند، ومحلل الجمهور، ومدير النشر، وصائد الفرص، ومراقب المنافسين، ومعمل الهوك، ومصمم الغلاف، ومقطّع الحلقات
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ClipboardList, PenLine, Radar, Users, CalendarClock, Flame, Eye, FlaskConical, Image } from 'lucide-react'
+import { ClipboardList, PenLine, Radar, Users, CalendarClock, Flame, Eye, FlaskConical, Image, Scissors } from 'lucide-react'
 import AgentPanel from './AgentPanel'
 import AudiencePanel from './AudiencePanel'
 import PlannerPanel from './PlannerPanel'
 import HunterPanel from './HunterPanel'
 import CompetitorsPanel from './CompetitorsPanel'
 
-const MEMBERS = [['manager', ClipboardList], ['script', PenLine], ['trend', Radar], ['audience', Users], ['planner', CalendarClock], ['hunter', Flame], ['competitors', Eye], ['hooks', FlaskConical], ['cover', Image]]
+const MEMBERS = [['manager', ClipboardList], ['script', PenLine], ['trend', Radar], ['audience', Users], ['planner', CalendarClock], ['hunter', Flame], ['competitors', Eye], ['hooks', FlaskConical], ['cover', Image], ['clips', Scissors]]
 
-export default function TeamView({ language, team, growth, browse, initialMember }) {
+export default function TeamView({ language, team, growth, browse, voice, initialMember }) {
   const { t } = useTranslation()
   const [member, setMember] = useState(MEMBERS.some(([key]) => key === initialMember) ? initialMember : 'manager')
   const [topic, setTopic] = useState('')                   // موضوع جاي من صائد الفرص لكاتب الاسكريبت
@@ -20,7 +20,7 @@ export default function TeamView({ language, team, growth, browse, initialMember
     : member === 'planner' ? <PlannerPanel growth={growth} language={language} />
       : member === 'hunter' ? <HunterPanel growth={growth} language={language} onWrite={write} />
         : member === 'competitors' ? <CompetitorsPanel team={team} growth={growth} language={language} />
-          : <AgentPanel key={member} agent={member} team={team} language={language} initialTopic={topic} browse={browse} />
+          : <AgentPanel key={member} agent={member} team={team} language={language} initialTopic={topic} browse={browse} voice={voice} />
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5" role="tablist" aria-label={t('content.perf.tab.team')}>

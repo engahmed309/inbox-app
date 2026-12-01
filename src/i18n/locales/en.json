@@ -3348,7 +3348,7 @@
       "change": "Change",
       "captionLabel": "Caption (optional)",
       "scriptLabel": "Script: the spoken words (optional)",
-      "scriptHint": "The reviewer does not hear audio. Paste the words here and it will review them too.",
+      "scriptHint": "With the speech key connected, the reviewer transcribes the audio itself. If you paste the words here it uses them instead (more accurate).",
       "start": "Review the video",
       "spend": "Reviewer spend this month: ${{used}} of a ${{cap}} cap · a video takes about a minute and a half",
       "empty": "No reviews yet.",
@@ -3357,7 +3357,8 @@
         "queued": "Waiting its turn",
         "download": "Downloading from Drive",
         "frames": "Taking frames",
-        "thinking": "Reviewing and writing"
+        "thinking": "Reviewing and writing",
+        "listening": "Listening and transcribing"
       },
       "verdict": {
         "publish": "Publish as is",
@@ -3389,7 +3390,8 @@
       "source": {
         "screen": "On screen",
         "caption": "In the caption",
-        "script": "In the script"
+        "script": "In the script",
+        "audio": "In the audio"
       },
       "policy": "Platform policies",
       "noPolicy": "No policy problem in what it saw.",
@@ -3410,7 +3412,10 @@
       "cost": "This review cost ${{value}} · {{model}}",
       "again": "Review again",
       "copy": "Copy",
-      "learned": "It also learned from {{rules}} hook lab rules and {{results}} results of its earlier scores."
+      "learned": "It also learned from {{rules}} hook lab rules and {{results}} results of its earlier scores.",
+      "basisHeard": "Based on {{frames}} frames (largest gap {{gap}} seconds) and an automatic transcript that can be wrong. Tone and music were not heard.",
+      "transcriptFailed": "Could not transcribe the audio:",
+      "heard": "What was said (automatic transcript)"
     },
     "team": {
       "member": {
@@ -3422,7 +3427,8 @@
         "hunter": "Opportunity hunter",
         "competitors": "Competitors",
         "hooks": "Hook lab",
-        "cover": "Cover designer"
+        "cover": "Cover designer",
+        "clips": "Clip finder"
       },
       "intro": {
         "manager": "A weekly report: what happened, what to shoot more, what to stop, and a 7-day plan. It reads our captions, Facebook and Instagram numbers and the latest trend search. It never sees people’s messages or comments.",
@@ -3430,7 +3436,8 @@
         "trend": "Searches the web for topics and occasions relevant to the chosen markets, each with its source. Web search does not measure video virality. Takes about two minutes.",
         "competitors": "The analyst reads the captions of the top posts from the accounts added above (or text you paste from any platform) and returns patterns and original ideas for us. It sees captions only, not the videos.",
         "hooks": "Compares the first 4 seconds of 8 Instagram reels people kept watching with 8 they skipped, and returns rules and ready openings. The reviewer and script writer learn from the rules. Posts with a medical flag are left out. Takes about two and a half minutes (about $0.35). Run it once a month.",
-        "cover": "Picks the best 3 frames of the video and writes a headline on them. You can edit the text, its place and color and download the cover, or create it from the schedule window so it goes straight onto the post. About $0.10."
+        "cover": "Picks the best 3 frames of the video and writes a headline on them. You can edit the text, its place and color and download the cover, or create it from the schedule window so it goes straight onto the post. About $0.10.",
+        "clips": "Transcribes a long episode and returns the best clips with their timestamps, an on-screen line and a caption. Needs the speech key. It does not cut the video: your editor cuts using the times. A one-hour episode: about $0.11 to transcribe plus choosing the clips (estimated under $0.30), and takes a few minutes."
       },
       "run": {
         "manager": "Get this week’s report",
@@ -3438,7 +3445,8 @@
         "trend": "Search for trends",
         "competitors": "Analyze competitors",
         "hooks": "Analyze hooks",
-        "cover": "Design the cover"
+        "cover": "Design the cover",
+        "clips": "Find clips"
       },
       "working": "Working… this can take a minute or two",
       "off": "The content team is not enabled on the server.",
@@ -3464,7 +3472,8 @@
         "trend": "A topic mentions stopping medicine: the doctor must see it.",
         "competitors": "One idea talks about stopping medication: the doctor must review it.",
         "hooks": "One suggested opening talks about stopping medication: the doctor must review it.",
-        "cover": "One design has a headline with a medical flag: change it before using it."
+        "cover": "One design has a headline with a medical flag: change it before using it.",
+        "clips": "One clip has a medical flag: the doctor must review it before publishing."
       },
       "hooks": "3 openings",
       "scenes": "Timed script",
@@ -3651,6 +3660,40 @@
         "worse": "Weaker than usual",
         "usual": "About usual"
       }
+    },
+    "voice": {
+      "title": "Hearing: speech to text",
+      "on": "Connected",
+      "off": "Not connected",
+      "intro": "Turns the speech in a video into timed text so the reviewer knows what was said and the clip finder can work. It uses the Groq service with a key from your account. About $0.11 per hour of audio.",
+      "privacy": "Only the audio is sent to Groq (servers in the US). According to their data page they do not keep it, except logs for up to 30 days in case of a failure or suspected abuse, and you can enable Zero Data Retention in your account settings. Do not transcribe a video with a patient voice without consent.",
+      "step1": "Create an account and open the keys page:",
+      "step2": "Create a new API key and copy it.",
+      "step3": "Paste it here. It is checked, stored encrypted on the server and never shown again. Do not send it in any chat.",
+      "key": "Groq key",
+      "replace": "Paste a new key to replace it",
+      "save": "Save",
+      "checking": "Checking…",
+      "saved": "Key saved",
+      "fromServer": "Key set on the server",
+      "usage": "This month: {{minutes}} minutes · ${{used}} of ${{cap}}",
+      "remove": "Remove key",
+      "confirmRemove": "Remove the Groq key? The reviewer will stop hearing and the clip finder will stop.",
+      "unreadable": "The saved key can no longer be read. Paste it again.",
+      "tryTitle": "Test the transcription accuracy",
+      "tryNote": "Pick a video up to 5 minutes, read the text and compare it with what was said. Try 5 videos with different dialects before relying on it.",
+      "try": "Transcribe",
+      "trying": "Transcribing…",
+      "nothing": "No clear speech found."
+    },
+    "clips": {
+      "none": "No suitable clips found in this episode.",
+      "sheet": "Copy all times for the editor",
+      "seconds": "{{value}} seconds",
+      "flagged": "Has a medical flag: let the doctor listen before publishing",
+      "first": "Starts with (from the transcript)",
+      "excerpt": "Full text",
+      "note": "Times come from the transcript, so check each start and end on the video before cutting. The clip finder did not see the video."
     }
   }
 }

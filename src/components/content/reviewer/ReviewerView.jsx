@@ -5,12 +5,13 @@ import { Film, ShieldAlert, LoaderCircle, Search } from 'lucide-react'
 import DriveBrowser from '../DriveBrowser'
 import ReviewReport, { VerdictBadge } from './ReviewReport'
 import Calibration from './Calibration'
+import VoiceSetup from '../VoiceSetup'
 import { dateTime, num, videoLength } from '../contentUtils'
 
 const NONE = new Map()
 const pending = (r) => r.status === 'queued' || r.status === 'running'
 
-export default function ReviewerView({ language, browse, reviewer }) {
+export default function ReviewerView({ language, browse, reviewer, voice }) {
   const { t } = useTranslation()
   const [data, setData] = useState({ reviews: null, error: null, off: false })
   const [video, setVideo] = useState(null)
@@ -105,6 +106,7 @@ export default function ReviewerView({ language, browse, reviewer }) {
           ))}
         </ul>
       )}
+      {voice && <VoiceSetup voice={voice} browse={browse} language={language} />}
       <Calibration language={language} reviewer={reviewer} version={data.reviews?.filter(r => r.status === 'done').length || 0} />
       {open && <ReviewReport key={open.id} row={open} language={language} loadReview={reviewer.get} onClose={() => setOpen(null)} onAgain={(full) => send({ drive_file_id: full.drive_file_id, caption: full.caption, script: full.script })} />}
     </div>
