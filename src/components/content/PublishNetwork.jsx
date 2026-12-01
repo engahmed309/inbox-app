@@ -9,7 +9,7 @@ import Help from './help/Help'
 
 const BRAND = 'rgb(var(--color-brand))'
 
-export default function PublishNetwork({ posts, sourceError, health, language, now }) {
+export default function PublishNetwork({ posts, sourceError, sourceOffline, health, language, now }) {
   const { t } = useTranslation()
   const boxRef = useRef(null)
   const nodes = useRef({})
@@ -96,7 +96,7 @@ export default function PublishNetwork({ posts, sourceError, health, language, n
         <h2 className="text-sm font-bold">{t('content.net.title')}</h2><Help id="publish.network" />
         <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${sourceError || anyDown ? 'bg-danger/15 text-danger' : transfer ? 'bg-warning/15 text-warning' : 'bg-success/10 text-success'}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${sourceError || anyDown ? 'bg-danger pulse-dot' : transfer ? 'bg-warning pulse-dot' : 'bg-success'}`} />
-          {sourceError ? t('content.net.broken') : anyDown ? t('content.health.down') : transfer ? t('content.net.busy') : t('content.net.idle')}
+          {sourceError ? t(sourceOffline ? 'content.net.offline' : 'content.net.broken') : anyDown ? t('content.health.down') : transfer ? t('content.net.busy') : t('content.net.idle')}
         </span>
       </div>
 

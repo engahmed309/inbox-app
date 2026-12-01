@@ -1,23 +1,16 @@
 // تقرير المراجع لفيديو واحد. النص كله جاي من المراجع، والعلامة الطبية بيحطها السيرفر كمان
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { X, Copy, Check, ShieldAlert, CircleCheck, PencilLine, RotateCcw, Info } from 'lucide-react'
+import { X, Copy, Check, ShieldAlert, Info, Wrench } from 'lucide-react'
 import { platformOf } from '../platforms'
 import { num } from '../contentUtils'
 import Help from '../help/Help'
+import FixStudio from '../fix/FixStudio'
+import { VerdictBadge } from './VerdictBadge'
 
-const VERDICT = {
-  publish: [CircleCheck, 'border-success/50 bg-success/10 text-success'],
-  edit: [PencilLine, 'border-warning/50 bg-warning/10 text-warning'],
-  reshoot: [RotateCcw, 'border-danger/50 bg-danger/10 text-danger']
-}
+export { VerdictBadge }
+
 const RISK = { high: 'bg-danger/15 text-danger', medium: 'bg-warning/15 text-warning', low: 'bg-surface-3 text-fg-muted' }
-
-export function VerdictBadge({ verdict, big }) {
-  const { t } = useTranslation()
-  const [Icon, color] = VERDICT[verdict] || VERDICT.edit
-  return <span className={`inline-flex items-center gap-1 rounded-full border font-bold ${big ? 'px-3 py-1.5 text-sm' : 'px-2 py-0.5 text-[10px]'} ${color}`}><Icon size={big ? 16 : 11} />{t(`content.reviewer.verdict.${verdict}`)}</span>
-}
 
 function CopyButton({ text }) {
   const { t } = useTranslation()
@@ -32,10 +25,11 @@ const box = 'rounded-2xl border border-surface-3 bg-surface p-3'
 const Section = ({ title, children }) => <section className={box}><h3 className="mb-2 text-xs font-extrabold">{title}</h3>{children}</section>
 const Line = ({ text }) => <div className="flex items-start gap-1 rounded-lg bg-surface-2 py-1.5 pe-1 ps-3"><p className="min-w-0 flex-1 whitespace-pre-wrap text-xs leading-relaxed" dir="auto">{text}</p><CopyButton text={text} /></div>
 
-export default function ReviewReport({ row, language, loadReview, onAgain, onClose }) {
+export default function ReviewReport({ row, language, loadReview, onAgain, onClose, fixer, browse, board, onReviewed }) {
   const { t } = useTranslation()
   const [full, setFull] = useState(null)
   const [error, setError] = useState(null)
+  const [fixing, setFixing] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -74,6 +68,10 @@ export default function ReviewReport({ row, language, loadReview, onAgain, onClo
                 <p className="flex gap-2 rounded-2xl border border-danger/50 bg-danger/10 px-3 py-2.5 text-xs font-bold text-danger"><ShieldAlert size={16} className="shrink-0" />{t(r.verdict_changed_by_rule ? 'content.reviewer.doctorChanged' : 'content.reviewer.doctor')}</p>
               )}
               <p className="text-xs leading-relaxed" dir="auto">{r.summary}</p>
+              {/* النسخة المتصلّحة نفسها مابتتصلحش تاني: التعديل من تقرير الأصل */}
+              {fixer && !String(full.drive_file_id).startsWith('fix:') && (
+                <button type="button" onClick={() => setFixing(true)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white hover:bg-brand-dark"><Wrench size={16} />{t('content.fixer.open')}</button>
+              )}
               <p className="flex gap-2 rounded-xl bg-surface px-3 py-2 text-[11px] leading-relaxed text-fg-muted"><Info size={13} className="mt-0.5 shrink-0 text-brand" />
                 <span>{t(r.basis.script_given ? 'content.reviewer.basisScript' : r.basis.transcript ? 'content.reviewer.basisHeard' : 'content.reviewer.basis', { frames: num(r.basis.frames, language), gap: num(r.basis.widest_gap_sec, language) })}
                   {r.basis.lessons && <> {t('content.reviewer.learned', { rules: num(r.basis.lessons.rules, language), results: num(r.basis.lessons.results, language) })}</>}
@@ -165,6 +163,7 @@ export default function ReviewReport({ row, language, loadReview, onAgain, onClo
           )}
         </div>
       </div>
+      {fixing && <FixStudio reviewId={row.id} report={r} fixer={fixer} browse={browse} board={board} getReview={loadReview} language={language} onReviewed={onReviewed} onClose={() => setFixing(false)} />}
     </div>
   )
 }

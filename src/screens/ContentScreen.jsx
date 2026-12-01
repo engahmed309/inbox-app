@@ -16,6 +16,7 @@ async function request(path, options) {
   if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { status: res.status, code: data.code })
   return data
 }
+const OFFLINE = 'offline'
 const post = (path, body) => request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
 
 export default function ContentScreen() {
@@ -54,12 +55,21 @@ export default function ContentScreen() {
       setSourceError(null)
       return data
     } catch (err) {
-      // أخطاء الطلب نفسه (400) مش معناها إن Drive مقطوع
-      if (err.status !== 404 && err.status !== 400) setSourceError(err.message)
+      // أخطاء الطلب نفسه (400) مش معناها إن Drive مقطوع. ومن غير status = الطلب ماوصلوش رد أصلًا (نت أو ريستارت)
+      if (err.status !== 404 && err.status !== 400) setSourceError(err.status ? err.message : OFFLINE)
       throw err
     }
   }, [])
   const checkSource = useCallback(() => browse({ view: 'recent' }).then(() => true, () => false), [browse])
+  // طول ما فيه مشكلة بنعيد الفحص لوحدنا، وأول ما النت يرجع أو الشاشة تتفتح تاني. غير كده العلامة بتفضل لحد زرار التحديث
+  useEffect(() => {
+    if (!sourceError) return
+    const again = () => { if (document.visibilityState === 'visible') checkSource() }
+    const id = setInterval(again, sourceError === OFFLINE ? 8000 : 60000)
+    window.addEventListener('online', again)
+    document.addEventListener('visibilitychange', again)
+    return () => { clearInterval(id); window.removeEventListener('online', again); document.removeEventListener('visibilitychange', again) }
+  }, [sourceError, checkSource])
 
   // حالة ربط Drive والمنصات (السيرفر بيفحصها كل ٣ ساعات). force = فحص دلوقتي
   const loadHealth = useCallback(async (force) => {
@@ -101,6 +111,16 @@ export default function ContentScreen() {
 
   // ─── المراجع: تقييم فيديو قبل النشر ───
   const reviewer = useMemo(() => ({ list: () => request('/content/reviews'), get: (id) => request(`/content/reviews/${id}`), create: (body) => post('/content/reviews', body), calibration: () => request('/content/reviews/calibration'), latest: (videoId) => request(`/content/reviews/latest?drive_file_id=${videoId}`) }), [])
+
+  // ─── المصلّح: تعديلات تقرير المراجع على نسخة جديدة. طلب التعديل له نوع محتوى خاص (صور الكتابة كبيرة) ───
+  const fixer = useMemo(() => ({
+    info: (reviewId) => request(`/content/reviews/${reviewId}/fix`), plan: (reviewId, force) => post(`/content/reviews/${reviewId}/fix-plan`, { force: !!force }),
+    create: (body) => request('/content/fixes', { method: 'POST', headers: { 'Content-Type': 'application/vnd.bridge.fix+json' }, body: JSON.stringify(body) }),
+    get: (id) => request(`/content/fixes/${id}`), remove: (id) => request(`/content/fixes/${id}`, { method: 'DELETE' }),
+    recheck: (id) => post(`/content/fixes/${id}/recheck`),
+    captions: (videoId) => post('/content/fix-captions', { drive_file_id: videoId }), captionStatus: (videoId) => request(`/content/fix-captions/${videoId}`),
+    mediaUrl: (path) => `${API_URL}${path}`
+  }), [])
 
   // ─── فريق المحتوى ───
   const team = useMemo(() => ({
@@ -224,9 +244,9 @@ export default function ContentScreen() {
     : posts
 
   return (
-    <ContentView posts={shownPosts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
+    <ContentView posts={shownPosts} browse={browse} sourceError={sourceError === OFFLINE ? t('content.net.retrying') : sourceError} sourceOffline={sourceError === OFFLINE} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
-      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} growth={growth} voice={voice} board={board} rules={rules} access={access} staff={staff} loadUsage={loadUsage} onSettings={() => navigate('/content/settings')} link={{ search: location.search, key: location.key }} />
+      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} fixer={fixer} team={team} growth={growth} voice={voice} board={board} rules={rules} access={access} staff={staff} loadUsage={loadUsage} onSettings={() => navigate('/content/settings')} link={{ search: location.search, key: location.key }} />
   )
 }

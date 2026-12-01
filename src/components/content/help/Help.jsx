@@ -40,7 +40,7 @@ function HelpDialog({ id, inDialog, onClose }) {
   }, [onClose])
   // أحداث البورتال بتطلع لأبوه في React: لازم نوقفها هنا عشان النافذة اللي تحت ماتتقفلش
   return createPortal(
-    <div onClick={e => { e.stopPropagation(); onClose() }} className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
+    <div data-help-dialog onClick={e => { e.stopPropagation(); onClose() }} className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
       <div role="dialog" aria-modal="true" aria-label={entry.title} onClick={e => e.stopPropagation()} className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-t-3xl border border-surface-3 bg-surface-2 text-fg shadow-2xl sm:rounded-3xl">
         <header className="flex items-center gap-2 border-b border-surface-3 px-4 py-3">
           <CircleHelp size={18} className="shrink-0 text-brand" />

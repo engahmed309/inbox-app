@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle, ShieldAlert, TriangleAlert, Clapperboard } from 'lucide-react'
-import { VerdictBadge } from './reviewer/ReviewReport'
+import { VerdictBadge } from './reviewer/VerdictBadge'
 import { platformOf } from './platforms'
 import { num } from './contentUtils'
 

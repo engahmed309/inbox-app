@@ -29,7 +29,7 @@ const linkOf = (search) => {
 }
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer, team, growth, voice, board, rules, link, access = { publish: true, manage: true, admin: true }, staff, loadUsage, onSettings }) {
+export default function ContentView({ posts, browse, sourceError, sourceOffline, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer, fixer, team, growth, voice, board, rules, link, access = { publish: true, manage: true, admin: true }, staff, loadUsage, onSettings }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -108,7 +108,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           {!disabled && tab === 'team' && <TeamView key={link?.key} language={language} team={team} growth={growth} browse={browse} voice={voice} board={board} rules={rules} initialMember={linkOf(link?.search).member} />}
           {!disabled && tab === 'growth' && <GrowthView language={language} growth={growth} />}
           {!disabled && tab === 'usage' && <UsageView load={loadUsage} language={language} />}
-          {!disabled && tab === 'reviewer' && <ReviewerView language={language} browse={browse} reviewer={reviewer} voice={voice} />}
+          {!disabled && tab === 'reviewer' && <ReviewerView language={language} browse={browse} reviewer={reviewer} voice={voice} fixer={fixer} board={board} />}
           {!disabled && tab === 'performance' && (
             <PerformanceView language={language} loadPerformance={performance.loadPerformance} loadPost={performance.loadPost}
               saveReview={async (id, body) => { const saved = await performance.saveReview(id, body); reviewSaved(); return saved }}
@@ -132,7 +132,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
                   <AlertTriangle size={16} className="shrink-0" /><span className="flex-1">{t('content.failedBanner', { value: num(failed.length, language) })}</span><span className="underline">{t('content.show')}</span>
                 </button>
               )}
-              <PublishNetwork posts={posts} sourceError={sourceError || health?.items?.drive?.error} health={health} language={language} now={now} />
+              <PublishNetwork posts={posts} sourceError={sourceError || health?.items?.drive?.error} sourceOffline={sourceOffline} health={health} language={language} now={now} />
               <PublishCalendar posts={posts} language={language} today={today} month={month} onMonth={setMonth} selected={selected} onOpenDay={showDay}
                 platform={platform} onPlatform={setPlatform} showCancelled={showCancelled} onShowCancelled={setShowCancelled}
                 onMove={access.publish ? (post, onDay) => setMoving({ id: post.id, day: onDay }) : null} />

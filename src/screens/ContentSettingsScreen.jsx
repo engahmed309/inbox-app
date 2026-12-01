@@ -21,7 +21,7 @@ const SECTIONS = [['team', Users], ['agents', Bot], ['auto', Repeat], ['links', 
 // كل موظف AI تحت أنهي حد صرف
 const GROUPS = [
   ['reviewer_usd', ['reviewer']],
-  ['team_usd', ['manager', 'script', 'trend', 'competitors', 'hooks', 'cover', 'clips']],
+  ['team_usd', ['manager', 'script', 'trend', 'competitors', 'hooks', 'cover', 'clips', 'fixer']],
   ['transcribe_usd', ['transcribe']],
   ['rules_usd', ['rules']]
 ]

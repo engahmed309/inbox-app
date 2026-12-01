@@ -39,7 +39,7 @@ function wrap(context, text, width) {
 }
 
 // أكبر خط يخلّي الكلام في العدد المسموح من السطور
-function fit(context, text, { weight, size, min, width, maxLines }) {
+export function fit(context, text, { weight, size, min, width, maxLines }) {
   for (let current = size; ; current -= 4) {
     context.font = `${weight} ${current}px ${FONT}, system-ui, sans-serif`
     const lines = wrap(context, text, width)

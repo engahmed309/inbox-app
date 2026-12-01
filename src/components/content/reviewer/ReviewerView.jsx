@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Film, ShieldAlert, LoaderCircle, Search } from 'lucide-react'
 import DriveBrowser from '../DriveBrowser'
-import ReviewReport, { VerdictBadge } from './ReviewReport'
+import ReviewReport from './ReviewReport'
+import { VerdictBadge } from './VerdictBadge'
 import Calibration from './Calibration'
 import VoiceSetup from '../VoiceSetup'
 import { dateTime, num, videoLength } from '../contentUtils'
@@ -11,7 +12,7 @@ import { dateTime, num, videoLength } from '../contentUtils'
 const NONE = new Map()
 const pending = (r) => r.status === 'queued' || r.status === 'running'
 
-export default function ReviewerView({ language, browse, reviewer, voice }) {
+export default function ReviewerView({ language, browse, reviewer, voice, fixer, board }) {
   const { t } = useTranslation()
   const [data, setData] = useState({ reviews: null, error: null, off: false })
   const [video, setVideo] = useState(null)
@@ -108,7 +109,7 @@ export default function ReviewerView({ language, browse, reviewer, voice }) {
       )}
       {voice && <VoiceSetup voice={voice} browse={browse} language={language} />}
       <Calibration language={language} reviewer={reviewer} version={data.reviews?.filter(r => r.status === 'done').length || 0} />
-      {open && <ReviewReport key={open.id} row={open} language={language} loadReview={reviewer.get} onClose={() => setOpen(null)} onAgain={(full) => send({ drive_file_id: full.drive_file_id, caption: full.caption, script: full.script })} />}
+      {open && <ReviewReport key={open.id} row={open} language={language} loadReview={reviewer.get} fixer={fixer} browse={browse} board={board} onReviewed={load} onClose={() => setOpen(null)} onAgain={(full) => send({ drive_file_id: full.drive_file_id, caption: full.caption, script: full.script })} />}
     </div>
   )
 }
