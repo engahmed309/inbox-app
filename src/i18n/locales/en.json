@@ -3175,8 +3175,10 @@
       "title": "This will go public",
       "when": "Publish time: {{time}}",
       "yes": "Confirm schedule",
-      "back": "Back"
+      "back": "Back",
+      "needsDoctor": "The reviewer says this video needs the doctor's review before publishing. Make sure he has seen and approved it, and that the caption has the right warning (e.g. for diabetics and medication)."
     },
+    "noCover": "No cover: {{platforms}} will use the first frame of the video. If the first frame is not designed, the account profile grid will not look good.",
     "publishAs": "How it will appear",
     "suggested": "Suggested",
     "square": "Square",

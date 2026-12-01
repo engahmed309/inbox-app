@@ -2,7 +2,7 @@
 // كل "خانة" (slot) = منشور واحد هيتعمل: منصة ببوستها، ومعاها ستوري لو اتطلب. وكل خانة ليها ميعادها
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus, Unplug, Eye } from 'lucide-react'
+import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus, Unplug, Eye, ShieldAlert, ImageOff } from 'lucide-react'
 import { cairoInputToIso, isoToCairoInput } from '../../lib/cairoTime'
 import { PLATFORMS, platformOf, MAX_CAPTION } from './platforms'
 import { formatFor, formatProblem, platformProblem, takenSlots, shapeOf, takesCover, coverFrame, youtubeKind } from './publishFormats'
@@ -50,6 +50,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
   const [saving, setSaving] = useState(false)
   const [confirming, setConfirming] = useState(false)      // خطوة التأكيد قبل أي نشر للناس
   const [previewing, setPreviewing] = useState(false)
+  const [lastReview, setLastReview] = useState(null)      // آخر مراجعة للفيديو المختار (من HookHint)
   const [tagPick, setTagPick] = useState({})               // تشغيل/إطفاء مجموعة هاشتاجات للمنشور ده (من غيره: زي ما هي "تلقائي")
   const frame = useThumbnail(selected?.id, loadThumbnail)
   // أكتر من حساب تيك توك: الأساسي هو المختار، والقايمة بتظهر بس وقتها
@@ -95,6 +96,9 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
   const covered = slots.filter(s => takesCover(s.platform, s.format, s.draft))
   // الأماكن اللي الغلاف المشترك هيظهر فيها (اللي ليها غلاف خاص مش منها)
   const spots = covered.filter(s => !ownCovers[s.platform]).map(s => ({ ...s, frame: coverFrame(s.platform, s.format, selected) }))
+  // منصات ريلز/فيديو من غير غلاف: هتاخد أول لقطة (يوتيوب Short ليه تنبيه لوحده)
+  const noCover = [...new Set(covered.filter(s => !coverOf(s) && s.platform !== 'youtube').map(s => platformOf(s.platform).name))]
+  const needsDoctor = !!selected && lastReview?.doctor_required === true
 
   const toYoutube = targets.includes('youtube'), toInstagram = targets.includes('instagram')
   // إنستجرام وتيك توك وفيسبوك ليهم كابشن واحد. مسودة تيك توك والستوري مابياخدوش كابشن
@@ -199,7 +203,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
                 {selected.view_url && <a href={selected.view_url} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-1 text-xs font-semibold text-brand hover:underline"><ExternalLink size={12} /> {t('content.preview')}</a>}
               </div>
             )}
-            {selected && reviewer && <HookHint videoId={selected.id} reviewer={reviewer} language={language} />}
+            {selected && reviewer && <HookHint videoId={selected.id} reviewer={reviewer} language={language} onReview={setLastReview} />}
           </div>
 
           <div className="min-w-0 space-y-3.5">
@@ -275,6 +279,9 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
               <>
                 {covered.length > 0 && <CoverStudio cover={cover} onChange={setCover} spots={spots} removeText={t('content.cover.remove')} />}
                 {covered.length > 0 && team && <CoverDesigner videoId={selected.id} topic={title} team={team} language={language} onUse={setCover} />}
+                {noCover.length > 0 && (
+                  <p className="flex items-start gap-1.5 rounded-xl bg-warning/10 px-3 py-2 text-[11px] font-semibold leading-relaxed text-warning"><ImageOff size={13} className="mt-0.5 shrink-0" />{t('content.noCover', { platforms: noCover.join(' + ') })}</p>
+                )}
                 {toYoutube && youtubeKind(selected).kind === 'short' && (
                   <p className="flex items-start gap-1.5 rounded-xl bg-warning/10 px-3 py-2 text-[11px] font-semibold leading-relaxed text-warning"><Globe size={13} className="mt-0.5 shrink-0" />{t('content.shortCover')}</p>
                 )}
@@ -347,6 +354,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
                   )
                 })}
               </ul>
+              {needsDoctor && <p role="alert" className="flex items-start gap-1.5 rounded-xl bg-danger/10 px-3 py-2 text-[11px] font-bold leading-relaxed text-danger"><ShieldAlert size={13} className="mt-0.5 shrink-0" />{t('content.confirm.needsDoctor')}</p>}
               <div className="flex gap-2">
                 <button onClick={() => save(true)} className="flex-1 rounded-xl bg-brand py-2.5 text-sm font-bold text-white">{t('content.confirm.yes')}</button>
                 <button onClick={() => setConfirming(false)} className="rounded-xl bg-surface-3 px-5 py-2.5 text-sm font-semibold text-fg-muted">{t('content.confirm.back')}</button>

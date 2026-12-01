@@ -6,7 +6,7 @@ import { VerdictBadge } from './reviewer/VerdictBadge'
 import { platformOf } from './platforms'
 import { num } from './contentUtils'
 
-export function HookHint({ videoId, reviewer, language }) {
+export function HookHint({ videoId, reviewer, language, onReview }) {
   const { t } = useTranslation()
   const [state, setState] = useState({ id: null, data: null, off: false, error: null })
   const load = useCallback(() => reviewer.latest(videoId).then(
@@ -20,6 +20,10 @@ export function HookHint({ videoId, reviewer, language }) {
     const timer = setInterval(() => { if (document.visibilityState === 'visible') load() }, 5000)
     return () => clearInterval(timer)
   }, [data?.pending, load])
+
+  // شاشة الجدولة محتاجة تعرف لو المراجع قال «محتاج الدكتور» علشان تحذّر في التأكيد
+  const reported = data?.review || null
+  useEffect(() => { onReview?.(reported) }, [reported?.id, reported?.doctor_required])        // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state.off || (!data && !state.error)) return null
   const review = data?.review
