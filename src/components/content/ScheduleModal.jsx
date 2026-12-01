@@ -14,6 +14,8 @@ import ScheduleTimes from './ScheduleTimes'
 import DriveBrowser from './DriveBrowser'
 import { HookHint, SlotWarnings } from './ScheduleHints'
 import { CoverDesigner } from './CoverDesigns'
+import HashtagBox from './HashtagBox'
+import { tagsFor, captionWith, freshTags, tagCount } from './hashtags'
 import { todayKey, dayKey, dayTitle, timeCairo, youtubeLeadMs, videoLength } from './contentUtils'
 import Help from './help/Help'
 
@@ -26,7 +28,7 @@ function initialWhen(day, now) {
   return day && day > todayKey(now) ? `${day}T20:00` : soon
 }
 
-export default function ScheduleModal({ posts, browse, health, language, now, day, onClose, onSubmit, onUploadCover, accounts, loadThumbnail, reviewer, growth, team }) {
+export default function ScheduleModal({ posts, browse, health, language, now, day, onClose, onSubmit, onUploadCover, accounts, loadThumbnail, reviewer, growth, team, hashtags }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState(null)
   const [chosen, setChosen] = useState(['youtube'])
@@ -48,6 +50,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
   const [saving, setSaving] = useState(false)
   const [confirming, setConfirming] = useState(false)      // خطوة التأكيد قبل أي نشر للناس
   const [previewing, setPreviewing] = useState(false)
+  const [tagPick, setTagPick] = useState({})               // تشغيل/إطفاء مجموعة هاشتاجات للمنشور ده (من غيره: زي ما هي "تلقائي")
   const frame = useThumbnail(selected?.id, loadThumbnail)
   // أكتر من حساب تيك توك: الأساسي هو المختار، والقايمة بتظهر بس وقتها
   const ttAccounts = accounts?.tiktok_accounts || []
@@ -100,8 +103,14 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
   const socialNames = captioned.map(s => platformOf(s.platform).name).join(' + ')
   const shared = toYoutube && sameText
   const socialText = shared ? description : caption
-  const tooManyTags = toInstagram && (socialText.match(/#[^\s#]+/g) || []).length > 30
-  const captionBad = toSocial && (socialText.length > MAX_CAPTION || tooManyTags)
+  // هاشتاجات الحساب بتتضاف في آخر كابشن كل منصة (لو المجموعة تخص المنصة دي)
+  const tagSets = hashtags?.sets || []
+  const tagOn = (set) => tagPick[set.id] ?? !!set.auto
+  const socialTextOf = (platform) => captionWith(socialText, tagsFor(tagSets, tagOn, platform))
+  const tooManyTags = captioned.some(s => s.platform === 'instagram' && tagCount(socialTextOf('instagram')) > 30)
+  const captionBad = toSocial && (captioned.some(s => socialTextOf(s.platform).length > MAX_CAPTION) || tooManyTags)
+  const longestSocial = Math.max(socialText.length, ...captioned.map(s => socialTextOf(s.platform).length))
+  const addedTags = [...new Set(captioned.flatMap(s => freshTags(socialText, tagsFor(tagSets, tagOn, s.platform))))]
   const youtubeBad = toYoutube && /[<>]/.test(title + description)
 
   const moment = (iso) => `${dayTitle(dayKey(iso), language)} ${timeCairo(iso, language)}`
@@ -114,7 +123,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
   const publicSlots = slots.filter(s => (s.platform === 'youtube' ? privacy === 'public' : !s.draft))
   const downTargets = targets.filter(k => health?.items?.[k] && !health.items[k].ok)
 
-  const textOf = (s) => (s.platform === 'youtube' ? description : s.format === 'story' || (s.platform === 'tiktok' && s.draft) ? '' : socialText)
+  const textOf = (s) => (s.platform === 'youtube' ? description : s.format === 'story' || (s.platform === 'tiktok' && s.draft) ? '' : socialTextOf(s.platform))
   const previewItems = selected ? slots.map(s => ({ ...s, title, text: textOf(s), cover: coverOf(s)?.url || null, privacy: s.platform === 'youtube' ? privacy : null })) : []
   const preview = { items: previewItems, video: selected, frame, accounts: multiTiktok ? { ...accounts, tiktok: ttAccount } : accounts, language }
 
@@ -138,7 +147,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
     const ok = await onSubmit(slots.map(slot => ({
       drive_file_id: selected.id, title: title.trim(), scheduled_at: slot.at, platform: slot.platform, format: slot.format, cover: covers[slot.key],
       ...(slot.platform === 'tiktok' && ttAccount ? { account: ttAccount.id } : {}),
-      ...(slot.platform === 'youtube' ? { description, privacy } : { description: slot.format === 'story' ? '' : socialText, privacy: slot.draft ? 'private' : 'public' })
+      ...(slot.platform === 'youtube' ? { description, privacy } : { description: slot.format === 'story' ? '' : socialTextOf(slot.platform), privacy: slot.draft ? 'private' : 'public' })
     })))
     if (!ok) setSaving(false)
   }
@@ -246,7 +255,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
 
             {toSocial && (
               <div>
-                <span className={`${label} flex justify-between`}><span>{t('content.caption', { platform: socialNames })}</span><span className={captionBad ? 'text-danger' : ''}>{socialText.length}/{MAX_CAPTION}</span></span>
+                <span className={`${label} flex justify-between`}><span>{t('content.caption', { platform: socialNames })}</span><span className={captionBad ? 'text-danger' : ''}>{longestSocial}/{MAX_CAPTION}</span></span>
                 {toYoutube && (
                   <label className="mb-2 flex cursor-pointer items-center gap-2 text-xs text-fg-muted">
                     <input type="checkbox" checked={sameText} onChange={e => { setSameText(e.target.checked); if (!e.target.checked && !caption) setCaption(description) }} className="accent-[rgb(var(--color-brand))]" />
@@ -255,6 +264,10 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
                 )}
                 {!shared && <textarea value={caption} onChange={e => setCaption(e.target.value)} rows={3} dir="auto" aria-label={t('content.caption', { platform: socialNames })} className={`${field} resize-y`} />}
                 {tooManyTags && <p className="mt-1 text-[11px] font-semibold text-danger">{t('content.tooManyTags')}</p>}
+                {hashtags && (
+                  <HashtagBox sets={tagSets} isOn={tagOn} onToggle={(set) => setTagPick(all => ({ ...all, [set.id]: !tagOn(set) }))}
+                    platforms={captioned.map(s => s.platform)} extra={addedTags} igOver={tooManyTags} canEdit={!!hashtags.canEdit} onSave={hashtags.save} />
+                )}
               </div>
             )}
 

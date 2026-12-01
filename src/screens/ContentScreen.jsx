@@ -92,6 +92,14 @@ export default function ContentScreen() {
   }, [])
   useEffect(() => { request('/content/accounts').then(d => setAccounts({ ...(d.accounts || {}), tiktok_accounts: d.tiktok_accounts || [] }), () => {}) }, [])
 
+  // هاشتاجات الحساب لشاشة الجدولة: الكل يقراها، ومدير المحتوى يعدّلها
+  const [tagSets, setTagSets] = useState(null)
+  useEffect(() => { request('/content/hashtags').then(d => setTagSets(d.sets || []), () => {}) }, [])
+  const saveTagSets = useCallback(async (sets) => {
+    const data = await request('/content/hashtags', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sets }) })
+    setTagSets(data.sets || [])
+  }, [])
+
   useEffect(() => { load(); checkSource(); loadHealth() }, [load, checkSource, loadHealth])
   useEffect(() => {
     const id = setInterval(() => { if (document.visibilityState === 'visible') loadHealth() }, 10 * 60000)
@@ -247,6 +255,7 @@ export default function ContentScreen() {
     <ContentView posts={shownPosts} browse={browse} sourceError={sourceError === OFFLINE ? t('content.net.retrying') : sourceError} sourceOffline={sourceError === OFFLINE} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
+      hashtags={tagSets ? { sets: tagSets, save: saveTagSets, canEdit: !!access.manage } : null}
       performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} fixer={fixer} team={team} growth={growth} voice={voice} board={board} rules={rules} access={access} staff={staff} loadUsage={loadUsage} onSettings={() => navigate('/content/settings')} link={{ search: location.search, key: location.key }} />
   )
 }

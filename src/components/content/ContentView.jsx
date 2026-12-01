@@ -29,7 +29,7 @@ const linkOf = (search) => {
 }
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, sourceOffline, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer, fixer, team, growth, voice, board, rules, link, access = { publish: true, manage: true, admin: true }, staff, loadUsage, onSettings }) {
+export default function ContentView({ posts, browse, sourceError, sourceOffline, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, hashtags, performance, reviewer, fixer, team, growth, voice, board, rules, link, access = { publish: true, manage: true, admin: true }, staff, loadUsage, onSettings }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -185,7 +185,7 @@ export default function ContentView({ posts, browse, sourceError, sourceOffline,
 
       {scheduling && (
         <ScheduleModal posts={posts} browse={browse} health={health} language={language} now={now} day={scheduling} onClose={() => setScheduling(null)}
-          onUploadCover={onUploadCover} accounts={accounts} loadThumbnail={loadThumbnail} reviewer={reviewer} growth={growth} team={team}
+          onUploadCover={onUploadCover} accounts={accounts} loadThumbnail={loadThumbnail} reviewer={reviewer} growth={growth} team={team} hashtags={hashtags}
           onSubmit={async (payload) => {
             const ok = await onSubmit(payload)
             if (ok) { setScheduling(null); showPost(payload[0]) }
