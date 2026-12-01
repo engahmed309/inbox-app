@@ -3692,7 +3692,9 @@
       "reachNote": "Totals of the posts published in each week. The latest week is still growing."
     },
     "planner": {
-      "intro": "Calculated from our own posts over the last 90 days, without AI. It is a pattern in the numbers, not a proven cause. YouTube is not included.",
+      "intro": "Calculated from our own posts over the last 90 days, without AI. It is a pattern in the numbers, not a proven cause. YouTube is not part of the analysis; its schedule is below.",
+      "youtubeNote": "Your dates from the Bridge publishing schedule only. There is no \"best time\" for YouTube because its policy does not allow that without approval, and uploads made on YouTube itself do not appear here.",
+      "youtubeEmpty": "No YouTube videos scheduled from Bridge in these days.",
       "notEnough": "Only {{value}} posts counted: at least 20 are needed for advice.",
       "best": "Best time: {{slot}} (typical {{value}})",
       "worst": "Weakest time: {{slot}} (typical {{value}})",
