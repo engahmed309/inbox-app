@@ -47,6 +47,7 @@ export default function PostRow({ post, columns, language, onOpen, showPlatform,
             {columns.map(key => (
               <span key={key} className="text-[11px]"><span className="text-fg-subtle">{t(`content.perf.metric.${key}`)} </span><b className="tabular-nums">{metricValue(key, post.values[key], language, t)}</b></span>
             ))}
+            {post.total_views != null && <span className="text-[11px]"><span className="text-fg-subtle">{t('content.perf.total')} </span><b className="tabular-nums text-brand">{metricValue('views', post.total_views, language, t)}</b></span>}
           </span>
         </span>
       </button>

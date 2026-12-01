@@ -80,6 +80,17 @@ export default function PostPanel({ post, language, loadPost, saveReview, onSave
           </div>
           <p className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-surface px-3 py-2 text-xs leading-relaxed" dir="auto">{post.caption.trim() || t('content.perf.noCaption')}</p>
 
+          {(data?.post.twin || post.twin) && (() => {
+            const twin = data?.post.twin || post.twin, total = data?.post.total_views ?? post.total_views
+            return (
+              <div className="rounded-xl border border-brand/40 bg-brand/10 px-3 py-2">
+                <p className="text-[10px] font-bold text-brand">{t('content.perf.total')}</p>
+                <p className="text-xl font-extrabold tabular-nums">{metricValue('views', total, language, t)}</p>
+                <p className="text-[10px] leading-relaxed text-fg-muted">{t('content.perf.totalNote', { ig: metricValue('views', values.views, language, t), fb: metricValue('views', twin.views, language, t) })}</p>
+                {twin.permalink && <a href={twin.permalink} target="_blank" rel="noopener noreferrer" className="mt-1 flex w-fit items-center gap-1 text-[11px] font-semibold text-brand hover:underline"><ExternalLink size={11} />{t('content.perf.totalFacebook')}</a>}
+              </div>
+            )
+          })()}
           <div className="grid grid-cols-3 gap-1.5">
             {ORDER.filter(key => values[key] !== null && values[key] !== undefined).map(key => (
               <div key={key} className="rounded-xl border border-surface-3 bg-surface px-2 py-1.5">
