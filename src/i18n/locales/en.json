@@ -1710,6 +1710,9 @@
     "rejectedStatus": "Rejected"
   },
   "pushToggle": {
+    "lost": "Notifications got turned off on this device",
+    "restore": "Turn back on",
+    "later": "Later",
     "title": "Mobile notifications",
     "notSupported": "This browser does not support notifications",
     "notSupportedLong": "This browser does not support mobile notifications",

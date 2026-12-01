@@ -1,18 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { supabase, API_URL, apiFetch } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
+import { pushSupported, syncPush, enablePushNow, disablePushNow } from '../lib/pushSubscription'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { Bell, BellOff, Volume2, VolumeX, X } from 'lucide-react'
-
-function urlBase64ToUint8Array(base64String) {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
-  const rawData = atob(base64)
-  const outputArray = new Uint8Array(rawData.length)
-  for (let i = 0; i < rawData.length; i++) outputArray[i] = rawData.charCodeAt(i)
-  return outputArray
-}
 
 // زرار تفعيل/إيقاف إشعارات الموبايل + ميوت الصوت — بيظهر لكل الموظفين جوا السايدبار
 export default function PushNotificationToggle() {
@@ -26,19 +18,26 @@ export default function PushNotificationToggle() {
   const [soundEnabled, setSoundEnabled] = useState(agent?.notify_sound_enabled ?? true)
   const wrapRef = useRef(null)
 
-  const supported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window
+  const supported = pushSupported()
 
   useEffect(() => {
     setSoundEnabled(agent?.notify_sound_enabled ?? true)
   }, [agent?.notify_sound_enabled])
 
+  // بنتأكد من الاشتراك مع كل فتح للتطبيق ورجوع له: لو ضاع بنرجّعه لوحدنا، ولو محتاج ضغطة بنقول
+  const [lost, setLost] = useState(false)
   useEffect(() => {
-    if (!supported) return
-    navigator.serviceWorker.ready.then(async (reg) => {
-      const sub = await reg.pushManager.getSubscription()
-      setSubscribed(!!sub)
-    })
-  }, [supported])
+    if (!supported || !agent?.id) return
+    let alive = true
+    const check = () => syncPush(agent.id).then(state => {
+      if (!alive) return
+      setSubscribed(state === 'on'); setLost(state === 'lost')
+    }).catch(err => console.error('push check:', err.message))
+    check()
+    const onVisible = () => { if (document.visibilityState === 'visible') check() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { alive = false; document.removeEventListener('visibilitychange', onVisible) }
+  }, [supported, agent?.id])
 
   useEffect(() => {
     const onClick = (e) => { if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false) }
@@ -50,31 +49,10 @@ export default function PushNotificationToggle() {
     if (!supported) { toast.error(t('pushToggle.notSupported')); return }
     setLoading(true)
     try {
-      const perm = await Notification.requestPermission()
-      setPermission(perm)
-      if (perm !== 'granted') { toast.error(t('pushToggle.permissionRequired')); return }
-
-      const keyRes = await apiFetch(`${API_URL}/push/vapid-public-key`)
-      const keyData = await keyRes.json()
-      if (!keyRes.ok) throw new Error(keyData.error || t('pushToggle.enableFailed'))
-
-      const reg = await navigator.serviceWorker.ready
-      let sub = await reg.pushManager.getSubscription()
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
-        })
-      }
-
-      const res = await apiFetch(`${API_URL}/push/subscribe`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agent_id: agent.id, subscription: sub.toJSON() })
-      })
-      if (!res.ok) throw new Error((await res.json()).error || t('pushToggle.enableFailed'))
-
-      setSubscribed(true)
+      const state = await enablePushNow(agent.id)
+      setPermission(Notification.permission)
+      if (state !== 'on') { toast.error(t('pushToggle.permissionRequired')); return }
+      setSubscribed(true); setLost(false)
       toast.success(t('pushToggle.enabledSuccess'))
     } catch (err) {
       toast.error(t('settings.common.errorWithMessage', { message: err.message }))
@@ -86,17 +64,8 @@ export default function PushNotificationToggle() {
   const disablePush = async () => {
     setLoading(true)
     try {
-      const reg = await navigator.serviceWorker.ready
-      const sub = await reg.pushManager.getSubscription()
-      if (sub) {
-        await apiFetch(`${API_URL}/push/unsubscribe`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ endpoint: sub.endpoint })
-        })
-        await sub.unsubscribe()
-      }
-      setSubscribed(false)
+      await disablePushNow()
+      setSubscribed(false); setLost(false)
       toast.success(t('pushToggle.disabledSuccess'))
     } catch (err) {
       toast.error(t('settings.common.errorWithMessage', { message: err.message }))
@@ -116,8 +85,16 @@ export default function PushNotificationToggle() {
     <div ref={wrapRef}>
       <button onClick={() => setOpen(v => !v)} title={t('pushToggle.title')}
         className="w-8 h-8 flex items-center justify-center text-fg-muted hover:text-fg rounded-lg hover:bg-surface-3 transition-colors">
-        {subscribed ? <Bell size={15} /> : <BellOff size={15} />}
+        {subscribed ? <Bell size={15} /> : <BellOff size={15} className={lost ? 'text-danger' : undefined} />}
       </button>
+      {lost && !open && (
+        <div role="alert" className="fixed inset-x-3 bottom-3 z-[70] mx-auto flex max-w-sm items-center gap-2 rounded-2xl border border-danger/60 bg-surface-2 p-3 shadow-2xl" style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+          <BellOff size={18} className="shrink-0 text-danger" />
+          <p className="min-w-0 flex-1 text-xs font-semibold leading-relaxed text-fg">{t('pushToggle.lost')}</p>
+          <button onClick={enablePush} disabled={loading} className="shrink-0 rounded-xl bg-brand px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{loading ? t('settings.common.ellipsis') : t('pushToggle.restore')}</button>
+          <button onClick={() => setLost(false)} aria-label={t('pushToggle.later')} title={t('pushToggle.later')} className="shrink-0 p-1 text-fg-subtle hover:text-fg"><X size={14} /></button>
+        </div>
+      )}
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => setOpen(false)}>
           <div className="w-full max-w-sm bg-surface border border-surface-3 rounded-2xl shadow-2xl p-4 space-y-3" onClick={e => e.stopPropagation()}>

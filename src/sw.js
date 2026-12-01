@@ -19,35 +19,46 @@ self.addEventListener('activate', (event) => {
   })())
 })
 
-self.addEventListener('push', (event) => {
-  if (!event.data) return
+// أبل (آيفون وسفاري) ممنوع عندها إشعار من غير ما يظهر: «Safari doesn’t support invisible push notifications»، ولو
+// حصل بتسحب الاشتراك — وده كان بيقفل إشعارات الموظفين كل ما رسالة توصل والتطبيق مفتوح. كروم (مش على الآيفون)
+// هو الوحيد اللي بنسكّت فيه الإشعار والتطبيق قدام الموظف
+const userAgent = self.navigator?.userAgent || ''
+const MAY_STAY_QUIET = /Chrome\/|Chromium\//.test(userAgent) && !/iPhone|iPad|iPod/.test(userAgent)
 
-  let payload
+function notificationOf(event) {
+  let payload = {}
   try {
-    payload = event.data.json()
+    payload = event.data ? event.data.json() : {}
   } catch {
-    payload = { title: 'Bridge', body: event.data.text() }
+    payload = { body: event.data.text() }
   }
+  return [payload.title || 'Bridge', {
+    body: payload.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    silent: !!payload.silent,
+    tag: payload.tag || undefined,
+    // مكالمة بترن مش إشعار عادي: لازم تفضل على الشاشة لحد ما حد يدوس، وتهتز.
+    // الإشعار اللي بيختفي لوحده بعد ثانيتين معناه مكالمة ضايعة
+    requireInteraction: !!payload.requireInteraction,
+    renotify: !!payload.tag && !!payload.requireInteraction,
+    vibrate: payload.vibrate || undefined,
+    data: { url: payload.data?.url || payload.url || '/' }
+  }]
+}
 
+self.addEventListener('push', (event) => {
+  const [title, options] = notificationOf(event)
+  if (!MAY_STAY_QUIET) {
+    // على طول من غير أي انتظار قبلها
+    event.waitUntil(self.registration.showNotification(title, options))
+    return
+  }
   event.waitUntil(
     (async () => {
       const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      const hasFocusedClient = clientsList.some((client) => client.focused)
-      if (hasFocusedClient) return
-
-      await self.registration.showNotification(payload.title || 'Bridge', {
-        body: payload.body || '',
-        icon: '/icons/icon-192.png',
-        badge: '/icons/icon-192.png',
-        silent: !!payload.silent,
-        tag: payload.tag || undefined,
-        // مكالمة بترن مش إشعار عادي: لازم تفضل على الشاشة لحد ما حد يدوس، وتهتز.
-        // الإشعار اللي بيختفي لوحده بعد ثانيتين معناه مكالمة ضايعة
-        requireInteraction: !!payload.requireInteraction,
-        renotify: !!payload.tag && !!payload.requireInteraction,
-        vibrate: payload.vibrate || undefined,
-        data: { url: payload.data?.url || payload.url || '/' }
-      })
+      if (clientsList.some((client) => client.focused)) return
+      await self.registration.showNotification(title, options)
     })()
   )
 })
