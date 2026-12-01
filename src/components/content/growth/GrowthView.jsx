@@ -7,6 +7,7 @@ import { WeekBars, TrendLine } from '../performance/Charts'
 import { compact, shortDate } from '../performance/perfUtils'
 import { num } from '../contentUtils'
 import { useContentAccess } from '../access'
+import Help from '../help/Help'
 
 const exact = (value, language) => new Intl.NumberFormat(language === 'en' ? 'en-US' : 'ar-EG').format(value)
 
@@ -93,7 +94,7 @@ export default function GrowthView({ language, growth }) {
       <p className="text-[11px] leading-relaxed text-fg-muted">{t('content.growth.intro')}</p>
       {series.length === 0 && <p className="rounded-2xl border border-dashed border-surface-3 px-4 py-8 text-center text-sm text-fg-subtle">{t('content.growth.empty')}</p>}
       <div className="grid gap-3 lg:grid-cols-2">{series.map(row => <SeriesCard key={`${row.platform}-${row.account}`} row={row} language={language} onGoal={onGoal} />)}</div>
-      <h2 className="pt-1 text-sm font-bold">{t('content.growth.reachTitle')}</h2>
+      <h2 className="flex items-center gap-1 pt-1 text-sm font-bold">{t('content.growth.reachTitle')}<Help id="growth.reach" /></h2>
       <div className="grid gap-3 lg:grid-cols-3">
         {reach.filter(r => r.weeks.length > 1).map(r => {
           const platform = platformOf(r.platform)

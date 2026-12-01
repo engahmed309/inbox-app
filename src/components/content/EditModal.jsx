@@ -11,6 +11,7 @@ import { PreviewSheet, useThumbnail } from './PostPreview'
 import { coverForPlatform } from './coverImage'
 import PublishAs from './PublishAs'
 import { todayKey, dayKey, dayTitle, timeCairo, videoLength } from './contentUtils'
+import Help from './help/Help'
 
 const PRIVACY_ICON = { public: Globe, unlisted: Link2, private: Lock }
 
@@ -110,7 +111,7 @@ export default function EditModal({ post, posts, day, language, now, onClose, on
         className="slide-in flex max-h-[94%] w-full flex-col overflow-hidden rounded-t-3xl bg-surface-2 shadow-2xl lg:max-w-xl lg:rounded-3xl">
         <header className="flex items-center gap-2 border-b border-surface-3 px-4 py-3">
           <Pencil size={16} className="text-brand" />
-          <h2 className="text-sm font-bold">{t('content.edit.title')}</h2>
+          <h2 className="text-sm font-bold">{t('content.edit.title')}</h2><Help id="publish.edit" inDialog />
           <span className="flex min-w-0 flex-1 items-center gap-1 text-xs font-semibold text-fg-muted"><platform.Icon size={13} style={{ color: platform.color }} />{platform.name}</span>
           <button onClick={onClose} aria-label={t('content.close')} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-3 hover:text-fg"><X size={18} /></button>
         </header>

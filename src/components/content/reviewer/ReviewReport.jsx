@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { X, Copy, Check, ShieldAlert, CircleCheck, PencilLine, RotateCcw, Info } from 'lucide-react'
 import { platformOf } from '../platforms'
 import { num } from '../contentUtils'
+import Help from '../help/Help'
 
 const VERDICT = {
   publish: [CircleCheck, 'border-success/50 bg-success/10 text-success'],
@@ -60,7 +61,7 @@ export default function ReviewReport({ row, language, loadReview, onAgain, onClo
       <div role="dialog" aria-modal="true" aria-label={t('content.reviewer.report')} onClick={e => e.stopPropagation()}
         className="slide-in flex max-h-[94%] w-full flex-col overflow-hidden rounded-t-3xl bg-surface-2 shadow-2xl lg:max-h-full lg:max-w-xl lg:rounded-none">
         <header className="flex items-center gap-2 border-b border-surface-3 px-4 py-3">
-          <h2 className="min-w-0 flex-1 truncate text-sm font-bold" dir="auto">{row.file_name}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-sm font-bold" dir="auto">{row.file_name}</h2><Help id="reviewer.report" inDialog />
           <button onClick={onClose} aria-label={t('content.close')} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-3 hover:text-fg"><X size={18} /></button>
         </header>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">

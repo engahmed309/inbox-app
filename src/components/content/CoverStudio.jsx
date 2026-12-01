@@ -6,6 +6,7 @@ import { platformOf } from './platforms'
 import { coverMismatch, frameName } from './publishFormats'
 import { useCoverFile } from './CoverPicker'
 import { megabytes } from './contentUtils'
+import Help from './help/Help'
 
 // spots: الأماكن اللي الغلاف هيظهر فيها { key, platform, format, frame }
 // removeText = null معناها الصورة دي مابتتشالش (مرفوعة على يوتيوب خلاص)
@@ -28,7 +29,7 @@ export default function CoverStudio({ cover, onChange, spots, removeText }) {
       className={`rounded-2xl border bg-surface p-3 transition-colors ${dragging ? 'border-brand bg-brand/10' : 'border-surface-3'}`}>
       <div className="mb-2 flex items-center gap-2">
         <ImagePlus size={15} className="text-brand" />
-        <h3 className="flex-1 text-xs font-extrabold">{t('content.cover.title')}</h3>
+        <h3 className="flex-1 text-xs font-extrabold">{t('content.cover.title')}</h3><Help id="publish.cover" inDialog />
         <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[10px] font-semibold text-fg-muted">{t('content.cover.optional')}</span>
       </div>
       {input}

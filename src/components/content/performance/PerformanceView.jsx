@@ -8,6 +8,7 @@ import { WeekBars, RankBars } from './Charts'
 import PostRow from './PostRow'
 import PostPanel from './PostPanel'
 import { dateTime, num } from '../contentUtils'
+import Help from '../help/Help'
 
 const GROUPS = ['skip', 'topics', 'openings', 'hours', 'lengths']
 const LIST = { best: 10, worst: 10 }
@@ -130,7 +131,7 @@ function Summary({ data, days, language }) {
           )
         })}
       </div>
-      <p className="mt-1.5 text-[10px] text-fg-subtle">{days ? t('content.perf.compareNote', { count: days, value: num(days, language), posts: num(data.compared, language) }) : t('content.perf.allNote', { posts: num(data.compared, language) })}</p>
+      <div className="mt-1.5 flex items-center gap-1"><p className="min-w-0 flex-1 text-[10px] text-fg-subtle">{days ? t('content.perf.compareNote', { count: days, value: num(days, language), posts: num(data.compared, language) }) : t('content.perf.allNote', { posts: num(data.compared, language) })}</p><Help id="perf.summary" /></div>
     </section>
   )
 }
@@ -148,7 +149,7 @@ function Observations({ list, main, language }) {
   }
   return (
     <section className={panel}>
-      <h2 className="mb-2 flex items-center gap-2 text-sm font-bold"><Lightbulb size={15} className="text-brand" />{t('content.perf.observations')}</h2>
+      <h2 className="mb-2 flex items-center gap-2 text-sm font-bold"><Lightbulb size={15} className="text-brand" />{t('content.perf.observations')}<Help id="perf.observations" /></h2>
       <ul className="space-y-2">
         {list.map((o, i) => <li key={`${o.type}-${i}`} className="rounded-xl bg-surface px-3 py-2 text-xs leading-relaxed">{text(o)}</li>)}
       </ul>
@@ -173,7 +174,7 @@ function Trend({ data, language }) {
   return (
     <section className={panel}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h2 className="flex-1 text-sm font-bold">{t('content.perf.trendTitle')}</h2>
+        <h2 className="flex-1 text-sm font-bold">{t('content.perf.trendTitle')}</h2><Help id="perf.trend" />
         <select value={choice} onChange={e => setChoice(e.target.value)} aria-label={t('content.perf.trendTitle')} className="rounded-lg border border-surface-3 bg-surface px-2 py-1.5 text-[11px] font-semibold text-fg outline-none focus:border-brand">
           {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
@@ -204,7 +205,7 @@ function Posts({ data, language, onOpen }) {
 
   return (
     <section className={panel}>
-      <h2 className="mb-2 text-sm font-bold">{t('content.perf.posts')} <span className="text-fg-subtle">({num(data.posts.length, language)})</span></h2>
+      <h2 className="mb-2 flex items-center gap-1 text-sm font-bold">{t('content.perf.posts')} <span className="text-fg-subtle">({num(data.posts.length, language)})</span><Help id="perf.posts" /></h2>
       <label className="relative mb-2 block">
         <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
         <input value={query} onChange={e => setQuery(e.target.value)} dir="auto" placeholder={t('content.perf.search')} aria-label={t('content.perf.search')}
@@ -253,7 +254,7 @@ function Insights({ data, language }) {
 
   return (
     <section className={panel}>
-      <h2 className="text-sm font-bold">{t('content.perf.whatWorks')}</h2>
+      <h2 className="flex items-center gap-1 text-sm font-bold">{t('content.perf.whatWorks')}<Help id="perf.whatWorks" /></h2>
       <p className="mb-3 mt-0.5 text-[11px] text-fg-muted">{t(data.center === 'average' ? 'content.perf.whatWorksSimple' : 'content.perf.whatWorksNote', { metric, posts: num(insights.posts, language) })}</p>
       {groups.length === 0 && insights.volume.length === 0 && <p className="rounded-xl border border-dashed border-surface-3 px-3 py-6 text-center text-xs text-fg-subtle">{t('content.perf.needMore')}</p>}
       <div className="grid gap-3 lg:grid-cols-2">

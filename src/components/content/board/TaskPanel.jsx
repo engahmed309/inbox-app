@@ -6,6 +6,7 @@ import DriveBrowser from '../DriveBrowser'
 import { platformOf } from '../platforms'
 import { dateTime, dayTitle, num } from '../contentUtils'
 import { STAGES } from './BoardView'
+import Help from '../help/Help'
 
 const FIELDS = [['hook_spoken', 600, 2], ['on_screen', 600, 2], ['first_shot', 600, 2], ['script', 8000, 8], ['notes', 4000, 4]]
 const EMPTY = { title: '', stage: 'idea', assignee_id: null, due_date: null, hook_spoken: '', on_screen: '', first_shot: '', script: '', notes: '', drive_file_id: null, drive_file_name: null }
@@ -61,7 +62,7 @@ export default function TaskPanel({ id, api, browse, members, me, language, onCl
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm lg:items-center lg:p-6" onClick={close}>
       <div role="dialog" aria-modal="true" aria-label={t('content.board.card')} onClick={e => e.stopPropagation()} className="flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-t-3xl border border-surface-3 bg-surface-2 text-fg lg:rounded-3xl">
         <header className="flex items-center gap-2 border-b border-surface-3 px-4 py-3">
-          <h2 className="min-w-0 flex-1 truncate text-sm font-bold">{t(id ? 'content.board.card' : 'content.board.new')}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-sm font-bold">{t(id ? 'content.board.card' : 'content.board.new')}</h2><Help id="board.card" inDialog />
           <button type="button" onClick={close} aria-label={t('content.board.close')} className="flex h-9 w-9 items-center justify-center rounded-xl text-fg-muted hover:bg-surface-3"><X size={18} /></button>
         </header>
 

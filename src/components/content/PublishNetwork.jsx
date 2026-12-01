@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Check, Clock } from 'lucide-react'
 import { PLATFORMS, DriveIcon, isDraft } from './platforms'
 import { currentTransfer, nextUp, duration, percent, num, dayTitle, dayKey, timeCairo } from './contentUtils'
+import Help from './help/Help'
 
 const BRAND = 'rgb(var(--color-brand))'
 
@@ -92,7 +93,7 @@ export default function PublishNetwork({ posts, sourceError, health, language, n
     <section className="relative overflow-hidden rounded-3xl border border-surface-3 bg-surface-2">
       <div className="pointer-events-none absolute inset-0 content-grid-bg" />
       <div className="relative flex items-center justify-between gap-2 px-4 pt-4 sm:px-6">
-        <h2 className="text-sm font-bold">{t('content.net.title')}</h2>
+        <h2 className="text-sm font-bold">{t('content.net.title')}</h2><Help id="publish.network" />
         <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${sourceError || anyDown ? 'bg-danger/15 text-danger' : transfer ? 'bg-warning/15 text-warning' : 'bg-success/10 text-success'}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${sourceError || anyDown ? 'bg-danger pulse-dot' : transfer ? 'bg-warning pulse-dot' : 'bg-success'}`} />
           {sourceError ? t('content.net.broken') : anyDown ? t('content.health.down') : transfer ? t('content.net.busy') : t('content.net.idle')}

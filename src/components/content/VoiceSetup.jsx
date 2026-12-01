@@ -5,6 +5,7 @@ import { Ear, Check, Trash2, LoaderCircle, ExternalLink } from 'lucide-react'
 import DriveBrowser from './DriveBrowser'
 import { num } from './contentUtils'
 import { useContentAccess } from './access'
+import Help from './help/Help'
 
 const NO_VIDEOS = new Map()
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
@@ -50,11 +51,14 @@ export default function VoiceSetup({ voice, browse, language, onChange }) {
 
   return (
     <section className="rounded-3xl border border-surface-3 bg-surface-2 p-3 sm:p-4">
-      <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="flex w-full items-center gap-2 text-start">
+      <div className="flex items-center gap-1">
+      <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 text-start">
         <Ear size={16} className="shrink-0 text-brand" />
         <span className="min-w-0 flex-1 text-sm font-bold">{t('content.voice.title')}</span>
         {status && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${ready ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'}`}>{t(ready ? 'content.voice.on' : 'content.voice.off')}</span>}
       </button>
+      <Help id="reviewer.voice" />
+      </div>
       {state.error && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{state.error}</p>}
       {open && status && (
         <div className="mt-2 space-y-2">

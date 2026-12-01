@@ -8,6 +8,7 @@ import { Thumb, ReviewBadge } from './PostRow'
 import { metricValue, shortDate } from './perfUtils'
 import { dateTime, videoLength } from '../contentUtils'
 import { useContentAccess } from '../access'
+import Help from '../help/Help'
 
 const DECISIONS = ['ok', 'edit', 'remove', 'check']
 // أسماء مصادر المشاهدة زي ما تيك توك بيرجعها. الاسم اللي مش هنا بيتعرض زي ما هو
@@ -64,7 +65,7 @@ export default function PostPanel({ post, language, loadPost, saveReview, onSave
         className="slide-in flex max-h-[94%] w-full flex-col overflow-hidden rounded-t-3xl bg-surface-2 shadow-2xl lg:max-h-full lg:max-w-md lg:rounded-none">
         <header className="flex items-center gap-2 border-b border-surface-3 px-4 py-3">
           <platform.Icon size={16} style={{ color: platform.color }} />
-          <h2 className="flex-1 text-sm font-bold">{t('content.perf.postDetails')}</h2>
+          <h2 className="flex-1 text-sm font-bold">{t('content.perf.postDetails')}</h2><Help id="perf.post" inDialog />
           <button onClick={onClose} aria-label={t('content.close')} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-3 hover:text-fg"><X size={18} /></button>
         </header>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">

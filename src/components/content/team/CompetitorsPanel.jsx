@@ -6,6 +6,7 @@ import AgentPanel from './AgentPanel'
 import { compact, shortDate } from '../performance/perfUtils'
 import { num, dateTime } from '../contentUtils'
 import { useContentAccess } from '../access'
+import Help from '../help/Help'
 
 export default function CompetitorsPanel({ team, growth, language }) {
   const { t } = useTranslation()
@@ -103,7 +104,7 @@ export default function CompetitorsPanel({ team, growth, language }) {
           )}
         </section>
       ))}
-      <h2 className="pt-2 text-sm font-bold">{t('content.competitors.analyst')}</h2>
+      <div className="flex items-center gap-1 pt-2"><h2 className="text-sm font-bold">{t('content.competitors.analyst')}</h2><Help id="competitors.analyst" /></div>
       <AgentPanel agent="competitors" team={team} language={language} />
     </div>
   )

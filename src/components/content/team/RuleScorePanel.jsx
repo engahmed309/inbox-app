@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Scale, LoaderCircle, CircleCheck, CircleAlert, Hourglass, CircleMinus, ExternalLink } from 'lucide-react'
 import { useContentAccess } from '../access'
 import { dayTitle, num } from '../contentUtils'
+import Help from '../help/Help'
 
 // الحكم بأيقونة وكلام مش باللون لوحده
 const VERDICT = { helps: [CircleCheck, 'bg-success/15 text-success'], hurts: [CircleAlert, 'bg-danger/15 text-danger'], unclear: [CircleMinus, 'bg-surface-3 text-fg-muted'], early: [Hourglass, 'bg-warning/15 text-warning'] }
@@ -46,7 +47,7 @@ export default function RuleScorePanel({ api, language }) {
   return (
     <section className="space-y-3 rounded-3xl border border-surface-3 bg-surface-2 p-3 sm:p-4">
       <header>
-        <h2 className="flex items-center gap-2 text-sm font-extrabold"><Scale size={16} className="text-brand" />{t('content.rules.title')}</h2>
+        <h2 className="flex items-center gap-2 text-sm font-extrabold"><Scale size={16} className="text-brand" />{t('content.rules.title')}<Help id="rules" /></h2>
         <p className="mt-1 text-[11px] leading-relaxed text-fg-muted">{t('content.rules.intro')}</p>
       </header>
       {error && <p role="alert" className="rounded-xl bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">{error}</p>}

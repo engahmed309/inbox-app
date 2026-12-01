@@ -3276,6 +3276,7 @@
         "reviewer": "Review video",
         "team": "Team",
         "growth": "Growth",
+        "guide": "Guide",
         "board": "Board"
       },
       "platform": "Platform",
@@ -3915,6 +3916,32 @@
         "archived": "removed the card"
       },
       "toCard": "Make it a card"
+    },
+    "help": {
+      "button": "Help",
+      "memberButton": "What does it do?",
+      "close": "Close",
+      "how": "How to use it",
+      "best": "Best use",
+      "watch": "Watch out",
+      "cost": "Cost",
+      "who": "Who can",
+      "openGuide": "Open it in the guide",
+      "toc": "Guide contents",
+      "reference": "What every tool does",
+      "openAll": "Open all",
+      "closeAll": "Close all",
+      "sources": "Sources",
+      "updated": "Guide last updated: {{date}}",
+      "arabicOnly": "The guide is written in Arabic.",
+      "settings": {
+        "team": "Help: team and permissions",
+        "agents": "Help: AI employees",
+        "caps": "Help: spend caps",
+        "auto": "Help: automatic jobs",
+        "links": "Help: connections",
+        "usage": "Help: usage"
+      }
     },
     "rules": {
       "title": "Do the rules work?",

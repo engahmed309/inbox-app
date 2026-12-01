@@ -6,6 +6,7 @@ import PostCard from './PostCard'
 import EventList from './EventList'
 import { PLATFORMS } from './platforms'
 import { dayKey, dayTitle, summarize, allEvents, num } from './contentUtils'
+import Help from './help/Help'
 
 export const STAT_TILES = [['total', 'text-fg'], ['published', 'text-success'], ['waiting', 'text-brand'], ['failed', 'text-danger']]
 
@@ -55,7 +56,7 @@ export default function DayDetails({ day, today, posts, language, busyId, onDay,
             <button onClick={() => onDay(shiftDay(day, -1))} className={arrow} aria-label={t('content.day.previous')}><Previous size={17} /></button>
             <button onClick={() => onDay(shiftDay(day, 1))} className={arrow} aria-label={t('content.day.next')}><Next size={17} /></button>
             <span className="flex-1" />
-            <button onClick={onClose} aria-label={t('content.close')} className={arrow}><X size={18} /></button>
+            <Help id="publish.day" inDialog /><button onClick={onClose} aria-label={t('content.close')} className={arrow}><X size={18} /></button>
           </div>
           <StatTiles stats={stats} language={language} />
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

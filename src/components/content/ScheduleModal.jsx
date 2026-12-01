@@ -15,6 +15,7 @@ import DriveBrowser from './DriveBrowser'
 import { HookHint, SlotWarnings } from './ScheduleHints'
 import { CoverDesigner } from './CoverDesigns'
 import { todayKey, dayKey, dayTitle, timeCairo, youtubeLeadMs, videoLength } from './contentUtils'
+import Help from './help/Help'
 
 const PRIVACY_ICON = { public: Globe, unlisted: Link2, private: Lock }
 const IG_LEAD_MS = 30 * 60 * 1000       // إنستجرام: التجهيز قبل الميعاد بنص ساعة
@@ -167,7 +168,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
         className="slide-in relative flex max-h-[94%] w-full flex-col overflow-hidden rounded-t-3xl bg-surface-2 shadow-2xl lg:max-w-4xl lg:rounded-3xl xl:max-w-[1240px]">
         <header className="flex items-center gap-2 border-b border-surface-3 px-4 py-3">
           <CalendarPlus size={18} className="text-brand" />
-          <h2 className="flex-1 text-sm font-bold">{t('content.schedule')}</h2>
+          <h2 className="flex-1 text-sm font-bold">{t('content.schedule')}</h2><Help id="publish.schedule" inDialog />
           <button onClick={onClose} aria-label={t('content.close')} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-3 hover:text-fg"><X size={18} /></button>
         </header>
 

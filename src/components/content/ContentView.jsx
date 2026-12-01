@@ -1,5 +1,5 @@
 // تخطيط شاشة نشر المحتوى (عرض بس — البيانات والطلبات في screens/ContentScreen.jsx)
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Clapperboard, Plus, RefreshCw, AlertTriangle, History, Clock, Unplug, Settings } from 'lucide-react'
 import BackArrow from '../BackArrow'
@@ -20,7 +20,9 @@ import { ContentAccess } from './access'
 import StaffBar from './StaffBar'
 import UsageView from './settings/UsageView'
 import BoardView from './board/BoardView'
-const TABS = ['publish', 'board', 'team', 'reviewer', 'growth', 'performance', 'review', 'usage']
+import Help, { GuideLink } from './help/Help'
+import GuideView from './help/GuideView'
+const TABS = ['publish', 'board', 'team', 'reviewer', 'growth', 'performance', 'review', 'usage', 'guide']
 const linkOf = (search) => {
   const params = new URLSearchParams(search || '')
   return { tab: TABS.includes(params.get('tab')) ? params.get('tab') : null, member: params.get('member'), task: params.get('task') }
@@ -46,6 +48,12 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
   // ضغطة على تنبيه وإنت جوه الشاشة بتنقلك للتبويب
   useEffect(() => { const wanted = allowed(linkOf(link?.search).tab); if (wanted) setTab(wanted) }, [link?.key])   // eslint-disable-line react-hooks/exhaustive-deps
   const queueCounts = performance?.review.queue?.counts
+  // «افتح الدليل» من علامة «؟»: n بيتغير كل مرة عشان نروح لنفس الجزء تاني
+  const [guideTarget, setGuideTarget] = useState(null)
+  const openGuide = (id) => { setGuideTarget(current => ({ id, n: (current?.n || 0) + 1 })); setTab('guide') }
+  // التبويب المختار يبان في شريط التبويبات على الموبايل
+  const tabBar = useRef(null)
+  useEffect(() => { tabBar.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [tab])
   // قرار اتحفظ: نحدّث العدادات وقايمة المراجعة
   const reviewSaved = () => performance.loadReview()
   // بنقرا المنشور من القايمة الحية عشان لو حالته اتغيرت والنافذة مفتوحة
@@ -63,6 +71,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
 
   return (
     <ContentAccess.Provider value={access}>
+    <GuideLink.Provider value={openGuide}>
     <div className="flex h-full flex-col bg-surface text-fg">
       <header className="shrink-0 border-b border-surface-3 bg-surface-2 pt-safe">
         {staff && <StaffBar name={staff.name} role={staff.role} onSignOut={staff.onSignOut} />}
@@ -77,9 +86,9 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           {access.admin && <button onClick={onSettings} title={t('content.settings.title')} aria-label={t('content.settings.title')} className="flex h-9 w-9 items-center justify-center rounded-xl text-fg-muted hover:bg-surface-3 hover:text-fg"><Settings size={17} /></button>}
           {!disabled && access.publish && <button onClick={() => setScheduling(today)} className="flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-xs font-bold text-white shadow-lg shadow-brand/30 hover:bg-brand-dark"><Plus size={15} /> {t('content.schedule')}</button>}
         </div>
-        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-2 sm:px-4" role="tablist" aria-label={t('content.title')}>
+        <nav ref={tabBar} className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-2 sm:px-4" role="tablist" aria-label={t('content.title')}>
           {tabs.map(key => (
-            <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            <button key={key} role="tab" aria-selected={tab === key} onClick={() => { setGuideTarget(null); setTab(key) }}
               className={`flex flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-[11px] font-bold sm:flex-none sm:px-5 sm:text-xs ${tab === key ? 'bg-brand/15 text-brand' : 'text-fg-muted hover:bg-surface-3'}`}>
               {t(`content.perf.tab.${key}`)}
               {key === 'review' && queueCounts?.waiting_high > 0 && <span className="rounded-full bg-danger px-1.5 text-[10px] font-bold text-white">{num(queueCounts.waiting_high, language)}</span>}
@@ -93,6 +102,8 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           {disabled && <p className="py-10 text-center text-sm text-fg-muted">{t('content.disabled')}</p>}
           {error && <p className="rounded-2xl bg-danger/10 px-4 py-3 text-center text-sm text-danger">{error}</p>}
           {loading && <p className="py-4 text-center text-sm text-fg-subtle">{t('content.loading')}</p>}
+          {!disabled && tab !== 'guide' && <div className="-mb-2 flex justify-end"><Help id={`tab.${tab}`} label /></div>}
+          {tab === 'guide' && <GuideView target={guideTarget} />}
           {!disabled && tab === 'board' && <BoardView key={link?.key} api={board} browse={browse} language={language} initialTask={linkOf(link?.search).task} />}
           {!disabled && tab === 'team' && <TeamView key={link?.key} language={language} team={team} growth={growth} browse={browse} voice={voice} board={board} rules={rules} initialMember={linkOf(link?.search).member} />}
           {!disabled && tab === 'growth' && <GrowthView language={language} growth={growth} />}
@@ -127,7 +138,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
                 onMove={access.publish ? (post, onDay) => setMoving({ id: post.id, day: onDay }) : null} />
               <div className="grid items-start gap-4 lg:grid-cols-2">
                 <section className={panel}>
-                  <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-bold"><Clock size={15} className="text-brand" />{t('content.upcoming')}</h2>
+                  <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-bold"><Clock size={15} className="text-brand" />{t('content.upcoming')}<Help id="publish.upcoming" /></h2>
                   {upcoming.length === 0 && <p className="rounded-2xl border border-dashed border-surface-3 px-3 py-6 text-center text-xs text-fg-subtle">{t('content.net.nothing')}</p>}
                   <ol className="space-y-1">
                     {upcoming.map(p => {
@@ -149,7 +160,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
                   </ol>
                 </section>
                 <section className={panel}>
-                  <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-bold"><History size={15} className="text-brand" />{t('content.activity')}</h2>
+                  <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-bold"><History size={15} className="text-brand" />{t('content.activity')}<Help id="publish.activity" /></h2>
                   {recent.length === 0 ? <p className="rounded-2xl border border-dashed border-surface-3 px-3 py-6 text-center text-xs text-fg-subtle">{t('content.day.noLog')}</p>
                     : <EventList events={recent} language={language} showPost withDate onOpen={showPost} />}
                 </section>
@@ -182,6 +193,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           }} />
       )}
     </div>
+    </GuideLink.Provider>
     </ContentAccess.Provider>
   )
 }

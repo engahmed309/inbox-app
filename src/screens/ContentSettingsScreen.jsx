@@ -15,6 +15,7 @@ import VoiceSetup from '../components/content/VoiceSetup'
 import { Card, Switch, CapInput, Meter } from '../components/content/settings/parts'
 import { platformOf } from '../components/content/platforms'
 import { timeCairo, num } from '../components/content/contentUtils'
+import Help from '../components/content/help/Help'
 
 const SECTIONS = [['team', Users], ['agents', Bot], ['auto', Repeat], ['links', Plug], ['usage', Wallet]]
 // كل موظف AI تحت أنهي حد صرف
@@ -105,6 +106,9 @@ export default function ContentSettingsScreen() {
             {error && <p role="alert" className="rounded-2xl bg-danger/10 px-4 py-3 text-center text-sm text-danger">{error}</p>}
             {!data && !error && <p className="py-8 text-center text-sm text-fg-subtle">{t('content.loading')}</p>}
 
+            <div className="flex flex-wrap justify-end gap-1.5">
+              {(section === 'agents' ? ['agents', 'caps'] : [section]).map(key => <Help key={key} id={`settings.${key}`} label={t(`content.help.settings.${key}`)} />)}
+            </div>
             {data && section === 'team' && <TeamSection data={data} language={language} actions={actions} busy={busy} />}
 
             {data && section === 'agents' && GROUPS.map(([capKey, keys]) => (

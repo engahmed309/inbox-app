@@ -8,6 +8,7 @@ import PlannerPanel from './PlannerPanel'
 import HunterPanel from './HunterPanel'
 import CompetitorsPanel from './CompetitorsPanel'
 import RuleScorePanel from './RuleScorePanel'
+import Help from '../help/Help'
 
 const MEMBERS = [['manager', ClipboardList], ['script', PenLine], ['trend', Radar], ['audience', Users], ['planner', CalendarClock], ['hunter', Flame], ['competitors', Eye], ['hooks', FlaskConical], ['cover', Image], ['clips', Scissors]]
 
@@ -31,6 +32,10 @@ export default function TeamView({ language, team, growth, browse, voice, board,
             <Icon size={17} /><span className="text-center text-[11px] font-bold leading-tight sm:text-xs">{t(`content.team.member.${key}`)}</span>
           </button>
         ))}
+      </div>
+      <div className="flex items-center justify-between gap-2 px-1">
+        <h2 className="text-sm font-extrabold">{t(`content.team.member.${member}`)}</h2>
+        <Help id={`member.${member}`} label={t('content.help.memberButton')} />
       </div>
       {member === 'hooks' && rules && <RuleScorePanel api={rules} language={language} />}
       {panel}

@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, CalendarDays, Check, X, Clock } from 'lucide
 import { PLATFORMS, platformOf } from './platforms'
 import { StatTiles } from './DayDetails'
 import { STATUS, monthGrid, shiftMonth, weekdayNames, monthTitle, dayKey, dayTitle, timeCairo, summarize, num, canEdit } from './contentUtils'
+import Help from './help/Help'
 
 const LEGEND = ['scheduled', 'uploading', 'uploaded', 'published', 'failed']
 
@@ -32,7 +33,7 @@ export default function PublishCalendar({ posts, language, today, month, onMonth
     <section className="rounded-3xl border border-surface-3 bg-surface-2 p-3 sm:p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <CalendarDays size={18} className="text-brand" />
-        <h2 className="text-base font-extrabold">{monthTitle(month, language)}</h2>
+        <h2 className="text-base font-extrabold">{monthTitle(month, language)}</h2><Help id="publish.calendar" />
         <div className="ms-auto flex items-center gap-1">
           <button onClick={() => onMonth(today.slice(0, 7))} className="rounded-lg border border-surface-3 px-2.5 py-1.5 text-[11px] font-semibold text-fg-muted hover:bg-surface-3">{t('content.cal.today')}</button>
           <button onClick={() => onMonth(shiftMonth(month, -1))} className={arrow} aria-label={t('content.cal.previous')}><Previous size={17} /></button>
