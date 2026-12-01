@@ -68,6 +68,8 @@ export default function VoiceSetup({ voice, browse, language, onChange }) {
               <span className="text-[11px] text-fg-muted">{t('content.voice.usage', { minutes: num(status.month_minutes, language), used: num(status.month_cost_usd, language), cap: num(status.month_cap_usd, language) })}</span>
               {status.source === 'saved' && access.admin && <button type="button" onClick={remove} disabled={!!busy} className="flex items-center gap-1 text-[11px] font-bold text-fg-subtle hover:text-danger"><Trash2 size={11} />{t('content.voice.remove')}</button>}
             </p>
+          ) : status.switched_off ? (
+            <p className="text-[11px] font-semibold text-warning">{t('content.voice.switchedOff')}</p>
           ) : !access.admin ? (
             <p className="text-[11px] font-semibold text-warning">{t('content.voice.askAdmin')}</p>
           ) : (

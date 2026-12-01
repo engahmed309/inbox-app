@@ -2795,6 +2795,120 @@
     "unknownDate": "Unknown date"
   },
   "content": {
+    "settings": {
+      "title": "Content settings",
+      "subtitle": "Admin only",
+      "save": "Save",
+      "saved": "Saved",
+      "section": {
+        "team": "Team",
+        "agents": "AI staff",
+        "auto": "Automatic",
+        "links": "Connections",
+        "usage": "Usage"
+      },
+      "services": {
+        "reviewer": "Reviewer",
+        "transcribe": "Hearing (speech to text)",
+        "manager": "Manager",
+        "script": "Script writer",
+        "trend": "Trend scout",
+        "competitors": "Competitor analyst",
+        "hooks": "Hook lab",
+        "cover": "Cover designer",
+        "clips": "Clip finder",
+        "audience": "Audience analyst"
+      },
+      "caps": {
+        "reviewer_usd": "Reviewer",
+        "team_usd": "AI team",
+        "transcribe_usd": "Transcription"
+      },
+      "team": {
+        "generalCap": "Monthly budget per employee",
+        "generalCapNote": "Applies to every content employee without a personal budget. Empty means no personal limit (section limits only). When reached, their paid requests stop. The admin has no limit.",
+        "perMember": "Budget per employee per month",
+        "noCap": "No limit",
+        "empty": "No content employees yet.",
+        "add": "Add content employee",
+        "addNote": "Type a password to hand it over yourself, or leave it empty and they get an invitation email to choose their own.",
+        "password": "Password (optional, at least 6 characters)",
+        "create": "Create account",
+        "invite": "Send invitation",
+        "created": "Account created",
+        "invited": "Invitation sent",
+        "manager": "Content manager",
+        "managerNote": "Publishes, manages competitors and goals, and sees the team usage.",
+        "publish": "Can publish",
+        "publishNote": "Schedule, edit and cancel posts.",
+        "ownCap": "Personal budget (empty = general)",
+        "suspend": "Suspend",
+        "resume": "Reactivate",
+        "suspended": "Suspended",
+        "confirmSuspend": "Suspend {{name}}? They cannot sign in until you reactivate them.",
+        "confirmResume": "Reactivate {{name}}?",
+        "lastSeen": "Last sign-in {{time}}",
+        "never": "Has not signed in yet"
+      },
+      "agents": {
+        "monthlyCap": "Monthly limit",
+        "free": "Publishing manager, opportunity hunter, growth and competitor numbers are free (no AI) and always on.",
+        "about": {
+          "reviewer": "Reviews a video before publishing.",
+          "transcribe": "Turns audio into text for the reviewer and clip finder. Needs a Groq key.",
+          "manager": "Weekly report.",
+          "script": "Writes scripts.",
+          "trend": "Searches the web for topics.",
+          "competitors": "Analyses competitor posts.",
+          "hooks": "Compares reel openings.",
+          "cover": "Designs covers.",
+          "clips": "Finds clips in episodes.",
+          "audience": "Counts question topics with code, no AI and no cost."
+        }
+      },
+      "auto": {
+        "review": "Automatic review",
+        "reviewNote": "Reviews any new video in the publish folder (up to 10 minutes). About $0.20 each from the reviewer limit, and transcribes it if hearing is connected.",
+        "perDay": "Maximum per day",
+        "weekly": "Saturday report",
+        "weeklyNote": "The manager report every Saturday from 8 AM with an alert. About $0.15.",
+        "breakouts": "Taking-off post alert",
+        "breakoutsNote": "A notification when a post passes double the usual. No cost.",
+        "note": "Changes apply within a minute without restarting the server."
+      },
+      "links": {
+        "title": "Connection status",
+        "ok": "Working",
+        "broken": "Has a problem",
+        "channels": "Connect or disconnect platform accounts in channel settings",
+        "switches": "Server switches",
+        "switchesNote": "Master switches set on the server. Anything off there stays off even if enabled here.",
+        "switch": {
+          "CONTENT_REVIEWER_ENABLED": "Reviewer",
+          "CONTENT_TEAM_ENABLED": "AI team",
+          "CONTENT_GROWTH_ENABLED": "Growth tools",
+          "CONTENT_AUDIENCE_ENABLED": "Audience analyst"
+        }
+      },
+      "usage": {
+        "month": "Month",
+        "thisMonth": "Spent this month",
+        "operations": "{{value}} operations",
+        "of": "of {{cap}}",
+        "near": "⚠️ Close to the limit",
+        "full": "⛔ Limit reached",
+        "byMember": "By person",
+        "byService": "By service",
+        "recent": "Latest operations",
+        "auto": "Automatic",
+        "admin": "Admin",
+        "personal": "Personal budget",
+        "nothing": "No spending this month.",
+        "failed": "{{value}} did not finish",
+        "didNotFinish": "did not finish",
+        "estimate": "Cost is calculated from usage and published prices. The official invoice is at Anthropic and Groq. Months are in UTC."
+      }
+    },
     "staff": {"manager":"Content manager","member":"Content team","theme":"Theme","signOut":"Sign out","confirmSignOut":"Sign out?"},
     "title": "Content publishing",
     "schedule": "Schedule video",
@@ -3131,6 +3245,7 @@
     },
     "perf": {
       "tab": {
+        "usage": "Usage",
         "publish": "Publishing",
         "performance": "Performance",
         "review": "Doctor review",
@@ -3665,6 +3780,7 @@
       }
     },
     "voice": {
+      "switchedOff": "Hearing is switched off in content settings.",
       "askAdmin": "Speech to text is not connected yet. The admin adds the key.",
       "title": "Hearing: speech to text",
       "on": "Connected",

@@ -759,8 +759,8 @@ function AgentCard({ agent, counts, onEdit, onDelete, onUpdate, onToggleSuspend,
               </div>
               <span className={`absolute -bottom-0.5 -start-0.5 w-3 h-3 rounded-full border-2 border-surface-2 ${agent.status === 'busy' ? 'bg-follow' : agent.is_online ? 'bg-success' : 'bg-fg-subtle'}`} />
             </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-1.5">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <p className="font-semibold text-sm text-fg">{agent.name}</p>
                 {agent.is_suspended && (
                   <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-danger/15 text-danger">{t('settings.agents.suspend.badge')}</span>
@@ -769,7 +769,7 @@ function AgentCard({ agent, counts, onEdit, onDelete, onUpdate, onToggleSuspend,
                   <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-follow/15 text-follow">{t('settings.agents.neverLoggedIn')}</span>
                 )}
               </div>
-              <p className="text-xs text-fg-muted">{agent.email} · {agent.role === 'admin' ? t('settings.common.roleAdmin') : agent.role === 'supervisor' ? t('settings.common.roleSupervisor') : agent.role === 'content' ? t('settings.common.roleContent') : t('settings.common.roleAgent')}</p>
+              <p className="break-all text-xs text-fg-muted">{agent.email} · {agent.role === 'admin' ? t('settings.common.roleAdmin') : agent.role === 'supervisor' ? t('settings.common.roleSupervisor') : agent.role === 'content' ? t('settings.common.roleContent') : t('settings.common.roleAgent')}</p>
               {agent.role === 'content'
                 ? <p className="text-xs text-fg-subtle">{[agent.content_access?.manager && t('settings.agents.contentAccess.managerShort'), (agent.content_access?.manager || agent.content_access?.publish) && t('settings.agents.contentAccess.publishShort')].filter(Boolean).join(' · ') || t('settings.agents.contentAccess.noPublish')}</p>
                 : <p className="text-xs text-fg-subtle">{t('settings.agents.limitPrefix')} {agent.max_conversations == null ? t('settings.common.unlimited') : t('settings.common.conversationsCount', { count: agent.max_conversations })}</p>}

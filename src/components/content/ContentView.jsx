@@ -1,7 +1,7 @@
 // تخطيط شاشة نشر المحتوى (عرض بس — البيانات والطلبات في screens/ContentScreen.jsx)
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Clapperboard, Plus, RefreshCw, AlertTriangle, History, Clock, Unplug } from 'lucide-react'
+import { Clapperboard, Plus, RefreshCw, AlertTriangle, History, Clock, Unplug, Settings } from 'lucide-react'
 import BackArrow from '../BackArrow'
 import PublishNetwork from './PublishNetwork'
 import PublishCalendar from './PublishCalendar'
@@ -18,14 +18,15 @@ import GrowthView from './growth/GrowthView'
 import { platformOf } from './platforms'
 import { ContentAccess } from './access'
 import StaffBar from './StaffBar'
-const TABS = ['publish', 'team', 'reviewer', 'growth', 'performance', 'review']
+import UsageView from './settings/UsageView'
+const TABS = ['publish', 'team', 'reviewer', 'growth', 'performance', 'review', 'usage']
 const linkOf = (search) => {
   const params = new URLSearchParams(search || '')
   return { tab: TABS.includes(params.get('tab')) ? params.get('tab') : null, member: params.get('member') }
 }
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer, team, growth, voice, link, access = { publish: true, manage: true, admin: true }, staff }) {
+export default function ContentView({ posts, browse, sourceError, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, performance, reviewer, team, growth, voice, link, access = { publish: true, manage: true, admin: true }, staff, loadUsage, onSettings }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -36,8 +37,10 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
   const [scheduling, setScheduling] = useState(null)       // اليوم اللي هنبدأ بيه، أو null = النافذة مقفولة
   const [editing, setEditing] = useState(null)             // { id, day? } المنشور اللي بيتعدل
   const [moving, setMoving] = useState(null)               // { id, day } المنشور اللي اتسحب ليوم تاني
-  const tabs = TABS.filter(key => access.admin || key !== 'review')
-  const allowed = (key) => (key && (access.admin || key !== 'review') ? key : null)
+  // مراجعة الدكتور للأدمن. «الاستهلاك» تبويب لمدير المحتوى بس (الأدمن عنده في صفحة الإعدادات)
+  const visible = (key) => (key === 'review' ? access.admin : key === 'usage' ? access.manage && !access.admin : true)
+  const tabs = TABS.filter(visible)
+  const allowed = (key) => (key && visible(key) ? key : null)
   const [tab, setTab] = useState(() => allowed(linkOf(link?.search).tab) || 'publish')
   // ضغطة على تنبيه وإنت جوه الشاشة بتنقلك للتبويب
   useEffect(() => { const wanted = allowed(linkOf(link?.search).tab); if (wanted) setTab(wanted) }, [link?.key])   // eslint-disable-line react-hooks/exhaustive-deps
@@ -62,14 +65,15 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
     <div className="flex h-full flex-col bg-surface text-fg">
       <header className="shrink-0 border-b border-surface-3 bg-surface-2 pt-safe">
         {staff && <StaffBar name={staff.name} role={staff.role} onSignOut={staff.onSignOut} />}
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-3 sm:px-4">
+        <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-3 py-3 sm:gap-2 sm:px-4">
           {!staff && <button onClick={onBack} aria-label={t('content.back')} className="flex h-9 w-9 items-center justify-center rounded-xl text-fg-muted hover:bg-surface-3 hover:text-fg"><BackArrow size={18} /></button>}
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/15 text-brand"><Clapperboard size={18} /></span>
+          <span className="hidden h-9 w-9 items-center justify-center rounded-xl bg-brand/15 text-brand sm:flex"><Clapperboard size={18} /></span>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-sm font-bold">{t('content.title')}</h1>
             <p className="truncate text-[11px] text-fg-subtle">{t('content.subtitle')}</p>
           </div>
           <button onClick={onRefresh} disabled={refreshing} aria-busy={refreshing || undefined} title={t('content.refresh')} aria-label={t('content.refresh')} className={`flex h-9 w-9 items-center justify-center rounded-xl hover:bg-surface-3 hover:text-fg ${refreshing ? 'text-brand' : 'text-fg-muted'}`}><RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /></button>
+          {access.admin && <button onClick={onSettings} title={t('content.settings.title')} aria-label={t('content.settings.title')} className="flex h-9 w-9 items-center justify-center rounded-xl text-fg-muted hover:bg-surface-3 hover:text-fg"><Settings size={17} /></button>}
           {!disabled && access.publish && <button onClick={() => setScheduling(today)} className="flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-xs font-bold text-white shadow-lg shadow-brand/30 hover:bg-brand-dark"><Plus size={15} /> {t('content.schedule')}</button>}
         </div>
         <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-2 sm:px-4" role="tablist" aria-label={t('content.title')}>
@@ -90,6 +94,7 @@ export default function ContentView({ posts, browse, sourceError, health, loadin
           {loading && <p className="py-4 text-center text-sm text-fg-subtle">{t('content.loading')}</p>}
           {!disabled && tab === 'team' && <TeamView key={link?.key} language={language} team={team} growth={growth} browse={browse} voice={voice} initialMember={linkOf(link?.search).member} />}
           {!disabled && tab === 'growth' && <GrowthView language={language} growth={growth} />}
+          {!disabled && tab === 'usage' && <UsageView load={loadUsage} language={language} />}
           {!disabled && tab === 'reviewer' && <ReviewerView language={language} browse={browse} reviewer={reviewer} voice={voice} />}
           {!disabled && tab === 'performance' && (
             <PerformanceView language={language} loadPerformance={performance.loadPerformance} loadPost={performance.loadPost}

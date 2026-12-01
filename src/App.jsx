@@ -19,6 +19,7 @@ const BroadcastScreen = lazy(() => import('./screens/BroadcastScreen'))
 const CommentsScreen = lazy(() => import('./screens/CommentsScreen'))
 const CallsScreen = lazy(() => import('./screens/CallsScreen'))
 const ContentScreen = lazy(() => import('./screens/ContentScreen'))
+const ContentSettingsScreen = lazy(() => import('./screens/ContentSettingsScreen'))
 
 function ScreenLoader() {
   return (
@@ -115,6 +116,7 @@ export default function App() {
         <Route path="/broadcast" element={<PrivateRoute><Suspense fallback={<ScreenLoader />}><BroadcastScreen /></Suspense></PrivateRoute>} />
         <Route path="/comments" element={<PrivateRoute><Suspense fallback={<ScreenLoader />}><CommentsScreen /></Suspense></PrivateRoute>} />
         <Route path="/content" element={<PrivateRoute><Suspense fallback={<ScreenLoader />}><ContentScreen /></Suspense></PrivateRoute>} />
+        <Route path="/content/settings" element={<PrivateRoute><Suspense fallback={<ScreenLoader />}><ContentSettingsScreen /></Suspense></PrivateRoute>} />
         <Route path="/calls" element={<PrivateRoute><Suspense fallback={<ScreenLoader />}><CallsScreen /></Suspense></PrivateRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
