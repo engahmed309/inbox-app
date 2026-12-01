@@ -1676,12 +1676,14 @@
   "notificationBell": {
     "title": "Notifications",
     "tab": {
+      "content": "Content",
       "delays": "Delays",
       "comments": "System alerts",
       "requests": "Staff requests",
       "reports": "Reports & alerts"
     },
     "empty": {
+      "content": "No content alerts",
       "delays": "No delays",
       "comments": "No alerts — all good 👌",
       "requests": "No requests",

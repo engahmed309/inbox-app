@@ -5,7 +5,7 @@ import { supabase, API_URL, apiFetch } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { formatDateTime } from '../lib/locale'
-import { Bell, Check, X, UserPlus, Tag, Clock, ShieldAlert, Bot, ArrowLeftRight, Server, TrendingUp, BarChart3, AlertTriangle } from 'lucide-react'
+import { Bell, Check, X, UserPlus, Tag, Clock, ShieldAlert, Bot, ArrowLeftRight, Server, TrendingUp, BarChart3, AlertTriangle, Clapperboard } from 'lucide-react'
 
 const NOTIFICATIONS_PAGE_SIZE = 30
 
@@ -13,6 +13,8 @@ const NOTIFICATIONS_PAGE_SIZE = 30
 // (طلبات نقل المحادثات وطلبات إضافة تاج/رد سريع/باقة وردودها). كل قسم له عدّاد غير المقروء الخاص بيه
 const TABS = [
   { key: 'delays', types: ['response_delay'], icon: Clock },
+  // تنبيهات المحتوى: فشل النشر، منشور بيفرقع، مراجعة تلقائية، تقرير السبت
+  { key: 'content', types: ['content_alert'], icon: Clapperboard, adminOnly: true },
   { key: 'comments', types: ['comment_problem', 'system_alert', 'comment_insight'], icon: ShieldAlert, adminOnly: true },
   { key: 'requests', types: ['transfer_request', 'transfer_response', 'admin_request', 'request_response'], icon: UserPlus },
   // التقرير الأسبوعي وتنبيهات أداء الموظفين (للأدمن): الضغط عليها بيفتح التقرير المجمّع على الفترة المناسبة
@@ -32,7 +34,7 @@ export default function NotificationBell() {
   const tabs = TABS.filter(x => !x.adminOnly || isAdmin)
 
   const [items, setItems] = useState([])
-  const [counts, setCounts] = useState({ delays: 0, comments: 0, requests: 0, reports: 0 })   // غير المقروء لكل قسم
+  const [counts, setCounts] = useState({ delays: 0, content: 0, comments: 0, requests: 0, reports: 0 })   // غير المقروء لكل قسم
   const [tab, setTab] = useState('delays')
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [employee, setEmployee] = useState('all')   // 'all' | 'none' | اسم الموظف — فلتر تبويب التأخيرات (للأدمن)
@@ -141,7 +143,7 @@ export default function NotificationBell() {
   useEffect(() => {
     if (!open) return
     if ((counts[tab] || 0) > 0) return
-    const next = ['requests', 'reports', 'comments', 'delays'].find(k => tabs.some(x => x.key === k) && (counts[k] || 0) > 0)
+    const next = ['requests', 'content', 'reports', 'comments', 'delays'].find(k => tabs.some(x => x.key === k) && (counts[k] || 0) > 0)
     if (next && next !== tab) setTab(next)
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -180,6 +182,8 @@ export default function NotificationBell() {
 
   const openNotification = (n) => {
     markRead(n)
+    // تنبيه معاه مكان جوه البرنامج: بنفتحه على طول (مسار داخلي بس)
+    if (n.link && n.link.startsWith('/') && !n.link.startsWith('//')) { setOpen(false); navigate(n.link); return }
     if (n.type === 'comment_problem') { setOpen(false); navigate('/comments'); return }
     if (n.type === 'weekly_report' || n.type === 'agent_alert') {
       // الفترة اللي الإشعار عن (prev7 = آخر ٧ أيام كاملة) بيقراها التقرير المجمّع أول ما يفتح
@@ -245,6 +249,7 @@ export default function NotificationBell() {
     if (n.type === 'weekly_report') return <BarChart3 size={13} className="text-brand" />
     if (n.type === 'agent_alert') return <AlertTriangle size={13} className="text-amber-500" />
     if (n.type === 'comment_insight') return /🚀/.test(n.title || '') ? <TrendingUp size={13} className="text-success" /> : <BarChart3 size={13} className="text-brand" />
+    if (n.type === 'content_alert') return <Clapperboard size={13} className="text-brand" />
     if (n.type === 'system_alert') return <Server size={13} className={/✅/.test(n.title || '') ? 'text-success' : 'text-danger'} />
     if (n.type === 'comment_problem') return /الذكاء|لحد التكلفة/.test(n.title || '') ? <Bot size={13} className="text-amber-500" /> : <ShieldAlert size={13} className="text-danger" />
     if (n.type === 'transfer_response' || n.type === 'request_response') return <ArrowLeftRight size={13} className="text-fg-muted" />

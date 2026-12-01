@@ -1,6 +1,6 @@
 // نشر المحتوى: جدولة فيديوهات من فولدر النشر على Drive (للأدمن بس). هنا البيانات والطلبات، والعرض في components/content
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, Navigate } from 'react-router-dom'
+import { useNavigate, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { API_URL, apiFetch } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
@@ -23,6 +23,7 @@ export default function ContentScreen() {
   const { language } = useLanguage()
   const toast = useToast()
   const navigate = useNavigate()
+  const location = useLocation()                             // التنبيه بيفتح تبويب معين: /content?tab=team&member=hunter
   const [posts, setPosts] = useState([])
   const [sourceError, setSourceError] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -203,6 +204,6 @@ export default function ContentScreen() {
     <ContentView posts={shownPosts} browse={browse} sourceError={sourceError} health={health} loading={loading} disabled={disabled} error={error} busyId={busyId}
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
-      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} growth={growth} />
+      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} team={team} growth={growth} link={{ search: location.search, key: location.key }} />
   )
 }

@@ -10,9 +10,9 @@ import CompetitorsPanel from './CompetitorsPanel'
 
 const MEMBERS = [['manager', ClipboardList], ['script', PenLine], ['trend', Radar], ['audience', Users], ['planner', CalendarClock], ['hunter', Flame], ['competitors', Eye], ['hooks', FlaskConical], ['cover', Image]]
 
-export default function TeamView({ language, team, growth, browse }) {
+export default function TeamView({ language, team, growth, browse, initialMember }) {
   const { t } = useTranslation()
-  const [member, setMember] = useState('manager')
+  const [member, setMember] = useState(MEMBERS.some(([key]) => key === initialMember) ? initialMember : 'manager')
   const [topic, setTopic] = useState('')                   // موضوع جاي من صائد الفرص لكاتب الاسكريبت
   const open = (key) => { setTopic(''); setMember(key) }
   const write = (text) => { setTopic(text.slice(0, 300)); setMember('script') }
