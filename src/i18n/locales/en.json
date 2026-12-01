@@ -3082,6 +3082,7 @@
     },
     "noAngleBrackets": "YouTube does not allow < or > in the title or description.",
     "alwaysPublic": "Instagram is always public: every follower sees it at its time.",
+    "shortCover": "YouTube (Short): the cover is set on the video, but the channel's Shorts shelf shows a frame from the video itself. To make the cover appear there, put it as the first frame of the edit.",
     "summaryInstagram": "Instagram ({{format}}): we prepare it {{prepare}}; it goes live {{publish}}.",
     "summaryInstagramNow": "Instagram ({{format}}): we prepare it now; it goes live {{publish}}.",
     "blocked": {

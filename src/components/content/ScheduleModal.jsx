@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { X, ExternalLink, Check, Globe, Link2, Lock, CalendarPlus, Unplug, Eye } from 'lucide-react'
 import { cairoInputToIso, isoToCairoInput } from '../../lib/cairoTime'
 import { PLATFORMS, platformOf, MAX_CAPTION } from './platforms'
-import { formatFor, formatProblem, platformProblem, takenSlots, shapeOf, takesCover, coverFrame } from './publishFormats'
+import { formatFor, formatProblem, platformProblem, takenSlots, shapeOf, takesCover, coverFrame, youtubeKind } from './publishFormats'
 import { coverForPlatform } from './coverImage'
 import CoverStudio from './CoverStudio'
 import PublishAs from './PublishAs'
@@ -275,6 +275,9 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
               <>
                 {covered.length > 0 && <CoverStudio cover={cover} onChange={setCover} spots={spots} removeText={t('content.cover.remove')} />}
                 {covered.length > 0 && team && <CoverDesigner videoId={selected.id} topic={title} team={team} language={language} onUse={setCover} />}
+                {toYoutube && youtubeKind(selected).kind === 'short' && (
+                  <p className="flex items-start gap-1.5 rounded-xl bg-warning/10 px-3 py-2 text-[11px] font-semibold leading-relaxed text-warning"><Globe size={13} className="mt-0.5 shrink-0" />{t('content.shortCover')}</p>
+                )}
                 <div>
                   <span className={label}>{t('content.publishAs')}</span>
                   <PublishAs targets={targets} video={selected} formats={shapes} onFormat={(k, value) => setFormats(all => ({ ...all, [k]: value }))}
