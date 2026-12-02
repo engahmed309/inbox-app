@@ -39,9 +39,11 @@ export default function CommentsAutomation() {
   const toggle = async (a) => { setBusy(a.id); try { await call(`/comments/automations/${a.id}`, 'PUT', { enabled: !a.enabled }); await load() } catch (e) { toast.error(e.message) } finally { setBusy(null) } }
   const remove = async (a) => { if (!window.confirm(`تحذف أتمتة «${a.name}»؟ سجل طلباتها هيتحذف كمان.`)) return; setBusy(a.id); try { await call(`/comments/automations/${a.id}`, 'DELETE'); await load() } catch (e) { toast.error(e.message) } finally { setBusy(null) } }
   const backfill = async (a) => {
-    if (!window.confirm('هطبّق الأتمتة على التعليقات الموجودة على الفيديو ده (آخر 7 أيام) اللي بتطلب الرابط ولسه محدش ردّ عليها. تكمّل؟')) return
+    if (!window.confirm(a.kind === 'handoff'
+      ? `هطبّق الأتمتة على التعليقات الموجودة على البوست ده (آخر 7 أيام) اللي فيها ${(a.keywords || []).map(k => `«${k}»`).join(' أو ')} ولسه محدش ردّ عليها، وهيتبعتلهم رسالة خاصة فعلًا. تكمّل؟`
+      : 'هطبّق الأتمتة على التعليقات الموجودة على الفيديو ده (آخر 7 أيام) اللي بتطلب الرابط ولسه محدش ردّ عليها. تكمّل؟')) return
     setBusy(a.id)
-    try { const r = await call(`/comments/automations/${a.id}/backfill`, 'POST'); toast.success(`لقيت ${r.matched} تعليق بيطلب الرابط — اتحطّ ${r.queued} في الطابور${r.skipped ? ` (اتخطّيت ${r.skipped}: نفس الشخص أو اتعالج)` : ''}`); await load() }
+    try { const r = await call(`/comments/automations/${a.id}/backfill`, 'POST'); toast.success(`لقيت ${r.matched} تعليق مطابق — اتحطّ ${r.queued} في الطابور${r.skipped ? ` (اتخطّيت ${r.skipped}: نفس الشخص أو اتعالج)` : ''}`); await load() }
     catch (e) { toast.error(e.message) } finally { setBusy(null) }
   }
 
@@ -55,9 +57,14 @@ export default function CommentsAutomation() {
             <p className="text-sm font-bold text-fg flex items-center gap-2"><Zap size={16} className="text-brand" />أتمتة «رابط الحلقة»</p>
             <p className="text-[11px] text-fg-subtle mt-0.5 leading-relaxed">اختار فيديو أو ريل نزّلته (مقطع من حلقة يوتيوب مثلًا)، وحط رابط الحلقة. أي حد يعلّق على الفيديو ده يطلب الرابط بيتبعتله الرابط في رسالة خاصة، ويتردّ عليه علنيًا إنه يشوف رسايله. التعليقات المخالفة (سبام/إساءة) بتتفلتر زي ما هي.</p>
           </div>
-          <button onClick={() => setEditing({ platform: 'facebook', post_id: '', name: '', link_url: '', private_message: defaults?.private_message || '', public_replies: (defaults?.public_replies || []).join('\n'), fallback_public: defaults?.fallback_public || '', extra_keywords: '', enabled: true })}
-            className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-brand text-white"><Plus size={14} />أتمتة جديدة</button>
+          <div className="flex-shrink-0 flex flex-col gap-1.5">
+            <button onClick={() => setEditing({ kind: 'link', platform: 'facebook', post_id: '', name: '', link_url: '', private_message: defaults?.private_message || '', public_replies: (defaults?.public_replies || []).join('\n'), fallback_public: defaults?.fallback_public || '', extra_keywords: '', enabled: true })}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-brand text-white"><Plus size={14} />أتمتة رابط حلقة</button>
+            <button onClick={() => setEditing({ kind: 'handoff', platform: 'instagram', post_id: '', name: '', keywords: (defaults?.handoff?.keywords || ['عرض']).join('، '), private_message: defaults?.handoff?.private_message || '', public_replies: '', enabled: true })}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-brand/15 text-brand"><Plus size={14} />كلمة ← كول سنتر</button>
+          </div>
         </div>
+        <p className="text-[11px] text-fg-subtle leading-relaxed -mt-1">«كلمة ← كول سنتر»: أي حد يكتب كلمة معيّنة (مثلًا «عرض») في تعليق على بوست، بيوصله رسالة خاصة إن رسالته وصلت وهنبلغه بالتفاصيل، والمحادثة بتتفتح وتتوزع على فريق الكول سنتر.</p>
 
         {list === null && spinner}
         {list && !list.length && <div className="rounded-2xl border border-dashed border-surface-3 p-8 text-center text-xs text-fg-subtle">لسه مفيش أتمتة. دوس «أتمتة جديدة» واختار الفيديو.</div>}
@@ -73,7 +80,9 @@ export default function CommentsAutomation() {
                   <span className={`text-[10px] px-2 py-0.5 rounded-full ${a.enabled ? 'bg-success/15 text-success' : 'bg-surface-3 text-fg-subtle'}`}>{a.enabled ? 'شغّالة' : 'متوقفة'}</span>
                 </div>
                 <p className="text-[11px] text-fg-subtle mt-0.5 line-clamp-2">{a.post_label}</p>
-                <a href={a.link_url} target="_blank" rel="noreferrer" className="text-[11px] text-brand hover:underline inline-flex items-center gap-1 mt-0.5 break-all" dir="ltr"><ExternalLink size={11} />{a.link_url}</a>
+                {a.kind === 'handoff'
+                  ? <p className="text-[11px] text-brand mt-0.5">كلمة ← كول سنتر · الكلمات: {(a.keywords || []).join('، ')}</p>
+                  : <a href={a.link_url} target="_blank" rel="noreferrer" className="text-[11px] text-brand hover:underline inline-flex items-center gap-1 mt-0.5 break-all" dir="ltr"><ExternalLink size={11} />{a.link_url}</a>}
               </div>
             </div>
             <div className="mt-2.5 flex items-center gap-3 flex-wrap text-[12px] text-fg-muted">
@@ -87,7 +96,7 @@ export default function CommentsAutomation() {
             <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
               {a.post_permalink && <a href={a.post_permalink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] bg-brand/10 text-brand hover:bg-brand/20"><ExternalLink size={12} />افتح الفيديو</a>}
               <button disabled={busy === a.id} onClick={() => toggle(a)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] bg-surface-3 text-fg-muted hover:text-fg disabled:opacity-40">{a.enabled ? 'إيقاف' : 'تشغيل'}</button>
-              <button disabled={busy === a.id} onClick={() => setEditing({ ...a, public_replies: (a.public_replies || []).join('\n'), extra_keywords: (a.extra_keywords || []).join('، '), fallback_public: a.fallback_public || '' })} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] bg-surface-3 text-fg-muted hover:text-fg"><Pencil size={12} />تعديل</button>
+              <button disabled={busy === a.id} onClick={() => setEditing({ ...a, public_replies: (a.public_replies || []).join('\n'), extra_keywords: (a.extra_keywords || []).join('، '), keywords: (a.keywords || []).join('، '), link_url: a.link_url || '', fallback_public: a.fallback_public || '' })} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] bg-surface-3 text-fg-muted hover:text-fg"><Pencil size={12} />تعديل</button>
               <button disabled={busy === a.id || !a.enabled} onClick={() => backfill(a)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] bg-surface-3 text-fg-muted hover:text-fg disabled:opacity-40"><Play size={12} />طبّق على التعليقات السابقة</button>
               <button disabled={busy === a.id} onClick={() => remove(a)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] bg-surface-3 text-danger ms-auto"><Trash2 size={12} />حذف</button>
             </div>
@@ -116,12 +125,13 @@ export function Editor({ toast, call, defaults, initial, onClose, onSaved }) {
 
   const pickPost = (p) => set({ post_id: p.id, post_label: p.label, post_permalink: p.permalink, post_thumbnail: p.thumbnail, name: f.name || p.label.slice(0, 50) })
   const runTest = async () => {
-    try { setTestRes((await call('/comments/automations/test', 'POST', { text: testText, extra_keywords: f.extra_keywords })).match) } catch (e) { toast.error(e.message) }
+    try { setTestRes((await call('/comments/automations/test', 'POST', { text: testText, kind: f.kind, extra_keywords: f.extra_keywords, keywords: f.keywords })).match) } catch (e) { toast.error(e.message) }
   }
+  const handoff = f.kind === 'handoff'
   const save = async () => {
     setSaving(true)
     try {
-      const body = { platform: f.platform, post_id: f.post_id, post_label: f.post_label, post_permalink: f.post_permalink, post_thumbnail: f.post_thumbnail, name: f.name, link_url: f.link_url, private_message: f.private_message, public_replies: f.public_replies, fallback_public: f.fallback_public, extra_keywords: f.extra_keywords, enabled: f.enabled }
+      const body = { kind: f.kind || 'link', platform: f.platform, post_id: f.post_id, post_label: f.post_label, post_permalink: f.post_permalink, post_thumbnail: f.post_thumbnail, name: f.name, link_url: f.link_url, private_message: f.private_message, public_replies: f.public_replies, fallback_public: f.fallback_public, extra_keywords: f.extra_keywords, keywords: f.keywords, enabled: f.enabled }
       if (isEdit) await call(`/comments/automations/${f.id}`, 'PUT', body); else await call('/comments/automations', 'POST', body)
       toast.success('اتحفظت الأتمتة'); onSaved()
     } catch (e) { toast.error(e.message) } finally { setSaving(false) }
@@ -169,28 +179,39 @@ export function Editor({ toast, call, defaults, initial, onClose, onSaved }) {
         </div>
 
         <div className="bg-surface-2 border border-surface-3 rounded-2xl p-3.5 space-y-3">
-          <p className="text-[12px] font-semibold text-fg">٢) الرابط والرسايل</p>
-          <label className="block text-[11px] text-fg-muted">اسم الأتمتة<input value={f.name} onChange={e => set({ name: e.target.value })} className={`${field} mt-1`} placeholder="مثلًا: حلقة السكر مع د. فلان" /></label>
-          <label className="block text-[11px] text-fg-muted">رابط الحلقة<input dir="ltr" value={f.link_url} onChange={e => set({ link_url: e.target.value })} className={`${field} mt-1`} placeholder="https://youtu.be/…" /></label>
-          <label className="block text-[11px] text-fg-muted">الرسالة الخاصة (فيها <b>{'{link}'}</b> مكان الرابط، و<b>{'{ name}'}</b> الاسم الأول)
-            <textarea rows={4} value={f.private_message} onChange={e => set({ private_message: e.target.value })} className={`${field} mt-1 resize-none`} /></label>
-          <label className="block text-[11px] text-fg-muted">الرد العلني على التعليق (رد في كل سطر — بيتبدّلوا عشان ميتا ماتشوفش نفس الجملة)
-            <textarea rows={4} value={f.public_replies} onChange={e => set({ public_replies: e.target.value })} className={`${field} mt-1 resize-none`} /></label>
-          <label className="block text-[11px] text-fg-muted">لو الرسالة الخاصة اترفضت (عدّى 7 أيام أو الحساب مقفول) بننشر ده علنيًا
-            <textarea rows={2} value={f.fallback_public} onChange={e => set({ fallback_public: e.target.value })} className={`${field} mt-1 resize-none`} /></label>
-          <label className="block text-[11px] text-fg-muted">كلمات إضافية بتعتبر طلب لينك (اختياري — بفاصلة)
-            <input value={f.extra_keywords} onChange={e => set({ extra_keywords: e.target.value })} className={`${field} mt-1`} placeholder="مثلًا: فين اشوف الدكتور، قناة اليوتيوب" /></label>
-          <p className="text-[10px] text-fg-subtle">بيتعرّف تلقائيًا على: «رابط»، «لينك»، «الحلقة كاملة»، «فين الحلقة»، «ابغى الفيديو كامل»، «link»… في التعليقات القصيرة (أقل من 100 حرف).</p>
+          <p className="text-[12px] font-semibold text-fg">{handoff ? '٢) الكلمة والرسايل' : '٢) الرابط والرسايل'}</p>
+          <label className="block text-[11px] text-fg-muted">اسم الأتمتة<input value={f.name} onChange={e => set({ name: e.target.value })} className={`${field} mt-1`} placeholder={handoff ? 'مثلًا: عرض اليوم الوطني الإماراتي' : 'مثلًا: حلقة السكر مع د. فلان'} /></label>
+          {handoff ? (<>
+            <label className="block text-[11px] text-fg-muted">الكلمة اللي بتشغّل الأتمتة (بفاصلة لو أكتر من كلمة)
+              <input value={f.keywords} onChange={e => set({ keywords: e.target.value })} className={`${field} mt-1`} placeholder="عرض، عروض" /></label>
+            <p className="text-[10px] text-fg-subtle">بتتعرّف على الكلمة كاملة بأشكالها: «عرض»، «العرض»، «بالعرض»، «عرضكم». مش بتتلخبط مع «أعراض» أو «معرض». التعليقات الطويلة (أكتر من 120 حرف) مابتتحسبش.</p>
+            <label className="block text-[11px] text-fg-muted">الرسالة الخاصة (<b>{'{ name}'}</b> = الاسم الأول). بعدها المحادثة بتتفتح وتتوزع على الكول سنتر
+              <textarea rows={4} value={f.private_message} onChange={e => set({ private_message: e.target.value })} className={`${field} mt-1 resize-none`} /></label>
+            <label className="block text-[11px] text-fg-muted">رد علني على التعليق (اختياري — سيبه فاضي لو مش عايز رد علني، أو رد في كل سطر)
+              <textarea rows={2} value={f.public_replies} onChange={e => set({ public_replies: e.target.value })} className={`${field} mt-1 resize-none`} /></label>
+            <p className="text-[10px] text-fg-subtle">لو الرسالة الخاصة اترفضت (عدّى 7 أيام أو الحساب مقفول) التعليق بيرجع لفريق الكومنتات (أو بيتردّ علنيًا بواتساب الرسمي لو متسجّل).</p>
+          </>) : (<>
+            <label className="block text-[11px] text-fg-muted">رابط الحلقة<input dir="ltr" value={f.link_url} onChange={e => set({ link_url: e.target.value })} className={`${field} mt-1`} placeholder="https://youtu.be/…" /></label>
+            <label className="block text-[11px] text-fg-muted">الرسالة الخاصة (فيها <b>{'{link}'}</b> مكان الرابط، و<b>{'{ name}'}</b> الاسم الأول)
+              <textarea rows={4} value={f.private_message} onChange={e => set({ private_message: e.target.value })} className={`${field} mt-1 resize-none`} /></label>
+            <label className="block text-[11px] text-fg-muted">الرد العلني على التعليق (رد في كل سطر — بيتبدّلوا عشان ميتا ماتشوفش نفس الجملة)
+              <textarea rows={4} value={f.public_replies} onChange={e => set({ public_replies: e.target.value })} className={`${field} mt-1 resize-none`} /></label>
+            <label className="block text-[11px] text-fg-muted">لو الرسالة الخاصة اترفضت (عدّى 7 أيام أو الحساب مقفول) بننشر ده علنيًا
+              <textarea rows={2} value={f.fallback_public} onChange={e => set({ fallback_public: e.target.value })} className={`${field} mt-1 resize-none`} /></label>
+            <label className="block text-[11px] text-fg-muted">كلمات إضافية بتعتبر طلب لينك (اختياري — بفاصلة)
+              <input value={f.extra_keywords} onChange={e => set({ extra_keywords: e.target.value })} className={`${field} mt-1`} placeholder="مثلًا: فين اشوف الدكتور، قناة اليوتيوب" /></label>
+            <p className="text-[10px] text-fg-subtle">بيتعرّف تلقائيًا على: «رابط»، «لينك»، «الحلقة كاملة»، «فين الحلقة»، «ابغى الفيديو كامل»، «link»… في التعليقات القصيرة (أقل من 100 حرف).</p>
+          </>)}
         </div>
 
         <div className="bg-surface-2 border border-surface-3 rounded-2xl p-3.5">
           <p className="text-[12px] font-semibold text-fg mb-2">٣) جرّب (من غير ما يتبعت حاجة)</p>
-          <div className="flex gap-2"><input value={testText} onChange={e => { setTestText(e.target.value); setTestRes(null) }} onKeyDown={e => { if (e.key === 'Enter') runTest() }} className={field} placeholder="اكتب تعليق: «ممكن لينك الحلقة»" />
+          <div className="flex gap-2"><input value={testText} onChange={e => { setTestText(e.target.value); setTestRes(null) }} onKeyDown={e => { if (e.key === 'Enter') runTest() }} className={field} placeholder={handoff ? 'اكتب تعليق: «عرض»' : 'اكتب تعليق: «ممكن لينك الحلقة»'} />
             <button onClick={runTest} disabled={!testText.trim()} className="px-3 py-2 rounded-xl text-xs bg-surface-3 text-fg disabled:opacity-40 flex-shrink-0">جرّب</button></div>
-          {testRes !== null && <p className={`mt-2 text-[12px] flex items-center gap-1.5 ${testRes ? 'text-success' : 'text-fg-subtle'}`}>{testRes ? <><Check size={13} />هيتعامل كطلب لينك</> : <><X size={13} />مش طلب لينك — هيمشي على الرد العادي</>}</p>}
+          {testRes !== null && <p className={`mt-2 text-[12px] flex items-center gap-1.5 ${testRes ? 'text-success' : 'text-fg-subtle'}`}>{testRes ? <><Check size={13} />{handoff ? 'هيشغّل الأتمتة' : 'هيتعامل كطلب لينك'}</> : <><X size={13} />{handoff ? 'مش هيشغّل الأتمتة — هيمشي على الرد العادي' : 'مش طلب لينك — هيمشي على الرد العادي'}</>}</p>}
           <div className="mt-3 grid sm:grid-cols-2 gap-2 text-[12px]">
             <div className="rounded-xl bg-surface border border-surface-3 p-2.5"><p className="text-[10px] text-fg-subtle mb-1 flex items-center gap-1"><Send size={11} />الرسالة الخاصة (معاينة)</p><p className="text-fg whitespace-pre-wrap">{previewRender(f.private_message, f.link_url)}</p></div>
-            <div className="rounded-xl bg-surface border border-surface-3 p-2.5"><p className="text-[10px] text-fg-subtle mb-1">الرد العلني (معاينة)</p><p className="text-fg whitespace-pre-wrap">{previewRender(firstPublic, f.link_url)}</p></div>
+            <div className="rounded-xl bg-surface border border-surface-3 p-2.5"><p className="text-[10px] text-fg-subtle mb-1">الرد العلني (معاينة)</p><p className="text-fg whitespace-pre-wrap">{firstPublic ? previewRender(firstPublic, f.link_url) : <span className="text-fg-subtle">من غير رد علني</span>}</p></div>
           </div>
         </div>
 
@@ -198,7 +219,7 @@ export function Editor({ toast, call, defaults, initial, onClose, onSaved }) {
           <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={f.enabled} onChange={e => set({ enabled: e.target.checked })} />شغّالة أول ما تتحفظ</label>
           <span className="flex-1" />
           <button onClick={onClose} className="px-4 py-2 rounded-xl text-xs bg-surface-3 text-fg-muted">إلغاء</button>
-          <button onClick={save} disabled={saving || !f.post_id || !f.link_url || !f.name} className="px-5 py-2 rounded-xl text-xs font-medium bg-brand text-white disabled:opacity-40">{saving ? 'جاري الحفظ…' : 'حفظ'}</button>
+          <button onClick={save} disabled={saving || !f.post_id || !f.name || (handoff ? !String(f.keywords || '').trim() || !f.private_message : !f.link_url)} className="px-5 py-2 rounded-xl text-xs font-medium bg-brand text-white disabled:opacity-40">{saving ? 'جاري الحفظ…' : 'حفظ'}</button>
         </div>
       </div>
     </div>
