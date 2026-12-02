@@ -170,6 +170,7 @@ export default function ContentScreen() {
 
   // ─── لوحة الأداء ومراجعة الدكتور ───
   const loadPerformance = useCallback((platform, days, account) => request(`/content/performance?platform=${platform}&days=${days}${account ? `&account=${account}` : ''}`), [])
+  const loadTotal = useCallback((days) => request(`/content/performance/total?days=${days}`), [])
   const loadUsage = useCallback((month) => request(`/content/usage${month ? `?month=${month}` : ''}`), [])
   const loadPost = useCallback((id) => request(`/content/performance/items/${id}`), [])
   const [review, setReview] = useState({ queue: null, error: null, loading: true })
@@ -256,6 +257,6 @@ export default function ContentScreen() {
       language={language} now={now} onBack={() => navigate('/')} onRefresh={refresh} refreshing={refreshing} onCancel={cancel} onRetry={retry}
       onSubmit={submit} onUploadCover={uploadCover} onEdit={edit} loadVideo={loadVideo} accounts={accounts} loadThumbnail={loadThumbnail}
       hashtags={tagSets ? { sets: tagSets, save: saveTagSets, canEdit: !!access.manage } : null}
-      performance={{ loadPerformance, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} fixer={fixer} team={team} growth={growth} voice={voice} board={board} rules={rules} access={access} staff={staff} loadUsage={loadUsage} onSettings={() => navigate('/content/settings')} link={{ search: location.search, key: location.key }} />
+      performance={{ loadPerformance, loadTotal, loadPost, saveReview, review, loadReview, version }} reviewer={reviewer} fixer={fixer} team={team} growth={growth} voice={voice} board={board} rules={rules} access={access} staff={staff} loadUsage={loadUsage} onSettings={() => navigate('/content/settings')} link={{ search: location.search, key: location.key }} />
   )
 }

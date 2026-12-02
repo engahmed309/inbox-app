@@ -80,7 +80,7 @@ export default function PostPanel({ post, language, loadPost, saveReview, onSave
           </div>
           <p className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-surface px-3 py-2 text-xs leading-relaxed" dir="auto">{post.caption.trim() || t('content.perf.noCaption')}</p>
 
-          {(data?.post.twin || post.twin) && (() => {
+          {(data?.post.twin || post.twin) && (data?.post.total_views ?? post.total_views) != null && (() => {
             const twin = data?.post.twin || post.twin, total = data?.post.total_views ?? post.total_views
             return (
               <div className="rounded-xl border border-brand/40 bg-brand/10 px-3 py-2">

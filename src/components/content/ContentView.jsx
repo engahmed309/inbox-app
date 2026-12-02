@@ -110,7 +110,7 @@ export default function ContentView({ posts, browse, sourceError, sourceOffline,
           {!disabled && tab === 'usage' && <UsageView load={loadUsage} language={language} />}
           {!disabled && tab === 'reviewer' && <ReviewerView language={language} browse={browse} reviewer={reviewer} voice={voice} fixer={fixer} board={board} />}
           {!disabled && tab === 'performance' && (
-            <PerformanceView language={language} loadPerformance={performance.loadPerformance} loadPost={performance.loadPost}
+            <PerformanceView language={language} loadPerformance={performance.loadPerformance} loadTotal={performance.loadTotal} loadPost={performance.loadPost}
               saveReview={async (id, body) => { const saved = await performance.saveReview(id, body); reviewSaved(); return saved }}
               waiting={access.admin ? queueCounts : null} onOpenReview={() => setTab('review')} version={performance.version} />
           )}

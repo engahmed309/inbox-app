@@ -226,6 +226,7 @@ export const HELP = {
     watch: ['يوتيوب: إجماليات ومتوسطات بس لحد ما يوتيوب يوافق على التحليل الكامل.']
   },
   'perf.summary': { title: 'الملخص', what: 'أرقام الفترة اللي اخترتها، وجنب كل رقم التغيير عن الفترة اللي قبلها بنفس الطول.', watch: ['الأقدم خد وقت أطول يجمع أرقامه.'] },
+  'perf.total': { title: 'إجمالي كل المنصات', what: 'مجموع مشاهدات إنستجرام وفيسبوك وتيك توك في الفترة، وجنبه التغيير عن الفترة اللي قبلها بنفس الطول، وإسهام كل منصة، وأسبوع بأسبوع، وأكتر المنشورات مشاهدة.', how: ['اختار الفترة من فوق. الأرقام على نفس منشورات تبويب كل منصة (اللي أرقامها استقرت)، فتتطابق معاها.'], watch: ['كل منصة بتعد المشاهدة بطريقتها، فالرقم حجم تشغيل مش عدد ناس.', 'لو منصة متسجلة عندنا من وقت قريب بتظهر ملاحظة بتاريخ أول منشور، والمقارنة وقتها مش عادلة.', 'يوتيوب بيظهر لوحده تحت ومش داخل الإجمالي، لأن شروطه بتسمح بحساب أرقامه لوحدها بس.', 'منشورات آخر ٣ أيام مش محسوبة، وبتظهر في ملاحظة.'] },
   'perf.observations': { title: 'ملاحظات من الأرقام', what: 'جمل محسوبة بالكود: تأثير التخطي، والزحمة، وأوقات النشر، والمواضيع اللي بتتشارك أكتر.', watch: ['ارتباطات من أرقامنا، مش دليل إنها السبب. جرّبها وقيس.'] },
   'perf.trend': { title: 'أسبوع بأسبوع', what: 'رسمة للمعتاد أو الإجمالي أو عدد المنشورات أو التخطي أو متوسط المشاهدة.', how: ['غيّر المقياس من القايمة. الأسبوع بيبدأ السبت.'] },
   'perf.posts': { title: 'المنشورات', what: 'كل منشورات المدة بأرقامها.', how: ['رتّب ودوّر، ودوس على أي منشور للتفاصيل.'] },
@@ -251,7 +252,7 @@ export const REFERENCE = [
   { title: 'النشر', ids: ['tab.publish', 'publish.schedule', 'publish.hashtags', 'publish.cover', 'publish.calendar', 'publish.day', 'publish.edit', 'publish.network', 'publish.upcoming', 'publish.activity'] },
   { title: 'اللوحة', ids: ['tab.board', 'board.card'] },
   { title: 'مراجعة الفيديو', ids: ['tab.reviewer', 'reviewer.report', 'fixer', 'fixer.captions', 'reviewer.voice', 'reviewer.calibration'] },
-  { title: 'النمو والأداء', ids: ['tab.growth', 'growth.reach', 'tab.performance', 'perf.summary', 'perf.observations', 'perf.trend', 'perf.posts', 'perf.whatWorks', 'perf.post'] },
+  { title: 'النمو والأداء', ids: ['tab.growth', 'growth.reach', 'tab.performance', 'perf.total', 'perf.summary', 'perf.observations', 'perf.trend', 'perf.posts', 'perf.whatWorks', 'perf.post'] },
   { title: 'المتابعة والإعدادات', ids: ['tab.review', 'tab.usage', 'settings.team', 'settings.agents', 'settings.caps', 'settings.auto', 'settings.links', 'settings.usage'] }
 ]
 

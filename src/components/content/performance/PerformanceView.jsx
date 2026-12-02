@@ -1,21 +1,24 @@
 // لوحة الأداء: منصة واحدة في المرة — ملخص ومقارنة، ملاحظات، اتجاه أسبوعي، المنشورات (أحسن/أضعف/بحث)، وإيه اللي بينجح
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Search, TrendingUp, TrendingDown, Minus, Lightbulb, Info, ShieldAlert } from 'lucide-react'
+import { Search, TrendingUp, TrendingDown, Minus, Lightbulb, Info, ShieldAlert, Layers } from 'lucide-react'
 import { platformOf } from '../platforms'
 import { PERF_PLATFORMS, PERIODS, metricValue, compact, change, signedPercent, shortDate, matches, linkId } from './perfUtils'
 import { WeekBars, RankBars } from './Charts'
 import PostRow from './PostRow'
 import PostPanel from './PostPanel'
+import TotalView from './TotalView'
 import { dateTime, num } from '../contentUtils'
 import Help from '../help/Help'
 
 const GROUPS = ['skip', 'topics', 'openings', 'hours', 'lengths']
 const LIST = { best: 10, worst: 10 }
 
-export default function PerformanceView({ language, loadPerformance, loadPost, saveReview, onOpenReview, waiting, version }) {
+const ALL = 'all'                                             // تبويب الإجمالي على إنستجرام + فيسبوك + تيك توك
+
+export default function PerformanceView({ language, loadPerformance, loadTotal, loadPost, saveReview, onOpenReview, waiting, version }) {
   const { t } = useTranslation()
-  const [platform, setPlatform] = useState('instagram')
+  const [platform, setPlatform] = useState(ALL)
   const [days, setDays] = useState(28)
   const [state, setState] = useState({ key: null, data: null, error: null })
   const [open, setOpen] = useState(null)
@@ -25,20 +28,21 @@ export default function PerformanceView({ language, loadPerformance, loadPost, s
 
   useEffect(() => {
     let alive = true
-    loadPerformance(platform, days, wanted).then(data => alive && setState({ key, data, error: null }), err => alive && setState({ key, data: null, error: err.message }))
+    const request = platform === ALL ? loadTotal(days).then(data => ({ ...data, platform: ALL })) : loadPerformance(platform, days, wanted)
+    request.then(data => alive && setState({ key, data, error: null }), err => alive && setState({ key, data: null, error: err.message }))
     return () => { alive = false }
   }, [key, version])                                               // eslint-disable-line react-hooks/exhaustive-deps
 
   const loading = state.key !== key
   const data = state.data?.platform === platform ? state.data : null
-  const updateReview = (id, review) => setState(s => (s.data ? { ...s, data: { ...s.data, posts: s.data.posts.map(p => (p.id === id ? { ...p, review } : p)) } } : s))
+  const updateReview = (id, review) => setState(s => (s.data ? { ...s, data: { ...s.data, ...(s.data.posts ? { posts: s.data.posts.map(p => (p.id === id ? { ...p, review } : p)) } : { top: s.data.top.map(p => (p.id === id ? { ...p, review } : p)) }) } } : s))
 
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <div className="grid grid-cols-4 gap-1.5" role="tablist" aria-label={t('content.perf.platform')}>
-          {PERF_PLATFORMS.map(name => {
-            const item = platformOf(name)
+        <div className="grid grid-cols-5 gap-1.5" role="tablist" aria-label={t('content.perf.platform')}>
+          {[ALL, ...PERF_PLATFORMS].map(name => {
+            const item = name === ALL ? { Icon: Layers, color: undefined, name: t('content.perf.sumTab') } : platformOf(name)
             return (
               <button key={name} role="tab" aria-selected={platform === name} onClick={() => setPlatform(name)}
                 className={`flex flex-col items-center justify-center gap-1 rounded-2xl border py-2.5 sm:flex-row sm:gap-2 ${platform === name ? 'border-brand bg-brand/10 ring-1 ring-brand' : 'border-surface-3 bg-surface-2 hover:border-brand/50'}`}>
@@ -74,9 +78,13 @@ export default function PerformanceView({ language, loadPerformance, loadPost, s
 
       {state.error && !loading && <p role="alert" className="rounded-2xl bg-danger/10 px-4 py-3 text-center text-sm text-danger">{state.error}</p>}
       {loading && <p className="py-8 text-center text-sm text-fg-subtle">{t('content.loading')}</p>}
-      {!loading && data && (data.posts.length === 0 && !data.compared
-        ? <p className="rounded-2xl border border-dashed border-surface-3 px-4 py-10 text-center text-sm text-fg-subtle">{t('content.perf.empty')}</p>
-        : <Body key={key} data={data} days={days} language={language} onOpen={setOpen} />)}
+      {!loading && data && (platform === ALL
+        ? (data.total.posts === 0 && !data.total.fresh_posts
+          ? <p className="rounded-2xl border border-dashed border-surface-3 px-4 py-10 text-center text-sm text-fg-subtle">{t('content.perf.empty')}</p>
+          : <TotalView key={key} data={data} days={days} language={language} onOpen={setOpen} />)
+        : data.posts.length === 0 && !data.compared
+          ? <p className="rounded-2xl border border-dashed border-surface-3 px-4 py-10 text-center text-sm text-fg-subtle">{t('content.perf.empty')}</p>
+          : <Body key={key} data={data} days={days} language={language} onOpen={setOpen} />)}
 
       {open && <PostPanel key={open.id} post={open} language={language} loadPost={loadPost} saveReview={saveReview} onSaved={updateReview} onClose={() => setOpen(null)} />}
     </div>
