@@ -18,6 +18,7 @@ async function request(path, options) {
 }
 const OFFLINE = 'offline'
 const post = (path, body) => request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+const put = (path, method, body) => request(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
 
 export default function ContentScreen() {
   const { t } = useTranslation()
@@ -163,8 +164,18 @@ export default function ContentScreen() {
     check: (params) => request(`/content/planner/check?${new URLSearchParams(params)}`),
     opportunities: () => request('/content/opportunities'),
     competitors: {
-      list: () => request('/content/competitors'), add: (username) => post('/content/competitors', { username }),
-      refresh: () => post('/content/competitors/refresh'), remove: (id) => request(`/content/competitors/${id}`, { method: 'DELETE' })
+      list: (region) => request(`/content/competitors${region && region !== 'all' ? `?region=${region}` : ''}`), add: (username, extra) => post('/content/competitors', { username, ...extra }),
+      refresh: () => post('/content/competitors/refresh'), remove: (id) => request(`/content/competitors/${id}`, { method: 'DELETE' }),
+      update: (id, body) => put(`/content/competitors/${id}`, 'PATCH', body), task: (task, ref) => post('/content/competitors/tasks', { task, ref }),
+      goal: (body) => put('/content/competitors/goal', 'PUT', body),
+      experiment: {
+        create: (body) => post('/content/competitors/experiments', body), finish: (id, status) => put(`/content/competitors/experiments/${id}`, 'PATCH', { status }),
+        remove: (id) => request(`/content/competitors/experiments/${id}`, { method: 'DELETE' })
+      },
+      series: {
+        create: (body) => post('/content/competitors/series', body), update: (id, status) => put(`/content/competitors/series/${id}`, 'PATCH', { status }),
+        remove: (id) => request(`/content/competitors/series/${id}`, { method: 'DELETE' })
+      }
     }
   }), [])
 

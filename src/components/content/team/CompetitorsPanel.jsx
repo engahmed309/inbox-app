@@ -7,15 +7,17 @@ import { compact, shortDate } from '../performance/perfUtils'
 import { num, dateTime } from '../contentUtils'
 import { useContentAccess } from '../access'
 import Help from '../help/Help'
+import CompetitorInsights from './CompetitorInsights'
+import CompetitorPlan from './CompetitorPlan'
+import { REGIONS, LANGS, segment, field, useFormat } from './competitorUi'
 
 const DAY = 86400000
 const PERIODS = [7, 28, 90]
 const SORTS = ['followers', 'growth', 'views_total', 'per_week', 'likes', 'comments', 'views', 'engagement_rate', 'reach_ratio']
 const STANDING = ['followers', 'views_total', 'per_week', 'views', 'likes', 'comments', 'engagement_rate', 'reach_ratio']
 const POST_SORTS = ['vs_usual', 'likes', 'comments', 'views', 'recent']
-const VIEWS = ['accounts', 'posts', 'patterns']
-const segment = (on) => `rounded-lg px-3 py-1.5 text-[11px] font-bold ${on ? 'bg-surface text-brand shadow' : 'text-fg-muted'}`
-const field = 'rounded-lg border border-surface-3 bg-surface px-2 py-1.5 text-[11px] font-semibold text-fg outline-none focus:border-brand'
+const VIEWS = ['insights', 'accounts', 'posts', 'patterns', 'plan']
+const FILTERS = ['all', 'arab', ...REGIONS]
 
 // أرقام الحساب في المدة والنوع المختارين (محسوبة في السيرفر)
 const statsOf = (c, days, kind) => c.windows?.[days]?.[kind] || null
@@ -37,27 +39,32 @@ export default function CompetitorsPanel({ team, growth, language }) {
   const access = useContentAccess()                        // الإضافة والمسح لمدير المحتوى
   const [state, setState] = useState({ data: null, error: null, off: false })
   const [name, setName] = useState('')
+  const [addRegion, setAddRegion] = useState('')
+  const [addLang, setAddLang] = useState('')
   const [busy, setBusy] = useState(null)
   const [message, setMessage] = useState(null)
-  const [view, setView] = useState('accounts')
+  const [view, setView] = useState('insights')
+  const [seed, setSeed] = useState(null)                       // اكتشاف بيبعتنا لتبويب الخطة بنموذج متعبّي
+  const [region, setRegion] = useState('all')
   const [days, setDays] = useState(28)
   const [kind, setKind] = useState('all')
   const [sort, setSort] = useState('followers')
-  const load = useCallback(() => growth.competitors.list().then(
+  const load = useCallback(() => growth.competitors.list(region).then(
     data => setState({ data, error: null, off: false }),
     err => setState({ data: null, error: err.message, off: err.status === 404 })
-  ), [])                                                           // eslint-disable-line react-hooks/exhaustive-deps
+  ), [region])                                                     // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load() }, [load])
 
   const run = async (key, work) => {
     setBusy(key); setMessage(null)
     try { await work() } catch (err) { setMessage(err.message) } finally { setBusy(null); load() }
   }
+  const goTo = (next, nextSeed = null) => { setSeed(nextSeed); setView(next); window.scrollTo?.({ top: 0 }) }
   const add = (e) => {
     e.preventDefault()
     if (!name.trim()) return
     run('add', async () => {
-      const result = await growth.competitors.add(name.trim())
+      const result = await growth.competitors.add(name.trim(), { ...(addRegion ? { region: addRegion } : {}), ...(addLang ? { lang: addLang } : {}) })
       setName('')
       if (!result.ok) setMessage(result.permission ? t('content.competitors.needsPermission') : result.error)
     })
@@ -70,9 +77,17 @@ export default function CompetitorsPanel({ team, growth, language }) {
     <div className="space-y-3">
       <section className="space-y-2 rounded-3xl border border-surface-3 bg-surface-2 p-3 sm:p-4">
         <p className="text-[11px] leading-relaxed text-fg-muted">{t('content.competitors.intro')}</p>
-        {access.manage && <form onSubmit={add} className="flex gap-2">
-          <input value={name} onChange={e => setName(e.target.value)} dir="ltr" placeholder="@account" aria-label={t('content.competitors.add')} className="min-w-0 flex-1 rounded-xl border border-surface-3 bg-surface px-3 py-2.5 text-sm text-fg outline-none focus:border-brand" />
-          <button type="submit" disabled={busy === 'add' || !name.trim()} className="flex items-center gap-1 rounded-xl bg-brand px-4 text-xs font-bold text-white disabled:opacity-40"><Plus size={14} />{busy === 'add' ? t('content.saving') : t('content.competitors.add')}</button>
+        {access.manage && <form onSubmit={add} className="flex flex-wrap gap-2">
+          <input value={name} onChange={e => setName(e.target.value)} dir="ltr" placeholder="@account" aria-label={t('content.competitors.add')} className="min-w-0 flex-1 basis-40 rounded-xl border border-surface-3 bg-surface px-3 py-2.5 text-sm text-fg outline-none focus:border-brand" />
+          <select value={addRegion} onChange={e => setAddRegion(e.target.value)} aria-label={t('content.regions.label')} className={field}>
+            <option value="">{t('content.regions.none')}</option>
+            {REGIONS.map(r => <option key={r} value={r}>{t(`content.regions.${r}`)}</option>)}
+          </select>
+          <select value={addLang} onChange={e => setAddLang(e.target.value)} aria-label={t('content.regions.lang')} className={field}>
+            <option value="">{t('content.regions.lang')}</option>
+            {LANGS.map(l => <option key={l} value={l}>{t(`content.regions.langs.${l}`)}</option>)}
+          </select>
+          <button type="submit" disabled={busy === 'add' || !name.trim()} className="flex items-center gap-1 rounded-xl bg-brand px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40"><Plus size={14} />{busy === 'add' ? t('content.saving') : t('content.competitors.add')}</button>
         </form>}
         {message && <p role="alert" className="text-xs font-semibold text-danger" dir="auto">{message}</p>}
       </section>
@@ -92,14 +107,21 @@ export default function CompetitorsPanel({ team, growth, language }) {
         <>
           <section className="space-y-2 rounded-3xl border border-surface-3 bg-surface-2 p-3 sm:p-4" aria-label={t('content.competitors.filters')}>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-3 p-1" role="group" aria-label={t('content.competitors.view.label')}>
-                {VIEWS.map(value => <button key={value} type="button" onClick={() => setView(value)} aria-pressed={view === value} className={segment(view === value)}>{t(`content.competitors.view.${value}`)}</button>)}
+              <div className="flex flex-wrap gap-1 rounded-xl bg-surface-3 p-1" role="group" aria-label={t('content.competitors.view.label')}>
+                {VIEWS.map(value => <button key={value} type="button" onClick={() => { setSeed(null); setView(value) }} aria-pressed={view === value} className={segment(view === value)}>{t(`content.competitors.view.${value}`)}</button>)}
               </div>
               <span className="flex-1" />
               <Help id="competitors.board" />
               <button type="button" disabled={!!busy} onClick={() => run('refresh', () => growth.competitors.refresh())} className="flex items-center gap-1.5 text-[11px] font-bold text-brand disabled:opacity-40"><RefreshCw size={12} className={busy === 'refresh' ? 'animate-spin' : ''} />{t('content.competitors.refresh')}</button>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-1" role="group" aria-label={t('content.regions.label')}>
+              {FILTERS.filter(r => r === 'all' || (data.region_counts?.[r] ?? 0) > 0 || r === region).map(r => (
+                <button key={r} type="button" onClick={() => setRegion(r)} aria-pressed={region === r} className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${region === r ? 'border-brand bg-brand text-white' : 'border-surface-3 bg-surface text-fg-muted'}`}>
+                  {t(`content.regions.${r}`)}{data.region_counts ? ` · ${num(data.region_counts[r] ?? 0, language)}` : ''}
+                </button>
+              ))}
+            </div>
+            {view !== 'insights' && view !== 'plan' && <div className="flex flex-wrap items-center gap-2">
               <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-3 p-1" role="group" aria-label={t('content.perf.period')}>
                 {PERIODS.map(value => <button key={value} type="button" onClick={() => setDays(value)} aria-pressed={days === value} className={segment(days === value)}>{t('content.perf.days', { count: value, value: num(value, language) })}</button>)}
               </div>
@@ -113,14 +135,16 @@ export default function CompetitorsPanel({ team, growth, language }) {
                   </select>
                 </label>
               )}
-            </div>
+            </div>}
           </section>
 
+          {view === 'insights' && <CompetitorInsights data={data} growth={growth} access={access} language={language} onChanged={load} onGo={goTo} />}
+          {view === 'plan' && <CompetitorPlan data={data} growth={growth} access={access} language={language} seed={seed} onChanged={load} />}
           {view === 'accounts' && (
             <>
               <Standing data={data} days={days} kind={kind} language={language} />
               <Breakout posts={data.posts} language={language} />
-              <Accounts list={ranked} sort={sort} days={days} kind={kind} language={language} access={access} busy={busy} onRemove={(c) => window.confirm(t('content.competitors.confirmRemove', { name: c.username })) && run(c.id, () => growth.competitors.remove(c.id))} />
+              <Accounts list={ranked} sort={sort} days={days} kind={kind} language={language} access={access} busy={busy} onRegion={(c, value) => run(c.id, () => growth.competitors.update(c.id, { region: value }))} onRemove={(c) => window.confirm(t('content.competitors.confirmRemove', { name: c.username })) && run(c.id, () => growth.competitors.remove(c.id))} />
             </>
           )}
           {view === 'posts' && <Posts data={data} days={days} kind={kind} language={language} />}
@@ -132,17 +156,6 @@ export default function CompetitorsPanel({ team, growth, language }) {
       <AgentPanel agent="competitors" team={team} language={language} />
     </div>
   )
-}
-
-// تنسيق قيمة المقياس: النسب بعلامتها
-function useFormat(language) {
-  return (key, value) => {
-    if (value === null || value === undefined) return '—'
-    if (key === 'engagement_rate') return `${num(Number(value.toFixed(value < 1 ? 2 : 1)), language)}%`
-    if (key === 'reach_ratio') return `${num(Number(value.toFixed(2)), language)}×`
-    if (key === 'per_week') return num(value, language)
-    return compact(value, language)
-  }
 }
 
 // ترتيبنا بين المنافسين في المدة والنوع المختارين: رقمنا، مكاننا، ومين سبقناه ومين سابقنا (الأقرب)
@@ -277,7 +290,7 @@ function Stat({ label, value }) {
   )
 }
 
-function Accounts({ list, sort, days, kind, language, access, busy, onRemove }) {
+function Accounts({ list, sort, days, kind, language, access, busy, onRemove, onRegion }) {
   const { t } = useTranslation()
   const fmt = useFormat(language)
   const n = (v) => compact(v, language)
@@ -289,7 +302,14 @@ function Accounts({ list, sort, days, kind, language, access, busy, onRemove }) 
           <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-3 text-[11px] font-extrabold tabular-nums">{num(i + 1, language)}</span>
           <div className="min-w-0 flex-1">
             <h3 className="flex items-center gap-1.5 text-sm font-bold"><span className="truncate" dir="auto">{c.name}</span>{c.is_self && <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-[10px] font-extrabold text-white">{t('content.competitors.you')}</span>}</h3>
-            <a href={`https://www.instagram.com/${c.username}/`} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-[11px] text-brand hover:underline">@{c.username}</a>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <a href={`https://www.instagram.com/${c.username}/`} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-[11px] text-brand hover:underline">@{c.username}</a>
+              {!c.is_self && access.manage
+                ? <select value={c.region || ''} disabled={!!busy} onChange={e => onRegion(c, e.target.value)} aria-label={t('content.regions.label')} className="rounded-md border border-surface-3 bg-surface px-1 py-0.5 text-[10px] font-semibold text-fg-muted">
+                  <option value="">{t('content.regions.none')}</option>{REGIONS.map(r => <option key={r} value={r}>{t(`content.regions.${r}`)}</option>)}</select>
+                : c.region && <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[10px] font-semibold text-fg-muted">{t(`content.regions.${c.region}`)}</span>}
+              {c.lang && <span className="text-[10px] font-semibold uppercase text-fg-subtle">{c.lang}</span>}
+            </p>
           </div>
           {access.manage && !c.is_self && <button type="button" disabled={!!busy} aria-label={t('content.competitors.remove')} title={t('content.competitors.remove')} onClick={() => onRemove(c)} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-3 hover:text-danger"><Trash2 size={14} /></button>}
         </header>
