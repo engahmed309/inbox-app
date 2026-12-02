@@ -10,8 +10,10 @@ import Help from '../help/Help'
 
 const DAY = 86400000
 const PERIODS = [7, 28, 90]
-const SORTS = ['followers', 'growth', 'per_week', 'likes', 'comments', 'views']
+const SORTS = ['followers', 'growth', 'views_total', 'per_week', 'likes', 'comments', 'views', 'engagement_rate', 'reach_ratio']
+const STANDING = ['followers', 'views_total', 'per_week', 'views', 'likes', 'comments', 'engagement_rate', 'reach_ratio']
 const POST_SORTS = ['vs_usual', 'likes', 'comments', 'views', 'recent']
+const VIEWS = ['accounts', 'posts', 'patterns']
 const segment = (on) => `rounded-lg px-3 py-1.5 text-[11px] font-bold ${on ? 'bg-surface text-brand shadow' : 'text-fg-muted'}`
 const field = 'rounded-lg border border-surface-3 bg-surface px-2 py-1.5 text-[11px] font-semibold text-fg outline-none focus:border-brand'
 
@@ -90,8 +92,8 @@ export default function CompetitorsPanel({ team, growth, language }) {
         <>
           <section className="space-y-2 rounded-3xl border border-surface-3 bg-surface-2 p-3 sm:p-4" aria-label={t('content.competitors.filters')}>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-3 p-1" role="group" aria-label={t('content.competitors.view.label')}>
-                {['accounts', 'posts'].map(value => <button key={value} type="button" onClick={() => setView(value)} aria-pressed={view === value} className={segment(view === value)}>{t(`content.competitors.view.${value}`)}</button>)}
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-3 p-1" role="group" aria-label={t('content.competitors.view.label')}>
+                {VIEWS.map(value => <button key={value} type="button" onClick={() => setView(value)} aria-pressed={view === value} className={segment(view === value)}>{t(`content.competitors.view.${value}`)}</button>)}
               </div>
               <span className="flex-1" />
               <Help id="competitors.board" />
@@ -114,14 +116,154 @@ export default function CompetitorsPanel({ team, growth, language }) {
             </div>
           </section>
 
-          {view === 'accounts'
-            ? <Accounts list={ranked} sort={sort} days={days} kind={kind} language={language} access={access} busy={busy} onRemove={(c) => window.confirm(t('content.competitors.confirmRemove', { name: c.username })) && run(c.id, () => growth.competitors.remove(c.id))} />
-            : <Posts data={data} days={days} kind={kind} language={language} />}
+          {view === 'accounts' && (
+            <>
+              <Standing data={data} days={days} kind={kind} language={language} />
+              <Breakout posts={data.posts} language={language} />
+              <Accounts list={ranked} sort={sort} days={days} kind={kind} language={language} access={access} busy={busy} onRemove={(c) => window.confirm(t('content.competitors.confirmRemove', { name: c.username })) && run(c.id, () => growth.competitors.remove(c.id))} />
+            </>
+          )}
+          {view === 'posts' && <Posts data={data} days={days} kind={kind} language={language} />}
+          {view === 'patterns' && <><div className="flex items-center gap-1"><h2 className="text-sm font-bold">{t('content.competitors.view.patterns')}</h2><Help id="competitors.patterns" /></div><Patterns patterns={data.patterns} language={language} /></>}
         </>
       )}
 
       <div className="flex items-center gap-1 pt-2"><h2 className="text-sm font-bold">{t('content.competitors.analyst')}</h2><Help id="competitors.analyst" /></div>
       <AgentPanel agent="competitors" team={team} language={language} />
+    </div>
+  )
+}
+
+// تنسيق قيمة المقياس: النسب بعلامتها
+function useFormat(language) {
+  return (key, value) => {
+    if (value === null || value === undefined) return '—'
+    if (key === 'engagement_rate') return `${num(Number(value.toFixed(value < 1 ? 2 : 1)), language)}%`
+    if (key === 'reach_ratio') return `${num(Number(value.toFixed(2)), language)}×`
+    if (key === 'per_week') return num(value, language)
+    return compact(value, language)
+  }
+}
+
+// ترتيبنا بين المنافسين في المدة والنوع المختارين: رقمنا، مكاننا، ومين سبقناه ومين سابقنا (الأقرب)
+function Standing({ data, days, kind, language }) {
+  const { t } = useTranslation()
+  const fmt = useFormat(language)
+  const mine = data.standing?.[days]?.[kind]
+  if (!mine) return <p className="rounded-2xl border border-dashed border-surface-3 px-4 py-4 text-center text-xs text-fg-subtle">{t('content.competitors.standing.none')}</p>
+  const rows = [...STANDING, ...(mine.growth ? ['growth'] : [])].map(key => [key, mine[key]]).filter(([, row]) => row)
+  const lead = rows.filter(([, r]) => r.rank === 1).map(([key]) => t(`content.competitors.sort.${key}`))
+  const weak = rows.filter(([, r]) => r.of >= 4 && r.rank > r.of * 0.6).map(([key]) => t(`content.competitors.sort.${key}`))
+  const names = (list) => list.slice(0, 2).map(a => `@${a.username}`).join('، ')
+  return (
+    <section className="space-y-2 rounded-3xl border border-brand/40 bg-brand/5 p-3 sm:p-4" aria-label={t('content.competitors.standing.title')}>
+      <h2 className="flex items-center gap-1 text-sm font-bold">{t('content.competitors.standing.title')}<Help id="competitors.standing" /></h2>
+      {lead.length > 0 && <p className="text-xs font-semibold text-success">{t('content.competitors.standing.lead', { list: lead.join('، ') })}</p>}
+      {weak.length > 0 && <p className="text-xs font-semibold text-warning">{t('content.competitors.standing.weak', { list: weak.join('، ') })}</p>}
+      {data.followers_rank_week_ago && mine.followers && <p className="text-[11px] text-fg-muted">{t('content.competitors.standing.weekAgo', { was: num(data.followers_rank_week_ago, language), now: num(mine.followers.rank, language) })}</p>}
+      <ul className="space-y-1.5">
+        {rows.map(([key, r]) => (
+          <li key={key} className="rounded-xl bg-surface px-3 py-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs font-bold">{t(`content.competitors.sort.${key}`)}</span>
+              <span className="text-xs tabular-nums"><b className="text-sm font-extrabold">{fmt(key, r.value)}</b> · <span className={r.rank === 1 ? 'font-bold text-success' : 'text-fg-muted'}>{t('content.competitors.standing.rank', { rank: num(r.rank, language), of: num(r.of, language) })}</span></span>
+            </div>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-fg-muted">
+              {r.ahead.length > 0 && <span>{t('content.competitors.standing.ahead')} <bdi dir="ltr" className="font-semibold text-fg">{names(r.ahead)}</bdi>{r.ahead.length > 2 ? ` +${num(r.ahead.length - 2, language)}` : ''}</span>}
+              {r.ahead.length > 0 && r.behind.length > 0 && ' · '}
+              {r.behind.length > 0 && <span>{t('content.competitors.standing.behind')} <bdi dir="ltr" className="font-semibold text-fg">{names(r.behind)}</bdi>{r.behind.length > 2 ? ` +${num(r.behind.length - 2, language)}` : ''}</span>}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[10px] leading-relaxed text-fg-subtle">{t('content.competitors.standing.basis')}</p>
+    </section>
+  )
+}
+
+// ريلز المنافسين اللي انفجرت الأسبوع ده (٢٫٥ ضعف معتاد صاحبها أو أكتر)، من غير اللي فيها ادعاء طبي
+function Breakout({ posts, language }) {
+  const { t } = useTranslation()
+  const list = posts.filter(p => !p.is_self && !p.flag && p.kind === 'reel' && p.vs_usual >= 2.5 && Date.now() - new Date(p.published_at).getTime() <= 7 * DAY).sort((a, b) => b.vs_usual - a.vs_usual).slice(0, 3)
+  if (!list.length) return null
+  return (
+    <section className="space-y-1.5 rounded-3xl border border-surface-3 bg-surface-2 p-3 sm:p-4">
+      <h2 className="text-sm font-bold">{t('content.competitors.breakout.title')}</h2>
+      <ul className="space-y-1.5">
+        {list.map(p => (
+          <li key={p.id} className="rounded-xl bg-surface px-3 py-2">
+            <p className="line-clamp-2 text-xs [overflow-wrap:anywhere]" dir="auto">{p.caption || t('content.perf.noCaption')}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[10px] text-fg-subtle">
+              <bdi dir="ltr" className="font-bold text-fg-muted">@{p.username}</bdi>
+              <span className="font-bold text-success">{t('content.competitors.vsTheirs', { value: num(p.vs_usual, language) })}</span>
+              {p.views !== null && <span>{t('content.perf.metric.views')} {compact(p.views, language)}</span>}
+              {p.permalink && <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-bold text-brand hover:underline"><ExternalLink size={10} />{t('content.competitors.open')}</a>}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// أنماط المحتوى (آخر ٩٠ يوم): عندهم مقابل عندنا. × = كام ضعف معتاد صاحب المنشور
+function Patterns({ patterns, language }) {
+  const { t } = useTranslation()
+  if (!patterns || patterns.comp_posts === 0) return <p className="rounded-2xl border border-dashed border-surface-3 px-4 py-8 text-center text-sm text-fg-subtle">{t('content.competitors.found.empty')}</p>
+  const cell = (side) => (side.posts ? `${num(side.posts, language)} · ${side.vs_usual !== null ? t('content.competitors.found.times', { x: num(side.vs_usual, language) }) : '—'}` : '—')
+  const groups = [
+    ['topics', (k) => t(`content.perf.group.topics.${k}`)], ['openings', (k) => t(`content.perf.group.openings.${k}`)], ['hours', (k) => t(`content.perf.group.hours.${k}`)],
+    ['dialects', (k) => t(`content.competitors.dialect.${k}`)], ['hashtags', (k) => `#${k}`]
+  ].filter(([name]) => patterns[name]?.length)
+  const card = 'rounded-3xl border border-surface-3 bg-surface-2 p-3 sm:p-4'
+  return (
+    <div className="space-y-3">
+      <p className="text-[11px] leading-relaxed text-fg-muted">{t('content.competitors.found.note', { comp: num(patterns.comp_posts, language), self: num(patterns.self_posts, language) })}</p>
+      {patterns.gaps.length > 0 && (
+        <section className="space-y-1.5 rounded-3xl border border-success/40 bg-success/10 p-3 text-xs leading-relaxed sm:p-4">
+          <h3 className="font-extrabold text-success">{t('content.competitors.found.gaps')}</h3>
+          <ul className="space-y-1">
+            {patterns.gaps.map(g => <li key={g.key}>{t('content.competitors.found.gapLine', { topic: t(`content.perf.group.topics.${g.key}`), accounts: num(g.comp.accounts, language), x: num(g.comp.vs_usual, language), ours: num(g.self.posts, language) })}</li>)}
+          </ul>
+        </section>
+      )}
+      {patterns.series.length > 0 && (
+        <section className={card}>
+          <h3 className="mb-2 text-xs font-extrabold">{t('content.competitors.found.series')}</h3>
+          <ul className="space-y-1.5">
+            {patterns.series.map(s => (
+              <li key={`${s.username}-${s.phrase}`} className="rounded-xl bg-surface px-3 py-2 text-xs">
+                <p className="font-semibold" dir="auto">«{s.phrase}…»</p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-fg-subtle">
+                  <bdi dir="ltr" className="font-bold text-fg-muted">@{s.username}{s.is_self ? ` (${t('content.competitors.you')})` : ''}</bdi>
+                  <span>{t('content.competitors.found.posts', { n: num(s.posts, language) })}</span>
+                  {s.vs_usual !== null && <span className={`font-bold ${s.vs_usual >= 1.5 ? 'text-success' : s.vs_usual <= 0.6 ? 'text-danger' : ''}`}>{t('content.competitors.found.times', { x: num(s.vs_usual, language) })}</span>}
+                  {s.views !== null && <span>{t('content.perf.metric.views')} {compact(s.views, language)}</span>}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {groups.map(([name, label]) => (
+        <section key={name} className={card}>
+          <h3 className="mb-2 text-xs font-extrabold">{t(`content.competitors.found.${name}`)}</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead><tr className="text-fg-subtle"><th className="py-1 text-start font-semibold" /><th className="py-1 text-end font-semibold">{t('content.competitors.found.them')}</th><th className="py-1 text-end font-semibold">{t('content.competitors.found.us')}</th></tr></thead>
+              <tbody>
+                {patterns[name].map(row => (
+                  <tr key={row.key} className="border-t border-surface-3">
+                    <td className="py-1 font-semibold" dir="auto">{label(row.key)}{name === 'hashtags' && <span className="ms-1 text-[10px] font-normal text-fg-subtle">({t('content.competitors.found.accounts', { n: num(row.comp.accounts, language) })})</span>}</td>
+                    <td className="py-1 text-end tabular-nums">{cell(row.comp)}</td>
+                    <td className="py-1 text-end tabular-nums text-brand">{cell(row.self)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
     </div>
   )
 }
@@ -137,18 +279,19 @@ function Stat({ label, value }) {
 
 function Accounts({ list, sort, days, kind, language, access, busy, onRemove }) {
   const { t } = useTranslation()
+  const fmt = useFormat(language)
   const n = (v) => compact(v, language)
   return list.map((c, i) => {
     const w = statsOf(c, days, kind)
     return (
-      <section key={c.id} className="rounded-3xl border border-surface-3 bg-surface-2 p-3 sm:p-4">
+      <section key={c.id} className={`rounded-3xl border bg-surface-2 p-3 sm:p-4 ${c.is_self ? 'border-brand ring-1 ring-brand' : 'border-surface-3'}`}>
         <header className="flex items-start gap-2">
           <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-3 text-[11px] font-extrabold tabular-nums">{num(i + 1, language)}</span>
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-sm font-bold" dir="auto">{c.name}</h3>
+            <h3 className="flex items-center gap-1.5 text-sm font-bold"><span className="truncate" dir="auto">{c.name}</span>{c.is_self && <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-[10px] font-extrabold text-white">{t('content.competitors.you')}</span>}</h3>
             <a href={`https://www.instagram.com/${c.username}/`} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-[11px] text-brand hover:underline">@{c.username}</a>
           </div>
-          {access.manage && <button type="button" disabled={!!busy} aria-label={t('content.competitors.remove')} title={t('content.competitors.remove')} onClick={() => onRemove(c)} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-3 hover:text-danger"><Trash2 size={14} /></button>}
+          {access.manage && !c.is_self && <button type="button" disabled={!!busy} aria-label={t('content.competitors.remove')} title={t('content.competitors.remove')} onClick={() => onRemove(c)} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-3 hover:text-danger"><Trash2 size={14} /></button>}
         </header>
         {c.status !== 'ok' && <p className="mt-1 text-[11px] font-semibold text-warning" dir="auto">{c.status === 'needs_permission' ? t('content.competitors.needsPermission') : c.error || t('content.competitors.waiting')}</p>}
         {c.followers !== null && (
@@ -165,6 +308,9 @@ function Accounts({ list, sort, days, kind, language, access, busy, onRemove }) 
               <Stat label={t('content.competitors.typical', { metric: t('content.perf.metric.likes') })} value={n(w.likes)} />
               <Stat label={t('content.competitors.typical', { metric: t('content.perf.metric.comments') })} value={n(w.comments)} />
               <Stat label={t('content.competitors.typical', { metric: t('content.perf.metric.views') })} value={n(w.views)} />
+              <Stat label={t('content.competitors.sort.views_total')} value={n(w.views_total)} />
+              <Stat label={t('content.competitors.sort.engagement_rate')} value={fmt('engagement_rate', w.engagement_rate)} />
+              <Stat label={t('content.competitors.sort.reach_ratio')} value={fmt('reach_ratio', w.reach_ratio)} />
             </div>
             {statsOf(c, days, 'all')?.posts > 0 && w.posts === 0 && <p className="mt-1 text-[10px] text-fg-subtle">{t('content.competitors.noneOfKind')}</p>}
             {c.windows[days].capped && <p className="mt-1 text-[10px] text-warning">{t('content.competitors.capped')}</p>}
@@ -221,7 +367,7 @@ function Posts({ data, days, kind, language }) {
         <label className="flex items-center gap-1.5 text-[11px] text-fg-muted">{t('content.competitors.account')}
           <select value={account} onChange={e => { setAccount(e.target.value); setLimit(20) }} className={`${field} max-w-[11rem]`}>
             <option value="">{t('content.competitors.allAccounts')}</option>
-            {data.competitors.map(c => <option key={c.id} value={c.id}>@{c.username}</option>)}
+            {data.competitors.map(c => <option key={c.id} value={c.id}>@{c.username}{c.is_self ? ` (${t('content.competitors.you')})` : ''}</option>)}
           </select>
         </label>
         <label className="flex items-center gap-1.5 text-[11px] text-fg-muted">{t('content.perf.by')}
