@@ -129,6 +129,12 @@ export const HELP = {
     cost: 'قراءة الأرقام مجانية.',
     who: 'إضافة وشيل الحسابات: مدير المحتوى أو الأدمن.'
   },
+  'competitors.board': {
+    title: 'ترتيب المنافسين وفلاترهم',
+    what: 'الحسابات مترتبة من الأعلى للأقل حسب المقياس اللي تختاره: المتابعين، أو نمو الأسبوع، أو عدد المنشورات في الأسبوع، أو المعتاد من اللايكات والتعليقات والمشاهدات. وعرض «المنشورات» بيجمع منشورات كل المنافسين في قايمة واحدة.',
+    how: ['اختار المدة (٧ أو ٢٨ أو ٩٠ يوم) ونوع المنشور (الكل أو ريلز).', 'في «المنشورات» تقدر تختار حساب، وترتب باللايكات أو التعليقات أو المشاهدات أو «الأعلى من معتاد صاحبه»، وتدوّر في الكابشن، وتخفي المنشورات اللي فيها ادعاء طبي.'],
+    watch: ['المعتاد = الوسيط لمنشورات الحساب في المدة، فمنشور واحد كبير ما بيغيّرهوش.', 'بنخزّن آخر ٣٠ منشور لكل حساب بس: الحساب اللي بينشر كتير ممكن مدته مش كاملة وبتظهر ملاحظة.', 'المشاهدات مش متاحة لكل الحسابات، فبتظهر شرطة بدل الرقم.', 'الأرقام من ميتا عامة، وتتحدث مرة في اليوم أو لما تدوس «حدّث دلوقتي».']
+  },
   'competitors.analyst': {
     title: 'محلل المنافسين',
     what: 'AI بيقرا كابشنات أعلى منشورات المنافسين (أو نص تلزقه من أي منصة) ويطلّع الأنماط المتكررة، وأفكار أصلية لينا، واللي مايناسبناش.',
@@ -248,7 +254,7 @@ export const HELP = {
 
 // ترتيب المرجع في الدليل
 export const REFERENCE = [
-  { title: 'فريق المحتوى: كل موظف بيعمل إيه', ids: ['tab.team', 'member.manager', 'member.script', 'member.trend', 'member.audience', 'member.planner', 'member.hunter', 'member.competitors', 'competitors.analyst', 'member.hooks', 'rules', 'member.cover', 'member.clips'] },
+  { title: 'فريق المحتوى: كل موظف بيعمل إيه', ids: ['tab.team', 'member.manager', 'member.script', 'member.trend', 'member.audience', 'member.planner', 'member.hunter', 'member.competitors', 'competitors.board', 'competitors.analyst', 'member.hooks', 'rules', 'member.cover', 'member.clips'] },
   { title: 'النشر', ids: ['tab.publish', 'publish.schedule', 'publish.hashtags', 'publish.cover', 'publish.calendar', 'publish.day', 'publish.edit', 'publish.network', 'publish.upcoming', 'publish.activity'] },
   { title: 'اللوحة', ids: ['tab.board', 'board.card'] },
   { title: 'مراجعة الفيديو', ids: ['tab.reviewer', 'reviewer.report', 'fixer', 'fixer.captions', 'reviewer.voice', 'reviewer.calibration'] },
