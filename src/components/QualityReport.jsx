@@ -244,7 +244,7 @@ function ReportBody({ data, print, onExport, exporting }) {
             <thead><tr><th className={th}>العميل</th><th className={th}>الدولة</th><th className={th}>المشكلة</th><th className={th}>الحالة</th><th className={th}>معالجة الموظفة</th></tr></thead>
             <tbody>{fb.cases.slice(0, print ? 60 : 30).map(c => (
               <tr key={c.conv_id}>
-                <td className={`${td} font-medium whitespace-nowrap`}>{c.urgent && <AlertTriangle size={11} className="inline me-1" style={{ color: RED }} />}{c.name}</td>
+                <td className={`${td} font-medium whitespace-nowrap`}>{c.urgent && <AlertTriangle size={11} className="inline me-1" style={{ color: RED }} />}<bdi dir="ltr">{c.name}</bdi></td>
                 <td className={td}>{c.country || '—'}</td>
                 <td className={td}>{c.issue || '—'}</td>
                 <td className={td} style={{ color: c.resolution === 'unresolved' ? RED : undefined }}>{RESOLUTION_AR[c.resolution] || '—'}</td>
