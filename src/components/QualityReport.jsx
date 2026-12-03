@@ -67,6 +67,7 @@ const td = 'py-2 px-2 border-b border-surface-3/60 text-fg align-top'
 
 function ReportBody({ data, print, onExport, exporting }) {
   const f = data.funnel, fb = data.feedback, n = data.narrative, prev = data.previous
+  const channelScope = data.scope === 'channel'   // كل عملاء رقم الجودة (مش حجوزات الكول سنتر)
   const hasAnalysis = fb.analyzed > 0 || fb.media_only > 0
   const narrativeTopic = (key) => n?.topics?.find(t => t.key === key)
   const answered = fb.analyzed   // ردّوا بكلام قابل للتقييم
@@ -81,7 +82,7 @@ function ReportBody({ data, print, onExport, exporting }) {
         <header className="border-b-2 border-surface-3 pb-3 mb-2">
           <p className="text-[11px] text-fg-subtle">عيادة الدكتور محمد سعيد · رقم الجودة ({data.channel?.name})</p>
           <h1 className="text-2xl font-bold text-fg mt-1">تقرير الجودة الشهري — {monthTitle(data.month)}</h1>
-          <p className="text-[11px] text-fg-subtle mt-1">تاريخ الإصدار: {new Date(data.generated_at).toLocaleDateString('ar-EG-u-nu-latn')} · {data.include_renewals ? 'الفئة: حجوزات الكول سنتر والتجديدات' : 'الفئة: حجوزات الكول سنتر'}</p>
+          <p className="text-[11px] text-fg-subtle mt-1">تاريخ الإصدار: {new Date(data.generated_at).toLocaleDateString('ar-EG-u-nu-latn')} · {channelScope ? 'الفئة: كل عميل تواصل معه رقم الجودة خلال الشهر' : data.include_renewals ? 'الفئة: حجوزات الكول سنتر والتجديدات' : 'الفئة: حجوزات الكول سنتر'}</p>
         </header>
       )}
 
@@ -97,12 +98,16 @@ function ReportBody({ data, print, onExport, exporting }) {
       )}
 
       {/* ١) حجوزات الكول سنتر وتغطية المتابعة */}
-      <Card title="١ — حجوزات الكول سنتر وإحصائيات متابعة العملاء" hint={`الفئة المستهدفة: كل عميل حوّله الكول سنتر لـ«تم الحجز» في ${monthTitle(data.month)}${data.include_renewals ? ' (وكذلك التجديدات)' : ''}، كل عميل مرة واحدة. محادثة العميل على رقم الجودة منفصلة عن محادثته مع الكول سنتر، فبنطابقها برقم الهاتف.`}>
+      <Card title={channelScope ? '١ — عملاء رقم الجودة وإحصائيات الردود' : '١ — حجوزات الكول سنتر وإحصائيات متابعة العملاء'} hint={channelScope ? `الفئة: كل عميل بدأ رقم الجودة معاه محادثة في ${monthTitle(data.month)} (أول رسالة منّا في الشهر)، كل عميل مرة واحدة، بغض النظر عن مصدره. «ردّوا» = كتب العميل بعد رسالتنا.` : `الفئة المستهدفة: كل عميل حوّله الكول سنتر لـ«تم الحجز» في ${monthTitle(data.month)}${data.include_renewals ? ' (وكذلك التجديدات)' : ''}، كل عميل مرة واحدة. محادثة العميل على رقم الجودة منفصلة عن محادثته مع الكول سنتر، فبنطابقها برقم الهاتف.`}>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
           {[
-            ['حجوزات الكول سنتر (المطلوب متابعتهم)', fmt(f.should), `${f.new_count} حجز${f.renewal_count ? ` · ${f.renewal_count} تجديد` : ''}`, null],
-            ['اتبعتلهم من رقم الجودة', fmt(f.contacted), <>{pc(f.contacted_pct)} من المطلوب<Delta cur={f.contacted_pct} prev={prev?.funnel?.contacted_pct} /></>, null],
-            ['لم يتم التواصل معهم', fmt(f.not_contacted), `${fmt(f.reachable_not_contacted)} عندهم واتساب · ${fmt(f.no_phone)} بدون رقم`, null],
+            ...(channelScope
+              ? [['اتكلمنا معاهم من رقم الجودة', fmt(f.contacted), `${fmt(f.should)} عميل في ${monthTitle(data.month)}`, null]]
+              : [
+                ['حجوزات الكول سنتر (المطلوب متابعتهم)', fmt(f.should), `${f.new_count} حجز${f.renewal_count ? ` · ${f.renewal_count} تجديد` : ''}`, null],
+                ['اتبعتلهم من رقم الجودة', fmt(f.contacted), <>{pc(f.contacted_pct)} من المطلوب<Delta cur={f.contacted_pct} prev={prev?.funnel?.contacted_pct} /></>, null],
+                ['لم يتم التواصل معهم', fmt(f.not_contacted), `${fmt(f.reachable_not_contacted)} عندهم واتساب · ${fmt(f.no_phone)} بدون رقم`, null]
+              ]),
             ['ردّوا', fmt(f.replied), <>{pc(f.replied_pct)} ممّن اتبعتلهم<Delta cur={f.replied_pct} prev={prev?.funnel?.replied_pct} /></>, null],
             ['تم التواصل ومردّوش', fmt(f.not_replied), 'ممكن نعيد التواصل معهم', null],
             ['تقييم إيجابي', hasAnalysis ? fmt(fb.positive) : '—', hasAnalysis ? <>{pc(positivePct)} ممّن قيّموا<Delta cur={positivePct} prev={prevPositivePct} /></> : 'يظهر بعد التحليل', null],
@@ -115,16 +120,16 @@ function ReportBody({ data, print, onExport, exporting }) {
             </div>
           ))}
         </div>
-        <Bar parts={[{ l: 'ردّوا', v: f.replied, c: GREEN }, { l: 'مردّوش', v: f.not_replied, c: AMBER }, { l: 'لم يتم التواصل', v: f.not_contacted, c: GRAY }]} />
+        <Bar parts={[{ l: 'ردّوا', v: f.replied, c: GREEN }, { l: 'مردّوش', v: f.not_replied, c: AMBER }, ...(channelScope ? [] : [{ l: 'لم يتم التواصل', v: f.not_contacted, c: GRAY }])]} />
         <div className="flex gap-3 flex-wrap text-[10px] text-fg-muted mt-1.5">
           <span><i className="inline-block w-2 h-2 rounded-full me-1" style={{ background: GREEN }} />ردّوا</span>
           <span><i className="inline-block w-2 h-2 rounded-full me-1" style={{ background: AMBER }} />تم التواصل ومردّوش</span>
-          <span><i className="inline-block w-2 h-2 rounded-full me-1" style={{ background: GRAY }} />لم يتم التواصل</span>
+          {!channelScope && <span><i className="inline-block w-2 h-2 rounded-full me-1" style={{ background: GRAY }} />لم يتم التواصل</span>}
         </div>
 
         {!print && onExport && (
           <div className="flex gap-2 flex-wrap mt-4">
-            <button onClick={() => onExport('not_contacted')} disabled={!!exporting || !f.reachable_not_contacted} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-surface-3 text-fg hover:bg-surface-3/70 disabled:opacity-40"><Download size={13} />أرقام اللي ماتكلمناش معاهم ({fmt(f.reachable_not_contacted)}) — CSV</button>
+            {!channelScope && <button onClick={() => onExport('not_contacted')} disabled={!!exporting || !f.reachable_not_contacted} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-surface-3 text-fg hover:bg-surface-3/70 disabled:opacity-40"><Download size={13} />أرقام اللي ماتكلمناش معاهم ({fmt(f.reachable_not_contacted)}) — CSV</button>}
             <button onClick={() => onExport('not_replied')} disabled={!!exporting || !f.not_replied} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-surface-3 text-fg hover:bg-surface-3/70 disabled:opacity-40"><Download size={13} />أرقام اللي مردّوش ({fmt(f.not_replied)}) — CSV</button>
           </div>
         )}
@@ -144,14 +149,14 @@ function ReportBody({ data, print, onExport, exporting }) {
         <table className="w-full text-[11px] mt-4">
           <thead><tr><th className={th}>البند</th><th className={th}>العدد</th><th className={th}>ملاحظة</th></tr></thead>
           <tbody>
-            <tr><td className={td}>لم يتم التواصل معهم</td><td className={td}>{fmt(f.not_contacted)}</td><td className={td}>{fmt(f.reachable_not_contacted)} عندهم رقم واتساب ولم نتواصل معهم، و{fmt(f.no_phone)} من غير رقم واتساب (فيسبوك/إنستجرام/تيليجرام) فلا يمكن الوصول لهم من هذا الرقم</td></tr>
-            <tr><td className={td}>المدة من الحجز لأول تواصل</td><td className={td}>{f.median_days_to_contact != null ? `${f.median_days_to_contact} يوم` : '—'}</td><td className={td}>الوسيط · وفي 90% من الحالات خلال {f.p90_days_to_contact != null ? `${f.p90_days_to_contact} يوم` : '—'}</td></tr>
+            {!channelScope && <tr><td className={td}>لم يتم التواصل معهم</td><td className={td}>{fmt(f.not_contacted)}</td><td className={td}>{fmt(f.reachable_not_contacted)} عندهم رقم واتساب ولم نتواصل معهم، و{fmt(f.no_phone)} من غير رقم واتساب (فيسبوك/إنستجرام/تيليجرام) فلا يمكن الوصول لهم من هذا الرقم</td></tr>}
+            {!channelScope && <tr><td className={td}>المدة من الحجز لأول تواصل</td><td className={td}>{f.median_days_to_contact != null ? `${f.median_days_to_contact} يوم` : '—'}</td><td className={td}>الوسيط · وفي 90% من الحالات خلال {f.p90_days_to_contact != null ? `${f.p90_days_to_contact} يوم` : '—'}</td></tr>}
             {hasAnalysis && <tr><td className={td}>ردّوا برسالة صوتية أو صورة فقط</td><td className={td}>{fmt(fb.media_only)}</td><td className={td}>لم يمكن تقييمهم (لا يوجد نص مكتوب) ولا يدخلون في نسب التقييم</td></tr>}
             {hasAnalysis && <tr><td className={td}>محايد (ردّ بشكر أو تأكيد من غير تقييم)</td><td className={td}>{fmt(fb.neutral + fb.no_feedback)}</td><td className={td}>تقييم مختلط (راضٍ عن أمور وشاكٍ من أخرى): {fmt(fb.mixed)} · سلبي: {fmt(fb.negative)}</td></tr>}
-            <tr><td className={td}>محادثات أخرى على الرقم</td><td className={td}>{fmt(data.other_conversations)}</td><td className={td}>عملاء حجزهم في شهور أخرى، أو كتبوا للرقم بأنفسهم؛ ليست ضمن الفئة المستهدفة</td></tr>
+            {!channelScope && <tr><td className={td}>محادثات أخرى على الرقم</td><td className={td}>{fmt(data.other_conversations)}</td><td className={td}>عملاء حجزهم في شهور أخرى، أو كتبوا للرقم بأنفسهم؛ ليست ضمن الفئة المستهدفة</td></tr>}
           </tbody>
         </table>
-        {n?.coverage_insight && <p className="text-xs text-fg leading-6 mt-3 pt-3 border-t border-surface-3"><b>تحليل التغطية:</b> {n.coverage_insight}</p>}
+        {!channelScope && n?.coverage_insight &&<p className="text-xs text-fg leading-6 mt-3 pt-3 border-t border-surface-3"><b>تحليل التغطية:</b> {n.coverage_insight}</p>}
         {n?.vs_previous && <p className="text-xs text-fg leading-6 mt-2"><b>مقارنة بالشهر السابق:</b> {n.vs_previous}</p>}
       </Card>
 
@@ -271,13 +276,18 @@ function ReportBody({ data, print, onExport, exporting }) {
       {/* حدود الأرقام */}
       <Card title="كيف حُسبت الأرقام وحدودها">
         <ul className="list-disc ps-5 space-y-1 text-[11px] text-fg-muted leading-6">
-          <li>الحجوزات = عملاء غيّر الكول سنتر مرحلتهم إلى «تم الحجز» داخل الشهر (بتوقيت القاهرة)، وهو نفس تعريف التقرير المجمّع. كل عميل يُحسب مرة. التطابق مع محادثات رقم الجودة برقم الهاتف.</li>
-          <li>«اتبعتلهم» = أُرسلت لهم رسالة من رقم الجودة بعد الحجز (أو قبله بيوم). «ردّوا» = كتبوا أي رسالة بعد أول رسالة منا.</li>
-          <li>عملاء الحجز من فيسبوك أو إنستجرام أو تيليجرام من غير رقم واتساب لا يمكن مطابقتهم، ويُعدّون «بدون رقم».</li>
+          {channelScope ? (<>
+            <li>الفئة = كل عميل كانت أول رسالة له من رقم الجودة داخل الشهر (بتوقيت القاهرة)، بغض النظر عن مصدره أو حجزه. كل عميل يُحسب مرة. «ردّوا» = كتبوا أي رسالة بعد أول رسالة منا.</li>
+            <li>عملاء بدأ رقم الجودة معاهم قبل الشهر وكلّمناهم فيه من جديد لا يدخلون في أرقام هذا الشهر.</li>
+          </>) : (<>
+            <li>الحجوزات = عملاء غيّر الكول سنتر مرحلتهم إلى «تم الحجز» داخل الشهر (بتوقيت القاهرة)، وهو نفس تعريف التقرير المجمّع. كل عميل يُحسب مرة. التطابق مع محادثات رقم الجودة برقم الهاتف.</li>
+            <li>«اتبعتلهم» = أُرسلت لهم رسالة من رقم الجودة بعد الحجز (أو قبله بيوم). «ردّوا» = كتبوا أي رسالة بعد أول رسالة منا.</li>
+            <li>عملاء الحجز من فيسبوك أو إنستجرام أو تيليجرام من غير رقم واتساب لا يمكن مطابقتهم، ويُعدّون «بدون رقم».</li>
+          </>)}
           <li>تقييم المحاور تحليل آلي بالذكاء الاصطناعي لنص محادثة كل عميل، يعتمد على كلام العميل نفسه فقط، وقد يخطئ في حالات قليلة. الرسائل الصوتية والصور لا تُحلَّل.</li>
           <li>الآراء هنا آراء العملاء اللي ردّوا فقط؛ اللي لم نتواصل معهم أو لم يردّوا رأيهم غير معروف، فلا تُعمَّم النسب على كل العملاء.</li>
           {data.month === FIRST_MONTH_NOTE && <li>الرقم بدأ العمل في 29 سبتمبر 2026، فلا توجد مقارنة بشهر سابق كامل.</li>}
-          {data.month === currentMonth() && <li>الشهر الحالي لم ينتهِ: عملاء حُجزوا في أواخره لم يحن موعد التواصل معهم بعد.</li>}
+          {data.month === currentMonth() && <li>{channelScope ? 'الشهر الحالي لم ينتهِ: أرقامه بتزيد مع كل عميل جديد وكل رد.' : 'الشهر الحالي لم ينتهِ: عملاء حُجزوا في أواخره لم يحن موعد التواصل معهم بعد.'}</li>}
           {n?.caveats?.map((c, i) => <li key={`c${i}`}>{c}</li>)}
           {n?.meta && <li>تكلفة التحليل: ${n.meta.cost_usd} من سقف ${n.meta.cap_usd}{n.meta.left_unclassified_by_cap ? ` · ${n.meta.left_unclassified_by_cap} محادثة لم تُحلَّل بسبب السقف` : ''}.</li>}
         </ul>
@@ -293,6 +303,7 @@ export default function QualityReport() {
   const isAdmin = agent?.role === 'admin'
   const [month, setMonth] = useState(currentMonth())
   const [renewals, setRenewals] = useState(false)
+  const [scope, setScope] = useState('channel')   // channel = كل عملاء رقم الجودة، bookings = حجوزات الكول سنتر
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -306,19 +317,19 @@ export default function QualityReport() {
     const id = ++reqId.current
     setLoading(true); setError(null)
     try {
-      const res = await apiFetch(`${API_URL}/reports/quality?month=${month}${renewals ? '&include_renewals=1' : ''}`)
+      const res = await apiFetch(`${API_URL}/reports/quality?month=${month}&scope=${scope}${scope === 'bookings' && renewals ? '&include_renewals=1' : ''}`)
       const d = await res.json()
       if (!res.ok) throw new Error(d.error || 'تعذّر تحميل التقرير')
       if (id === reqId.current) setData(d)
     } catch (err) { if (id === reqId.current) { setError(err.message); setData(null) } }
     finally { if (id === reqId.current) setLoading(false) }
-  }, [month, renewals])
+  }, [month, renewals, scope])
   useEffect(() => { if (/^\d{4}-\d{2}$/.test(month)) load() }, [load, month])
 
   const runAnalysis = async () => {
     setJob({ step: 'تجهيز', progress: 0 })
     try {
-      const res = await apiFetch(`${API_URL}/reports/quality/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month, include_renewals: renewals, max_cost_usd: cap }) })
+      const res = await apiFetch(`${API_URL}/reports/quality/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month, scope, include_renewals: scope === 'bookings' && renewals, max_cost_usd: cap }) })
       const d = await res.json()
       if (!res.ok) throw new Error(d.error || 'تعذّر بدء التحليل')
       for (let i = 0; i < 240; i++) {   // لحد ~١٠ دقايق
@@ -339,7 +350,7 @@ export default function QualityReport() {
   const exportList = async (which) => {
     setExporting(true)
     try {
-      const res = await apiFetch(`${API_URL}/reports/quality/export?month=${month}&which=${which}${renewals ? '&include_renewals=1' : ''}`)
+      const res = await apiFetch(`${API_URL}/reports/quality/export?month=${month}&which=${which}&scope=${scope}${scope === 'bookings' && renewals ? '&include_renewals=1' : ''}`)
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'تعذّر تنزيل الملف')
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
@@ -389,7 +400,13 @@ export default function QualityReport() {
         <button onClick={load} disabled={loading} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-surface-3 text-fg-muted hover:text-fg disabled:opacity-50"><RefreshCw size={13} className={loading ? 'animate-spin' : ''} />تحديث</button>
         <button onClick={printPdf} disabled={!data || printing} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-brand text-white disabled:opacity-40"><Printer size={13} />تصدير PDF</button>
       </div>
-      <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={renewals} onChange={e => setRenewals(e.target.checked)} />اشمل التجديدات (الافتراضي: حجوزات «تم الحجز» فقط)</label>
+      <div className="flex items-center gap-2 flex-wrap text-xs text-fg-muted">
+        <select value={scope} onChange={e => { setScope(e.target.value); setData(null) }} className="bg-surface-2 border border-surface-3 rounded-lg px-2 py-1 text-fg">
+          <option value="channel">كل عملاء رقم الجودة (اللي اتكلمنا معاهم في الشهر)</option>
+          <option value="bookings">حجوزات الكول سنتر وتغطية المتابعة</option>
+        </select>
+        {scope === 'bookings' && <label className="flex items-center gap-2"><input type="checkbox" checked={renewals} onChange={e => setRenewals(e.target.checked)} />اشمل التجديدات (الافتراضي: حجوزات «تم الحجز» فقط)</label>}
+      </div>
 
       {loading && !data && <div className="py-16 flex flex-col items-center gap-3 text-fg-subtle"><div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" /><p className="text-xs">بجمع الأرقام…</p></div>}
       {error && <div className="rounded-xl bg-danger/10 border border-danger/30 p-3 text-xs text-danger">{error}</div>}
