@@ -23,6 +23,12 @@ const currentMonth = () => {
   const d = new Date(Date.now() + 2 * 3600e3)   // قريب من توقيت القاهرة؛ كفاية لتحديد الشهر الافتراضي
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
 }
+// التقرير شهري: بيفتح على آخر شهر كامل (اللي اتحلل وحُفظ تحليله)، والشهر الحالي بيتختار يدويًا
+const lastMonth = () => {
+  const d = new Date(Date.now() + 2 * 3600e3)
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1)
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+}
 const monthTitle = (m) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 function Card({ title, hint, right, children, className = '' }) {
@@ -301,7 +307,7 @@ export default function QualityReport() {
   const toast = useToast()
   const { agent } = useAuth()
   const isAdmin = agent?.role === 'admin'
-  const [month, setMonth] = useState(currentMonth())
+  const [month, setMonth] = useState(lastMonth())
   const [renewals, setRenewals] = useState(false)
   const [scope, setScope] = useState('channel')   // channel = كل عملاء رقم الجودة، bookings = حجوزات الكول سنتر
   const [data, setData] = useState(null)
@@ -413,7 +419,7 @@ export default function QualityReport() {
 
       {data && (<>
         <Card title={<span className="flex items-center gap-2"><Sparkles size={15} className="text-brand" />تحليل المحادثات بالذكاء الاصطناعي</span>}
-          hint={`بيقرا محادثات العملاء اللي ردّوا ويقيّم تجربتهم على ٨ محاور ويكتب التحليل والتوصيات. المحادثة اللي اتحللت قبل كده مابتتحللش تاني (مابتتصرفش عليها فلوس تاني). ${data.analysis_pending ? `${data.analysis_pending} محادثة محتاجة تحليل، التكلفة المتوقعة ≈ $${ai.estimate_usd}.` : ''}`}
+          hint={`بيقرا محادثات العملاء اللي ردّوا ويقيّم تجربتهم على ٨ محاور ويكتب التحليل والتوصيات. المحادثة اللي اتحللت قبل كده مابتتحللش تاني (مابتتصرفش عليها فلوس تاني). التحليل المحفوظ بيتمسح تلقائي بعد ١٢٠ يوم من آخر تحديث عشان الذاكرة. ${data.analysis_pending ? `${data.analysis_pending} محادثة محتاجة تحليل، التكلفة المتوقعة ≈ $${ai.estimate_usd}.` : ''}`}
           right={!job && isAdmin && <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
             <label className="flex items-center gap-1 text-[11px] text-fg-muted">السقف <select value={cap} onChange={e => { const v = Number(e.target.value); setCap(v); try { localStorage.setItem('quality.aiCap', String(v)) } catch { /* مش مهم */ } }} className="bg-surface border border-surface-3 rounded-lg px-1.5 py-1 text-fg">{capOptions.map(v => <option key={v} value={v}>${v}</option>)}</select></label>
             <button onClick={runAnalysis} disabled={overBudget} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-brand text-white disabled:opacity-40"><Sparkles size={13} />{data.narrative ? (data.analysis_pending ? 'حدّث التحليل' : 'أعد كتابة التحليل') : 'ابدأ التحليل'}</button>
