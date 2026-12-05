@@ -10,6 +10,7 @@ import CoverStudio from './CoverStudio'
 import { PreviewSheet, useThumbnail } from './PostPreview'
 import { coverForPlatform } from './coverImage'
 import PublishAs from './PublishAs'
+import CollaboratorsField, { parseCollaborators, collaboratorsProblem } from './CollaboratorsField'
 import { todayKey, dayKey, dayTitle, timeCairo, videoLength } from './contentUtils'
 import Help from './help/Help'
 
@@ -30,6 +31,8 @@ export default function EditModal({ post, posts, day, language, now, onClose, on
   const [format, setFormat] = useState(originalFormat)
   const [draft, setDraft] = useState(isDraft(post))
   const [cover, setCover] = useState(undefined)                     // undefined = زي ما هو، null = اتشال، غير كده صورة جديدة
+  const originalCollabs = (post.options?.collaborators || []).join(' ')
+  const [collabs, setCollabs] = useState(originalCollabs)
   const [when, setWhen] = useState(() => (day ? `${day}T${original.slice(11)}` : original))
   const [video, setVideo] = useState(null)
   const [videoError, setVideoError] = useState(null)
@@ -63,6 +66,11 @@ export default function EditModal({ post, posts, day, language, now, onClose, on
   if (format !== originalFormat) changes.format = format
   if (when !== original) changes.scheduled_at = cairoInputToIso(when)
   if (covered && cover !== undefined) changes.cover = cover
+  // الكولاب لإنستجرام (ريلز/بوست). التحويل لستوري بيشيله من السيرفر
+  const collabOn = post.platform === 'instagram' && !story
+  const collabBad = collabOn && !!collaboratorsProblem(collabs, t)
+  if (collabOn && parseCollaborators(collabs).join(' ') !== originalCollabs) changes.collaborators = parseCollaborators(collabs)
+  if (post.platform === 'instagram' && story && originalCollabs) changes.collaborators = []
 
   const failed = post.status === 'failed'
   const at = cairoInputToIso(when)
@@ -70,7 +78,7 @@ export default function EditModal({ post, posts, day, language, now, onClose, on
   const past = (when !== original || failed) && (!at || new Date(at).getTime() < now)
   const changed = Object.keys(changes).length > 0
   const textBad = youtube ? /[<>]/.test(title + description) : !story && description.length > MAX_CAPTION
-  const ready = title.trim() && (changed || failed) && !past && !textBad && !saving
+  const ready = title.trim() && (changed || failed) && !past && !textBad && !collabBad && !saving
   // تعديل هيخلي حاجة تنزل للناس وهي ماكانتش هتنزل
   const goesPublic = nextPrivacy === 'public' && (post.privacy !== 'public' || failed)
 
@@ -148,6 +156,8 @@ export default function EditModal({ post, posts, day, language, now, onClose, on
           {covered ? <CoverStudio cover={shownCover} onChange={changeCover} removeText={removeText}
               spots={[{ key: post.platform, platform: post.platform, format, frame: coverFrame(post.platform, format, video) }]} />
             : <p className="text-[11px] text-fg-subtle">{t(story ? 'content.cover.storyNone' : 'content.cover.draftNone')}</p>}
+
+          {collabOn && <CollaboratorsField value={collabs} onChange={setCollabs} field={field} label={label} />}
 
           <div>
             <span className={label}>{t('content.when')}</span>

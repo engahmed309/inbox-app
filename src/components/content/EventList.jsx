@@ -1,6 +1,6 @@
 // سجل الأحداث: الوقت، إيه اللي حصل، ومين عمله (من غير اسم = السيرفر لوحده)
 import { useTranslation } from 'react-i18next'
-import { CalendarPlus, Cog, Check, UploadCloud, Send, AlertTriangle, RotateCcw, Ban, FileEdit, Image, ImageOff, Pencil } from 'lucide-react'
+import { CalendarPlus, Cog, Check, UploadCloud, Send, AlertTriangle, RotateCcw, Ban, FileEdit, Image, ImageOff, Pencil, Users, UserX } from 'lucide-react'
 import { platformOf } from './platforms'
 import { timeCairo, dateTime } from './contentUtils'
 
@@ -9,6 +9,7 @@ const EVENT_STYLE = {
   uploaded: [UploadCloud, 'text-sky-500 bg-sky-500/15'], sent: [Send, 'text-warning bg-warning/15'], published: [Check, 'text-success bg-success/15'],
   draft_sent: [FileEdit, 'text-success bg-success/15'], attempt_failed: [AlertTriangle, 'text-warning bg-warning/15'], failed: [AlertTriangle, 'text-danger bg-danger/15'],
   cover_set: [Image, 'text-success bg-success/15'], cover_failed: [ImageOff, 'text-warning bg-warning/15'],
+  collab_set: [Users, 'text-success bg-success/15'], collab_failed: [UserX, 'text-warning bg-warning/15'],
   edited: [Pencil, 'text-brand bg-brand/15'], retried: [RotateCcw, 'text-brand bg-brand/15'], cancelled: [Ban, 'text-fg-muted bg-surface-3'], interrupted: [RotateCcw, 'text-warning bg-warning/15']
 }
 const BY_PEOPLE = ['created', 'edited', 'retried', 'cancelled']

@@ -3142,6 +3142,8 @@
       "interrupted": "Interrupted and re-queued",
       "cover_set": "Cover added",
       "cover_failed": "Cover was not applied",
+      "collab_set": "Collab invite sent",
+      "collab_failed": "Collab was not sent",
       "edited": "Edited"
     },
     "detail": {
@@ -3160,7 +3162,17 @@
       "history": "Everything that happened to this post",
       "format": "Format",
       "cover": "Cover",
-      "viewCover": "View image"
+      "viewCover": "View image",
+      "collaborators": "Collab"
+    },
+    "collab": {
+      "label": "Collab (optional)",
+      "placeholder": "@username",
+      "hint": "Up to 3 Instagram accounts. They get an invite and the post shows on their profile once they accept. If Instagram refuses the invite, the post goes out without it.",
+      "tooMany": "At most 3 collaborators",
+      "badName": "Invalid username: {{name}}",
+      "storyNone": "Stories cannot have a collab.",
+      "show": "Collab"
     },
     "fbDraftNote": "The video and caption are saved as a draft on the Facebook Page; nothing goes public.",
     "summaryFacebook": "Facebook ({{format}}): we upload it half an hour before, and it appears on the Page {{publish}}.",
@@ -3261,7 +3273,8 @@
         "text": "Text",
         "privacy": "Visibility",
         "format": "Format",
-        "cover": "Cover"
+        "cover": "Cover",
+        "collaborators": "Collab"
       }
     },
     "move": {

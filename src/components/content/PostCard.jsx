@@ -98,6 +98,7 @@ function Details({ post, language, platform, draft }) {
     [t('content.detail.platform'), platform.name],
     post.options?.format && [t('content.detail.format'), t(`content.format.${post.options.format}`)],
     post.cover_url && [t('content.detail.cover'), <a key="cover" href={post.cover_url} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">{t('content.detail.viewCover')}</a>],
+    post.options?.collaborators?.length > 0 && [t('content.detail.collaborators'), <bdi key="collab" dir="ltr">{post.options.collaborators.map(n => `@${n}`).join(' ')}</bdi>],
     [t('content.detail.visibility'), draft ? t('content.ttDraft') : t(`content.privacy.${post.privacy}`)],
     [t('content.detail.scheduledBy'), post.created_by_name || t('content.unknownUser')],
     post.created_at && [t('content.detail.createdAt'), dateTime(post.created_at, language)],

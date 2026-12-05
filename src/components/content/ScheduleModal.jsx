@@ -7,6 +7,7 @@ import { cairoInputToIso, isoToCairoInput } from '../../lib/cairoTime'
 import { PLATFORMS, platformOf, MAX_CAPTION } from './platforms'
 import { formatFor, formatProblem, platformProblem, takenSlots, shapeOf, takesCover, coverFrame, youtubeKind } from './publishFormats'
 import { coverForPlatform } from './coverImage'
+import CollaboratorsField, { parseCollaborators, collaboratorsProblem } from './CollaboratorsField'
 import CoverStudio from './CoverStudio'
 import PublishAs from './PublishAs'
 import PostPreview, { PreviewSheet, useThumbnail } from './PostPreview'
@@ -44,6 +45,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
   const [cover, setCover] = useState(null)                // الغلاف المشترك
   const [ownCovers, setOwnCovers] = useState({})          // غلاف خاص بمنصة
   const [coverError, setCoverError] = useState(null)
+  const [collabs, setCollabs] = useState('')                // يوزرات الكولاب (إنستجرام: ريلز/بوست)
   const [when, setWhen] = useState(() => initialWhen(day, now))
   const [split, setSplit] = useState(false)               // ميعاد لكل منشور
   const [times, setTimes] = useState({})
@@ -122,7 +124,9 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
   const isPast = (iso) => !iso || new Date(iso).getTime() < now
   const late = slots.find(s => isPast(s.at))
   const past = slots.length ? !!late : isPast(cairoInputToIso(when))
-  const ready = selected && title.trim() && slots.length > 0 && !past && !captionBad && !youtubeBad && !saving
+  const collabSlot = slots.some(s => s.platform === 'instagram' && s.format !== 'story')
+  const collabBad = collabSlot && !!collaboratorsProblem(collabs, t)
+  const ready = selected && title.trim() && slots.length > 0 && !past && !captionBad && !youtubeBad && !collabBad && !saving
   // اللي هيشوفه الناس (غير المسودات وغير المدرج والخاص)
   const publicSlots = slots.filter(s => (s.platform === 'youtube' ? privacy === 'public' : !s.draft))
   const downTargets = targets.filter(k => health?.items?.[k] && !health.items[k].ok)
@@ -151,6 +155,7 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
     const ok = await onSubmit(slots.map(slot => ({
       drive_file_id: selected.id, title: title.trim(), scheduled_at: slot.at, platform: slot.platform, format: slot.format, cover: covers[slot.key],
       ...(slot.platform === 'tiktok' && ttAccount ? { account: ttAccount.id } : {}),
+      ...(slot.platform === 'instagram' && slot.format !== 'story' && parseCollaborators(collabs).length ? { collaborators: parseCollaborators(collabs) } : {}),
       ...(slot.platform === 'youtube' ? { description, privacy } : { description: slot.format === 'story' ? '' : socialTextOf(slot.platform), privacy: slot.draft ? 'private' : 'public' })
     })))
     if (!ok) setSaving(false)
@@ -293,6 +298,8 @@ export default function ScheduleModal({ posts, browse, health, language, now, da
                 </div>
               </>
             )}
+
+            {collabSlot && <CollaboratorsField value={collabs} onChange={setCollabs} field={field} label={label} />}
 
             <ScheduleTimes slots={slots} when={when} onWhen={setWhen} split={split} onSplit={setSplit} now={now}
               onTime={(key, value) => setTimes(all => ({ ...all, [key]: value }))} onTimes={setTimes} />
