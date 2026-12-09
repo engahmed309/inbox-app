@@ -6,6 +6,7 @@ import { Users, Bot, Repeat, Plug, Wallet, CircleCheck, CircleX, ExternalLink } 
 import BackArrow from '../components/BackArrow'
 import { API_URL, apiFetch } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
+import { settingsLocked } from '../lib/roles'
 import { useToast } from '../contexts/ToastContext'
 import { useLanguage } from '../contexts/LanguageContext'
 import { ContentAccess } from '../components/content/access'
@@ -25,7 +26,7 @@ const GROUPS = [
   ['transcribe_usd', ['transcribe']],
   ['rules_usd', ['rules']]
 ]
-const ADMIN_ACCESS = { publish: true, manage: true, admin: true }
+const ADMIN_ACCESS = { publish: true, manage: true, admin: true, settings: true }
 
 async function request(path, options) {
   const res = await apiFetch(`${API_URL}${path}`, options)
@@ -77,7 +78,7 @@ export default function ContentSettingsScreen() {
     }), t(password ? 'content.settings.team.created' : 'content.settings.team.invited'))
   }
 
-  if (agent && agent.role !== 'admin') return <Navigate to="/content" replace />
+  if (agent && (agent.role !== 'admin' || settingsLocked(agent))) return <Navigate to="/content" replace />
   const settings = data?.settings
 
   return (

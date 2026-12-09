@@ -70,11 +70,11 @@ export default function VoiceSetup({ voice, browse, language, onChange }) {
               <Check size={13} className="text-success" />
               <span className="font-semibold">{status.source === 'server' ? t('content.voice.fromServer') : <>{t('content.voice.saved')} <bdi dir="ltr">••••{status.last4}</bdi></>}</span>
               <span className="text-[11px] text-fg-muted">{t('content.voice.usage', { minutes: num(status.month_minutes, language), used: num(status.month_cost_usd, language), cap: num(status.month_cap_usd, language) })}</span>
-              {status.source === 'saved' && access.admin && <button type="button" onClick={remove} disabled={!!busy} className="flex items-center gap-1 text-[11px] font-bold text-fg-subtle hover:text-danger"><Trash2 size={11} />{t('content.voice.remove')}</button>}
+              {status.source === 'saved' && access.settings && <button type="button" onClick={remove} disabled={!!busy} className="flex items-center gap-1 text-[11px] font-bold text-fg-subtle hover:text-danger"><Trash2 size={11} />{t('content.voice.remove')}</button>}
             </p>
           ) : status.switched_off ? (
             <p className="text-[11px] font-semibold text-warning">{t('content.voice.switchedOff')}</p>
-          ) : !access.admin ? (
+          ) : !access.settings ? (
             <p className="text-[11px] font-semibold text-warning">{t('content.voice.askAdmin')}</p>
           ) : (
             <ol className="list-decimal space-y-1 ps-4 text-[11px] leading-relaxed">
@@ -83,7 +83,7 @@ export default function VoiceSetup({ voice, browse, language, onChange }) {
               <li>{t('content.voice.step3')}</li>
             </ol>
           )}
-          {status.source !== 'server' && access.admin && (
+          {status.source !== 'server' && access.settings && (
             <form onSubmit={save} className="flex gap-2">
               <input type="password" value={key} onChange={e => setKey(e.target.value)} dir="ltr" autoComplete="off" spellCheck={false} data-1p-ignore data-lpignore="true"
                 placeholder={ready ? t('content.voice.replace') : 'gsk_…'} aria-label={t('content.voice.key')} className="min-w-0 flex-1 rounded-xl border border-surface-3 bg-surface px-3 py-2.5 text-sm text-fg outline-none focus:border-brand" />

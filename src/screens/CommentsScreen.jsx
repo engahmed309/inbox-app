@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { API_URL, apiFetch } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
+import { settingsLocked } from '../lib/roles'
 import { useToast } from '../contexts/ToastContext'
 import {
   MessageSquare, Send, Check, EyeOff, Eye, Facebook, Instagram, Youtube, Music2, ExternalLink, X, MessageCircle,
@@ -90,6 +91,7 @@ export default function CommentsScreen() {
 
   const isAdmin = agent?.role === 'admin'
   const isSupervisor = agent?.role === 'supervisor'   // عرض فقط
+  const locked = settingsLocked(agent)   // أدمن مقفول عليه الإعدادات: مفيش أتمتة ولا ذكاء اصطناعي ولا قاموس حماية ولا مزامنة قديمة
   const canSee = isAdmin || ['comments', 'both'].includes(agent?.access_scope)
   const isWide = () => typeof window !== 'undefined' && window.innerWidth >= 1024
 
@@ -526,8 +528,8 @@ export default function CommentsScreen() {
           <NavItem active={view === 'inbox'} icon={<MessageSquare size={15} />} label={t('comments.areas.inbox')} count={view === 'inbox' ? 0 : byPlatform.all} onClick={() => { setView('inbox'); afterPick() }} />
           {canModerate && <NavItem active={view === 'protection'} icon={<ShieldAlert size={15} />} label={t('comments.areas.protection')} count={modPending} onClick={() => { setView('protection'); afterPick() }} />}
           {canModerate && <NavItem active={view === 'lives'} icon={<Radio size={15} />} label={t('comments.areas.lives')} onClick={() => { setView('lives'); afterPick() }} />}
-          {(isAdmin || isSupervisor) && <NavItem active={view === 'automation'} icon={<Zap size={15} />} label={t('comments.areas.automation')} onClick={() => { setView('automation'); afterPick() }} />}
-          {isAdmin && <NavItem active={view === 'ai'} icon={<Bot size={15} />} label={t('comments.areas.ai')} onClick={() => { setView('ai'); afterPick() }} />}
+          {(isAdmin || isSupervisor) && !locked && <NavItem active={view === 'automation'} icon={<Zap size={15} />} label={t('comments.areas.automation')} onClick={() => { setView('automation'); afterPick() }} />}
+          {isAdmin && !locked && <NavItem active={view === 'ai'} icon={<Bot size={15} />} label={t('comments.areas.ai')} onClick={() => { setView('ai'); afterPick() }} />}
           {(isAdmin || isSupervisor) && <NavItem active={view === 'reports'} icon={<FileBarChart size={15} />} label={t('comments.areas.reports')} onClick={() => { setView('reports'); afterPick() }} />}
         </Section>
 
@@ -610,7 +612,7 @@ export default function CommentsScreen() {
             {isAdmin && <ToolItem icon={<MoreHorizontal size={15} />} label={showMoreTools ? t('comments.lessTools') : t('comments.moreTools')} onClick={() => setShowMoreTools(v => !v)} />}
             {isAdmin && showMoreTools && (<>
               <ToolItem icon={<ArrowLeftRight size={15} />} label={t('comments.admin.redistributeTitle')} onClick={() => { setShowRedistribute(true); afterPick() }} />
-              <ToolItem icon={<RefreshCw size={15} />} label={t('comments.admin.backfillTitle')} onClick={() => { setShowBackfill(true); afterPick() }} />
+              {!locked && <ToolItem icon={<RefreshCw size={15} />} label={t('comments.admin.backfillTitle')} onClick={() => { setShowBackfill(true); afterPick() }} />}
               <ToolItem icon={<Archive size={15} />} label={t('comments.archiveOld')}
                 onClick={() => { postTool('archive', { days: 7 }, 'comments.archiveConfirm', 'comments.archiveDone'); afterPick() }} />
             </>)}
@@ -671,10 +673,10 @@ export default function CommentsScreen() {
         </div>
 
         {view === 'reports' && (isAdmin || isSupervisor) && <CommentsReports onOpenPost={(post) => { setPostFilter({ id: post.post_id, caption: post.caption }); setStatus('new'); setPlatform('all'); setScope('all'); setSearch(''); setView('inbox') }} />}
-        {view === 'ai' && isAdmin && <CommentsAiSettings />}
-        {view === 'protection' && canModerate && <CommentsModeration adminView={isAdmin} />}
+        {view === 'ai' && isAdmin && !locked && <CommentsAiSettings />}
+        {view === 'protection' && canModerate && <CommentsModeration adminView={isAdmin && !locked} />}
         {view === 'lives' && canModerate && <CommentsLives />}
-        {view === 'automation' && (isAdmin || isSupervisor) && <CommentsAutomation />}
+        {view === 'automation' && (isAdmin || isSupervisor) && !locked && <CommentsAutomation />}
         {view === 'inbox' && canModerate && modPending > 0 && (
           <button onClick={() => setView('protection')} className="w-full flex items-center gap-2 px-4 py-2.5 bg-danger/10 border-b border-danger/30 text-danger text-[12px] font-medium hover:bg-danger/15">
             <ShieldAlert size={15} className="flex-shrink-0" />

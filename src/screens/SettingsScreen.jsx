@@ -19,7 +19,7 @@ import {
   Radio, Phone, UserCog, ChevronUp, ChevronDown, Bot, BookOpen, Link2, FileText, RefreshCw, Music2, Smartphone,
   QrCode, Filter, Send, Youtube, Activity, Star, Package, Clock, Lock, Users2, PauseCircle, PlayCircle, GitBranch
 } from 'lucide-react'
-import { hasContentGrant } from '../lib/roles'
+import { hasContentGrant, settingsLocked, LOCKED_ADMIN_TABS } from '../lib/roles'
 
 const TABS = [
   { key: 'agents', labelKey: 'settings.tabs.agents', icon: Users },
@@ -44,8 +44,10 @@ export default function SettingsScreen() {
   const { t } = useTranslation()
   // مراحل الـlifecycle/التاجات/القنوات/الردود السريعة/الحقول المخصصة بتتعدل هنا: نمسح الكاش المشترك أول ما الأدمن يخرج من الإعدادات
   useEffect(() => () => invalidateStaticData(), [])
-  const [tab, setTab] = useState('agents')
   const { agent, signOut } = useAuth()
+  // الأدمن المقفول عليه الإعدادات بيشوف التابات التشغيلية بس
+  const tabs = settingsLocked(agent) ? TABS.filter(tb => LOCKED_ADMIN_TABS.includes(tb.key)) : TABS
+  const [tab, setTab] = useState(tabs[0].key)
   const navigate = useNavigate()
 
   if (agent?.role !== 'admin') return (
@@ -70,7 +72,7 @@ export default function SettingsScreen() {
 
       {/* Tabs */}
       <div className="flex border-b border-surface-3 bg-surface-2 overflow-x-auto">
-        {TABS.map(tb => (
+        {tabs.map(tb => (
           <button key={tb.key} onClick={() => setTab(tb.key)}
             className={`flex items-center gap-1.5 px-4 py-3 text-xs font-medium whitespace-nowrap transition-colors ${tab === tb.key ? 'text-brand border-b-2 border-brand' : 'text-fg-subtle'}`}>
             <tb.icon size={14} />
@@ -698,11 +700,12 @@ function MaxConversationsField({ value, onChange }) {
 
 function AgentCard({ agent, counts, onEdit, onDelete, onUpdate, onToggleSuspend, editing }) {
   const { t } = useTranslation()
-  const [form, setForm] = useState({ name: agent.name, max_conversations: agent.max_conversations, role: agent.role, can_see_all_conversations: agent.can_see_all_conversations, access_scope: agent.access_scope === 'content' ? 'messages' : agent.access_scope || 'messages', can_view_calls: agent.can_view_calls !== false, content_access: agent.content_access || {} })
+  const [form, setForm] = useState({ name: agent.name, max_conversations: agent.max_conversations, role: agent.role, can_see_all_conversations: agent.can_see_all_conversations, access_scope: agent.access_scope === 'content' ? 'messages' : agent.access_scope || 'messages', can_view_calls: agent.can_view_calls !== false, content_access: agent.content_access || {}, settings_locked: agent.settings_locked === true })
   // اللي بيتحفظ حسب الدور: موظف المحتوى صلاحياته جوه قسمه بس (والقاعدة بتقفل الباقي)
   const changes = () => {
-    if (form.role === 'content') return { name: form.name, role: 'content', content_access: { manager: !!form.content_access.manager, publish: !!form.content_access.publish } }
-    const { content_access, ...rest } = form
+    if (form.role === 'content') return { name: form.name, role: 'content', content_access: { manager: !!form.content_access.manager, publish: !!form.content_access.publish }, settings_locked: false }
+    // قفل الإعدادات خاص بالأدمن بس: أي دور تاني بيتشال منه
+    const { content_access, ...rest } = { ...form, settings_locked: form.role === 'admin' && form.settings_locked }
     const base = agent.role === 'content' ? { ...rest, max_conversations: rest.max_conversations || 10 } : rest
     const had = Object.keys(agent.content_access || {}).length > 0
     // المشرف: صلاحية المحتوى اختيارية فوق العرض. أي دور تاني غير كده مالوش صلاحية محتوى محفوظة
@@ -754,6 +757,7 @@ function AgentCard({ agent, counts, onEdit, onDelete, onUpdate, onToggleSuspend,
           <Toggle label={t('settings.agents.canViewCalls')} value={form.can_view_calls} onChange={v => setForm({ ...form, can_view_calls: v })} />
           </>}
           {form.role === 'supervisor' && <ContentAccessFields note="settings.agents.contentAccess.supervisorNote" value={form.content_access} onChange={v => setForm({ ...form, content_access: v })} />}
+          {form.role === 'admin' && <Toggle label={t('settings.agents.settingsLocked')} value={form.settings_locked} onChange={v => setForm({ ...form, settings_locked: v })} />}
           <div className="flex gap-2">
             <button onClick={() => onUpdate(changes())} className="flex-1 py-2 bg-brand rounded-xl text-sm text-white">{t('settings.common.save')}</button>
             <button onClick={onEdit} className="px-3 py-2 bg-surface-3 rounded-xl text-sm text-fg-muted">{t('settings.common.cancel')}</button>
@@ -776,6 +780,9 @@ function AgentCard({ agent, counts, onEdit, onDelete, onUpdate, onToggleSuspend,
                 )}
                 {!agent.last_seen_at && (
                   <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-follow/15 text-follow">{t('settings.agents.neverLoggedIn')}</span>
+                )}
+                {settingsLocked(agent) && (
+                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-surface-3 text-fg-muted">{t('settings.agents.settingsLockedBadge')}</span>
                 )}
               </div>
               <p className="break-all text-xs text-fg-muted">{agent.email} · {agent.role === 'admin' ? t('settings.common.roleAdmin') : agent.role === 'supervisor' ? t('settings.common.roleSupervisor') : agent.role === 'content' ? t('settings.common.roleContent') : t('settings.common.roleAgent')}</p>

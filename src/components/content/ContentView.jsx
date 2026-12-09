@@ -29,7 +29,7 @@ const linkOf = (search) => {
 }
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
-export default function ContentView({ posts, browse, sourceError, sourceOffline, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, hashtags, performance, reviewer, fixer, team, growth, voice, board, rules, link, access = { publish: true, manage: true, admin: true }, staff, loadUsage, onSettings }) {
+export default function ContentView({ posts, browse, sourceError, sourceOffline, health, loading, disabled, error, busyId, language, now, onBack, onRefresh, refreshing, onCancel, onRetry, onSubmit, onUploadCover, onEdit, loadVideo, accounts, loadThumbnail, hashtags, performance, reviewer, fixer, team, growth, voice, board, rules, link, access = { publish: true, manage: true, admin: true, settings: true }, staff, loadUsage, onSettings }) {
   const { t } = useTranslation()
   const today = todayKey(now)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -83,7 +83,7 @@ export default function ContentView({ posts, browse, sourceError, sourceOffline,
             <p className="truncate text-[11px] text-fg-subtle">{t('content.subtitle')}</p>
           </div>
           <button onClick={onRefresh} disabled={refreshing} aria-busy={refreshing || undefined} title={t('content.refresh')} aria-label={t('content.refresh')} className={`flex h-9 w-9 items-center justify-center rounded-xl hover:bg-surface-3 hover:text-fg ${refreshing ? 'text-brand' : 'text-fg-muted'}`}><RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /></button>
-          {access.admin && <button onClick={onSettings} title={t('content.settings.title')} aria-label={t('content.settings.title')} className="flex h-9 w-9 items-center justify-center rounded-xl text-fg-muted hover:bg-surface-3 hover:text-fg"><Settings size={17} /></button>}
+          {access.settings && <button onClick={onSettings} title={t('content.settings.title')} aria-label={t('content.settings.title')} className="flex h-9 w-9 items-center justify-center rounded-xl text-fg-muted hover:bg-surface-3 hover:text-fg"><Settings size={17} /></button>}
           {!disabled && access.publish && <button onClick={() => setScheduling(today)} className="flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-xs font-bold text-white shadow-lg shadow-brand/30 hover:bg-brand-dark"><Plus size={15} /> {t('content.schedule')}</button>}
         </div>
         <nav ref={tabBar} className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-2 sm:px-4" role="tablist" aria-label={t('content.title')}>
