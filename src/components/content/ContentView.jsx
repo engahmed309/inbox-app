@@ -22,7 +22,8 @@ import UsageView from './settings/UsageView'
 import BoardView from './board/BoardView'
 import Help, { GuideLink } from './help/Help'
 import GuideView from './help/GuideView'
-const TABS = ['publish', 'board', 'team', 'reviewer', 'growth', 'performance', 'review', 'usage', 'guide']
+import LibraryView from './library/LibraryView'
+const TABS = ['publish', 'library', 'board', 'team', 'reviewer', 'growth', 'performance', 'review', 'usage', 'guide']
 const linkOf = (search) => {
   const params = new URLSearchParams(search || '')
   return { tab: TABS.includes(params.get('tab')) ? params.get('tab') : null, member: params.get('member'), task: params.get('task') }
@@ -41,7 +42,7 @@ export default function ContentView({ posts, browse, sourceError, sourceOffline,
   const [editing, setEditing] = useState(null)             // { id, day? } المنشور اللي بيتعدل
   const [moving, setMoving] = useState(null)               // { id, day } المنشور اللي اتسحب ليوم تاني
   // مراجعة الدكتور للأدمن. «الاستهلاك» تبويب لمدير المحتوى بس (الأدمن عنده في صفحة الإعدادات)
-  const visible = (key) => (key === 'review' ? access.admin : key === 'usage' ? access.manage && !access.admin : true)
+  const visible = (key) => (key === 'review' ? access.admin : key === 'usage' ? access.manage && !access.admin : key === 'library' ? access.publish : true)
   const tabs = TABS.filter(visible)
   const allowed = (key) => (key && visible(key) ? key : null)
   const [tab, setTab] = useState(() => allowed(linkOf(link?.search).tab) || 'publish')
@@ -104,6 +105,7 @@ export default function ContentView({ posts, browse, sourceError, sourceOffline,
           {loading && <p className="py-4 text-center text-sm text-fg-subtle">{t('content.loading')}</p>}
           {!disabled && tab !== 'guide' && <div className="-mb-2 flex justify-end"><Help id={`tab.${tab}`} label /></div>}
           {tab === 'guide' && <GuideView target={guideTarget} />}
+          {tab === 'library' && <LibraryView admin={access.settings} />}
           {!disabled && tab === 'board' && <BoardView key={link?.key} api={board} browse={browse} language={language} initialTask={linkOf(link?.search).task} />}
           {!disabled && tab === 'team' && <TeamView key={link?.key} language={language} team={team} growth={growth} browse={browse} voice={voice} board={board} rules={rules} initialMember={linkOf(link?.search).member} />}
           {!disabled && tab === 'growth' && <GrowthView language={language} growth={growth} />}

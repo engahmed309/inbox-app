@@ -3313,6 +3313,7 @@
     },
     "perf": {
       "tab": {
+        "library": "المكتبة",
         "usage": "الاستهلاك",
         "publish": "النشر",
         "performance": "الأداء",

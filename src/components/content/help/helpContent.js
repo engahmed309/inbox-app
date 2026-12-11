@@ -275,6 +275,7 @@ export const HELP = {
 
   // ─── مراجعة الدكتور والاستهلاك ───
   'tab.review': { title: 'مراجعة الدكتور', what: 'المنشورات اللي كابشنها فيه كلام عن إيقاف دوا أو أنسولين (خطر عالي) أو شفاء وتعافي (محتاج نظرة)، علشان الدكتور يقرر.', how: ['افتح المنشور، سجّل القرار والملاحظة.'], watch: ['التعليم من نص الكابشن بس: ممكن يفوته كلام في الفيديو.', 'القرار بيتسجل هنا بس، ومفيش حاجة بتتمسح أو تتعدل على المنصة.'], who: 'الأدمن.' },
+  'tab.library': { title: 'المكتبة', what: 'Drive الشركة كله جوه Bridge (بدل موقع مكتبة الفريق القديم): تصفح وبحث، مشاهدة الفيديو وتنزيله، رفع ملفات، فولدر جديد، تسمية وحذف.', how: ['ادخل الفولدرات أو دوّر بالاسم.', 'دوس على أي ملف عشان تشوفه أو تنزّله.', 'ارفع ملفات للفولدر اللي إنت فيه من «رفع ملفات».'], watch: ['الحذف بيودّي الملف لسلة Drive، ويرجع منها لحد ٣٠ يوم.', 'الرفع والتعديل محتاجين ربط Drive بصلاحية الكتابة من الأدمن مرة واحدة.'], who: 'اللي عنده صلاحية النشر في قسم المحتوى.' },
   'tab.usage': { title: 'الاستهلاك', what: 'صرف أدوات الـAI والتفريغ الشهر ده، لكل أداة ولكل موظف.', watch: ['التكلفة محسوبة من الاستهلاك والأسعار المعلنة. الفاتورة الرسمية عند مزوّد الخدمة. الشهر بتوقيت UTC.'], who: 'مدير المحتوى (والأدمن من الإعدادات).' },
 
   // ─── إعدادات المحتوى ───
@@ -289,7 +290,7 @@ export const HELP = {
 // ترتيب المرجع في الدليل
 export const REFERENCE = [
   { title: 'فريق المحتوى: كل موظف بيعمل إيه', ids: ['tab.team', 'member.manager', 'member.script', 'member.trend', 'member.audience', 'member.planner', 'member.hunter', 'member.competitors', 'competitors.board', 'competitors.insights', 'competitors.plan', 'competitors.standing', 'competitors.patterns', 'competitors.analyst', 'member.hooks', 'rules', 'member.cover', 'member.clips'] },
-  { title: 'النشر', ids: ['tab.publish', 'publish.schedule', 'publish.hashtags', 'publish.cover', 'publish.calendar', 'publish.day', 'publish.edit', 'publish.network', 'publish.upcoming', 'publish.activity'] },
+  { title: 'النشر', ids: ['tab.publish', 'tab.library', 'publish.schedule', 'publish.hashtags', 'publish.cover', 'publish.calendar', 'publish.day', 'publish.edit', 'publish.network', 'publish.upcoming', 'publish.activity'] },
   { title: 'اللوحة', ids: ['tab.board', 'board.card'] },
   { title: 'مراجعة الفيديو', ids: ['tab.reviewer', 'reviewer.report', 'fixer', 'fixer.captions', 'reviewer.voice', 'reviewer.calibration'] },
   { title: 'النمو والأداء', ids: ['tab.growth', 'growth.reach', 'tab.performance', 'perf.total', 'perf.summary', 'perf.observations', 'perf.trend', 'perf.posts', 'perf.whatWorks', 'perf.post'] },

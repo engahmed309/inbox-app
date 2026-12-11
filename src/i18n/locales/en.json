@@ -3313,6 +3313,7 @@
     },
     "perf": {
       "tab": {
+        "library": "Library",
         "usage": "Usage",
         "publish": "Publishing",
         "performance": "Performance",
