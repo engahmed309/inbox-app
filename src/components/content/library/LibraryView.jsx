@@ -1,7 +1,7 @@
-// مكتبة الفريق: Drive كله جوه Bridge — تصفح وبحث، مشاهدة وتنزيل، رفع، فولدر جديد، تسمية وحذف (سلة Drive).
+// تاب «جوجل درايف»: Drive كله جوه Bridge — تصفح وبحث، مشاهدة وتنزيل، رفع، فولدر جديد، تسمية وحذف (سلة Drive).
 // الفيديو بيتشغّل من سيرفر Bridge برابط موقّع لملف واحد (مش بيعدّي على Vercel). الرفع بيروح من المتصفح لجوجل مباشرة.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { Folder, FolderPlus, Upload, Search, X, Download, Pencil, Trash2, ChevronLeft, FileText, Film, Image as ImageIcon, Music, File, Link2, RefreshCw } from 'lucide-react'
+import { Folder, FolderPlus, Upload, Search, X, Download, Pencil, Trash2, ChevronLeft, FileText, Film, Image as ImageIcon, Music, File, Link2, RefreshCw, History } from 'lucide-react'
 import { API_URL, apiFetch } from '../../../lib/supabase'
 
 async function call(path, options) {
@@ -16,6 +16,16 @@ const ICONS = { video: Film, image: ImageIcon, audio: Music, pdf: FileText, goog
 const size = (n) => (n == null ? '' : n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(1)} جيجا` : n >= 1024 ** 2 ? `${Math.round(n / 1024 ** 2)} ميجا` : `${Math.max(1, Math.round(n / 1024))} كيلو`)
 const length = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '')
 const ROOT = { id: 'root', name: 'درايف' }
+
+// السيرفر بيحدد عدد الفيديوهات اللي بتشتغل في نفس الوقت — لو الملف مااشتغلش بنسأل السيرفر ليه بدل رسالة عامة
+async function whyNot(url) {
+  try {
+    const r = await fetch(url, { headers: { Range: 'bytes=0-0' } })
+    if (r.status === 503 || r.status === 410) return (await r.json().catch(() => ({}))).error || 'جرّب تاني'
+    r.body?.cancel()
+    return r.ok ? null : 'تعذّر فتح الملف من Drive'
+  } catch { return 'النت فصل' }
+}
 
 // صورة مصغرة: بنجيبها بعد ما الكارت يبان (عشان فولدر فيه مية ملف مايعملش مية طلب مرة واحدة)
 const thumbs = new Map()
@@ -55,8 +65,14 @@ function Preview({ item, canWrite, onClose, onChanged }) {
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
 
   const download = async () => {
-    try { const r = await call(`/content/library/${item.id}/link?download=1`); window.location.href = r.url } catch (e) { setError(e.message) }
+    try {
+      const r = await call(`/content/library/${item.id}/link?download=1`)
+      const problem = await whyNot(r.url)
+      if (problem) return setError(problem)
+      window.location.href = r.url
+    } catch (e) { setError(e.message) }
   }
+  const failed = async () => setError((await whyNot(link.url)) || 'المتصفح مش عارف يشغّل الملف ده — نزّله')
   const rename = async () => {
     const name = window.prompt('الاسم الجديد', item.name)
     if (!name || name === item.name) return
@@ -81,10 +97,10 @@ function Preview({ item, canWrite, onClose, onChanged }) {
           {error && <p className="p-4 text-sm text-danger">{error}</p>}
           {!error && !link && !google && <p className="p-4 text-sm text-white/70">بيجهّز الملف…</p>}
           {google && <p className="p-4 text-center text-sm text-white/80">ملفات جوجل (Docs/Sheets/Slides) بتتفتح من Drive نفسه.</p>}
-          {inline && item.kind === 'video' && <video src={link.url} controls autoPlay playsInline className="max-h-[70vh] w-full" />}
-          {inline && item.kind === 'audio' && <audio src={link.url} controls autoPlay className="w-full p-4" />}
-          {inline && item.kind === 'image' && <img src={link.url} alt={item.name} className="max-h-[70vh] object-contain" />}
-          {inline && item.kind === 'pdf' && <iframe src={link.url} title={item.name} className="h-[70vh] w-full bg-white" />}
+          {!error && inline && item.kind === 'video' && <video src={link.url} controls autoPlay playsInline onError={failed} className="max-h-[70vh] w-full" />}
+          {!error && inline && item.kind === 'audio' && <audio src={link.url} controls autoPlay onError={failed} className="w-full p-4" />}
+          {!error && inline && item.kind === 'image' && <img src={link.url} alt={item.name} onError={failed} className="max-h-[70vh] object-contain" />}
+          {!error && inline && item.kind === 'pdf' && <iframe src={link.url} title={item.name} className="h-[70vh] w-full bg-white" />}
           {link && !inline && <p className="p-4 text-sm text-white/80">مفيش معاينة للنوع ده — نزّله.</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -111,7 +127,90 @@ function uploadOne(file, folder, onProgress) {
   }))
 }
 
-export default function LibraryView({ admin }) {
+// السجل (الأدمن بس): مين عمل إيه وإمتى، والفيديوهات الشغالة دلوقتي
+const ACTIONS = { view: 'مشاهدة', download: 'تنزيل', upload: 'رفع', folder_create: 'فولدر جديد', rename: 'تسمية', delete: 'حذف', drive_connect: 'ربط Drive', drive_disconnect: 'فصل Drive' }
+const ACTION_TONE = { delete: 'text-danger', drive_disconnect: 'text-danger', upload: 'text-success', download: 'text-brand' }
+const when = (iso) => new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+function detailOf(r) {
+  if (r.action === 'rename' && r.detail?.from) return `من «${r.detail.from}»`
+  if (r.action === 'upload' && r.detail?.size) return size(r.detail.size)
+  if (r.action === 'drive_connect' && r.detail?.email) return r.detail.email
+  return ''
+}
+
+function LogPanel() {
+  const [filters, setFilters] = useState({ action: '', agent: '' })
+  const [rows, setRows] = useState([])
+  const [agents, setAgents] = useState([])
+  const [streams, setStreams] = useState(null)
+  const [next, setNext] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const latest = useRef(0)
+
+  const load = useCallback(async (before) => {
+    const ticket = ++latest.current
+    setLoading(true); setError(null)
+    try {
+      const params = new URLSearchParams(Object.entries({ ...filters, before: before || '' }).filter(([, v]) => v))
+      const r = await call(`/content/library/log?${params}`)
+      if (ticket !== latest.current) return
+      setRows(prev => (before ? [...prev, ...r.items] : r.items))
+      setNext(r.next_before)
+      if (r.streams) setStreams(r.streams)
+      if (r.agents) setAgents(r.agents)
+    } catch (e) { if (ticket === latest.current) setError(e.message) } finally { if (ticket === latest.current) setLoading(false) }
+  }, [filters])
+  useEffect(() => { load() }, [load])
+
+  const names = Object.fromEntries(agents.map(a => [a.id, a.name]))
+  const pick = 'rounded-xl border border-surface-3 bg-surface px-2.5 py-2 text-xs outline-none focus:border-brand'
+  return (
+    <div className="space-y-2">
+      {streams && (
+        <p className={`rounded-2xl px-3 py-2 text-xs ${streams.active >= streams.max ? 'bg-warning/10 text-warning' : 'bg-surface text-fg-muted'}`}>
+          ملفات شغالة دلوقتي: <b>{streams.active}</b> من {streams.max}
+          {streams.refused > 0 && <> · اتقالهم «السيرفر مشغول» <b>{streams.refused}</b> مرة من آخر تشغيل للسيرفر</>}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <select value={filters.action} onChange={e => setFilters(f => ({ ...f, action: e.target.value }))} className={pick} aria-label="العملية">
+          <option value="">كل العمليات</option>
+          {Object.entries(ACTIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <select value={filters.agent} onChange={e => setFilters(f => ({ ...f, agent: e.target.value }))} className={pick} aria-label="الموظف">
+          <option value="">كل الموظفين</option>
+          {agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+        </select>
+        <button onClick={() => load()} aria-label="تحديث" className="rounded-xl border border-surface-3 p-2 text-fg-muted hover:bg-surface-3"><RefreshCw size={14} /></button>
+      </div>
+      {error && <div className="rounded-xl bg-danger/10 p-3 text-xs text-danger">{error}</div>}
+      <div className="overflow-x-auto rounded-2xl border border-surface-3">
+        <table className="w-full min-w-[560px] text-xs">
+          <thead className="bg-surface text-fg-subtle">
+            <tr><th className="p-2 text-start font-semibold">الوقت</th><th className="p-2 text-start font-semibold">الموظف</th><th className="p-2 text-start font-semibold">العملية</th><th className="p-2 text-start font-semibold">الملف</th><th className="p-2 text-start font-semibold">تفاصيل</th></tr>
+          </thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.id} className="border-t border-surface-3">
+                <td className="whitespace-nowrap p-2 text-fg-muted">{when(r.created_at)}</td>
+                <td className="whitespace-nowrap p-2 font-semibold">{names[r.agent_id] || r.agent_name || '—'}</td>
+                <td className={`whitespace-nowrap p-2 font-bold ${ACTION_TONE[r.action] || ''}`}>{ACTIONS[r.action] || r.action}</td>
+                <td className="max-w-[260px] p-2 [overflow-wrap:anywhere]" dir="auto">{r.file_name || '—'}</td>
+                <td className="p-2 text-fg-subtle [overflow-wrap:anywhere]" dir="auto">{detailOf(r)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!loading && !rows.length && !error && <p className="p-6 text-center text-xs text-fg-subtle">مفيش عمليات متسجلة{filters.action || filters.agent ? ' بالفلتر ده' : ' لسه'}</p>}
+      </div>
+      {loading && <p className="text-center text-xs text-fg-subtle">بيحمّل…</p>}
+      {!loading && next && <button onClick={() => load(next)} className="w-full rounded-xl border border-surface-3 py-2 text-xs font-bold text-brand hover:bg-surface-3">عرض المزيد</button>}
+    </div>
+  )
+}
+
+export default function LibraryView({ admin, canSeeLog }) {
   const [path, setPath] = useState([ROOT])
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
@@ -121,6 +220,7 @@ export default function LibraryView({ admin }) {
   const [open, setOpen] = useState(null)
   const [uploads, setUploads] = useState([])          // [{ key, name, progress, error, done }]
   const [status, setStatus] = useState(null)
+  const [showLog, setShowLog] = useState(false)
   const picker = useRef(null)
   const latest = useRef(0)
   const folder = path[path.length - 1]
@@ -167,6 +267,16 @@ export default function LibraryView({ admin }) {
   }
 
   const empty = !loading && !error && !data.folders.length && !data.files.length
+  if (showLog) return (
+    <div dir="rtl" className="space-y-3 rounded-3xl border border-surface-3 bg-surface-2 p-3">
+      <div className="flex items-center gap-2">
+        <History size={16} className="text-brand" />
+        <p className="flex-1 text-sm font-bold">سجل العمليات</p>
+        <button onClick={() => setShowLog(false)} className="flex items-center gap-1.5 rounded-xl border border-surface-3 px-3 py-2 text-xs font-bold hover:bg-surface-3"><Folder size={14} />رجوع للملفات</button>
+      </div>
+      <LogPanel />
+    </div>
+  )
   return (
     <div dir="rtl" className="space-y-3 rounded-3xl border border-surface-3 bg-surface-2 p-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -178,6 +288,7 @@ export default function LibraryView({ admin }) {
         </div>
         {canWrite && <button onClick={() => picker.current?.click()} className="flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2.5 text-xs font-bold text-white"><Upload size={15} />رفع ملفات</button>}
         {canWrite && <button onClick={newFolder} className="flex items-center gap-1.5 rounded-xl border border-surface-3 px-3 py-2.5 text-xs font-bold hover:bg-surface-3"><FolderPlus size={15} />فولدر جديد</button>}
+        {canSeeLog && <button onClick={() => setShowLog(true)} className="flex items-center gap-1.5 rounded-xl border border-surface-3 px-3 py-2.5 text-xs font-bold hover:bg-surface-3"><History size={15} />السجل</button>}
         <button onClick={() => load()} aria-label="تحديث" className="rounded-xl border border-surface-3 p-2.5 text-fg-muted hover:bg-surface-3"><RefreshCw size={15} /></button>
         <input ref={picker} type="file" multiple hidden onChange={e => { pickFiles(e.target.files); e.target.value = '' }} />
       </div>
