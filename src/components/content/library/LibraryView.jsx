@@ -1,7 +1,7 @@
 // تاب «جوجل درايف»: Drive كله جوه Bridge — تصفح وبحث، مشاهدة وتنزيل، رفع، فولدر جديد، تسمية وحذف (سلة Drive).
 // الفيديو بيتشغّل من سيرفر Bridge برابط موقّع لملف واحد (مش بيعدّي على Vercel). الرفع بيروح من المتصفح لجوجل مباشرة.
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { Folder, FolderPlus, Upload, Search, X, Download, Pencil, Trash2, ChevronLeft, FileText, Film, Image as ImageIcon, Music, File, Link2, RefreshCw, History } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Folder, FolderPlus, Upload, Search, X, Download, Pencil, Trash2, ChevronLeft, ChevronRight, FileText, Film, Image as ImageIcon, Music, File, Link2, RefreshCw, History, LayoutGrid, List, ArrowUp, ArrowDown } from 'lucide-react'
 import { API_URL, apiFetch } from '../../../lib/supabase'
 
 async function call(path, options) {
@@ -16,6 +16,29 @@ const ICONS = { video: Film, image: ImageIcon, audio: Music, pdf: FileText, goog
 const size = (n) => (n == null ? '' : n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(1)} جيجا` : n >= 1024 ** 2 ? `${Math.round(n / 1024 ** 2)} ميجا` : `${Math.max(1, Math.round(n / 1024))} كيلو`)
 const length = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '')
 const ROOT = { id: 'root', name: 'درايف' }
+
+// عرض وترتيب وفلاتر — كلها على اللي اتحمّل في الصفحة (الفلترة بالنوع والتاريخ بتتم في المتصفح)
+const SORTS = { name: 'الاسم', modified: 'التاريخ', size: 'الحجم', kind: 'النوع' }
+const TYPES = [['', 'كل الأنواع'], ['video', 'فيديو'], ['image', 'صور'], ['audio', 'صوت'], ['pdf', 'PDF'], ['other', 'تانية']]
+const AGES = [['', 'أي وقت'], ['1', 'آخر ٢٤ ساعة'], ['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يوم']]
+const KIND_LABEL = { video: 'فيديو', image: 'صورة', audio: 'صوت', pdf: 'PDF', google: 'مستند جوجل', file: 'ملف' }
+const MAIN_KINDS = ['video', 'image', 'audio', 'pdf']
+const stored = (key, fallback, allowed) => { try { const v = localStorage.getItem(`library.${key}`); return allowed.includes(v) ? v : fallback } catch { return fallback } }
+const remember = (key, value) => { try { localStorage.setItem(`library.${key}`, value) } catch { /* مفيش تخزين — عادي */ } }
+const time = (x) => (x?.modified ? new Date(x.modified).getTime() : 0)
+const byName = (a, b) => (a.name || '').localeCompare(b.name || '', 'ar', { numeric: true })
+const COMPARE = {
+  name: byName,
+  modified: (a, b) => time(a) - time(b),
+  size: (a, b) => (a.size || 0) - (b.size || 0),
+  kind: (a, b) => (a.kind || '').localeCompare(b.kind || '') || byName(a, b),
+}
+function arrange(items, { sort, desc, type, age }, isFolder) {
+  const since = age ? Date.now() - Number(age) * 864e5 : 0
+  const kept = isFolder ? items : items.filter(f => (!type || (type === 'other' ? !MAIN_KINDS.includes(f.kind) : f.kind === type)) && (!since || time(f) >= since))
+  const cmp = COMPARE[isFolder && !['name', 'modified'].includes(sort) ? 'name' : sort]
+  return [...kept].sort((a, b) => (desc ? cmp(b, a) : cmp(a, b)))
+}
 
 // السيرفر بيحدد عدد الفيديوهات اللي بتشتغل في نفس الوقت — لو الملف مااشتغلش بنسأل السيرفر ليه بدل رسالة عامة
 async function whyNot(url) {
@@ -53,7 +76,7 @@ function Thumb({ item }) {
   )
 }
 
-function Preview({ item, canWrite, onClose, onChanged }) {
+function Preview({ item, canWrite, onClose, onChanged, onStep, hasPrev, hasNext }) {
   const [link, setLink] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -62,7 +85,17 @@ function Preview({ item, canWrite, onClose, onChanged }) {
     if (google) return
     call(`/content/library/${item.id}/link`).then(setLink, e => setError(e.message))
   }, [item.id, google])
-  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
+  // Esc يقفل، والأسهم تنقل بين الملفات (الواجهة RTL: السهم الشمال = التالي). مابنتدخلش لو المؤشر على فيديو/صوت عشان الأسهم بتقدّم وترجّع فيهم
+  useEffect(() => {
+    const k = (e) => {
+      if (e.key === 'Escape') return onClose()
+      if (e.target.closest?.('video,audio,input,textarea,select')) return
+      if (e.key === 'ArrowLeft' && hasNext) onStep(1)
+      else if (e.key === 'ArrowRight' && hasPrev) onStep(-1)
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose, onStep, hasPrev, hasNext])
 
   const download = async () => {
     try {
@@ -106,6 +139,8 @@ function Preview({ item, canWrite, onClose, onChanged }) {
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-fg-subtle">{size(item.size)}{item.modified ? ` · ${new Date(item.modified).toLocaleDateString('ar-EG')}` : ''}</span>
           <span className="flex-1" />
+          <button onClick={() => onStep(-1)} disabled={!hasPrev} aria-label="السابق" className="rounded-xl border border-surface-3 p-2 hover:bg-surface-3 disabled:opacity-30"><ChevronRight size={14} /></button>
+          <button onClick={() => onStep(1)} disabled={!hasNext} aria-label="التالي" className="rounded-xl border border-surface-3 p-2 hover:bg-surface-3 disabled:opacity-30"><ChevronLeft size={14} /></button>
           {!google && <button onClick={download} className="flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 font-bold text-white"><Download size={14} />تنزيل</button>}
           {canWrite && <button onClick={rename} disabled={busy} className="flex items-center gap-1.5 rounded-xl border border-surface-3 px-3 py-2 font-bold hover:bg-surface-3 disabled:opacity-50"><Pencil size={14} />تسمية</button>}
           {canWrite && <button onClick={remove} disabled={busy} className="flex items-center gap-1.5 rounded-xl border border-danger/40 px-3 py-2 font-bold text-danger hover:bg-danger/10 disabled:opacity-50"><Trash2 size={14} />حذف</button>}
@@ -125,6 +160,31 @@ function uploadOne(file, folder, onProgress) {
     xhr.onerror = () => reject(new Error('النت فصل أثناء الرفع'))
     xhr.send(file)
   }))
+}
+
+// سحب وإفلات: ملفات وفولدرات (بمحتواها كلها) من أي مكان في الصفحة.
+// لازم ناخد الـentries في نفس لحظة الـdrop (المتصفح بيفضّي القايمة بعدها)، وبعدين نقرا الفولدرات على مهلنا.
+const JUNK = /^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files')
+const readBatch = (reader) => new Promise((resolve, reject) => reader.readEntries(resolve, reject))
+const fileOf = (entry) => new Promise((resolve, reject) => entry.file(resolve, reject))
+async function walkEntry(entry, dirs, out) {
+  if (JUNK.test(entry.name)) return
+  if (entry.isFile) { out.files.push({ file: await fileOf(entry), dirs }); return }
+  const here = [...dirs, entry.name]
+  out.dirs.push(here)
+  const reader = entry.createReader()
+  for (let batch = await readBatch(reader); batch.length; batch = await readBatch(reader)) {   // readEntries بترجّع 100 كل مرة
+    for (const child of batch) await walkEntry(child, here, out)
+  }
+}
+async function collectDropped(snapshot) {
+  const out = { files: [], dirs: [] }
+  for (const { entry, file } of snapshot) {
+    if (entry) await walkEntry(entry, [], out)
+    else if (file && !JUNK.test(file.name)) out.files.push({ file, dirs: [] })
+  }
+  return out
 }
 
 // السجل (الأدمن بس): مين عمل إيه وإمتى، والفيديوهات الشغالة دلوقتي
@@ -222,8 +282,18 @@ export default function LibraryView({ admin, canSeeLog }) {
   const [status, setStatus] = useState(null)
   const [showLog, setShowLog] = useState(false)
   const picker = useRef(null)
+  const searchBox = useRef(null)
   const latest = useRef(0)
   const folder = path[path.length - 1]
+  const [view, setView] = useState(() => stored('view', 'grid', ['grid', 'list']))
+  const [sort, setSort] = useState(() => stored('sort', 'name', Object.keys(SORTS)))
+  const [desc, setDesc] = useState(() => stored('desc', '0', ['0', '1']) === '1')
+  const [type, setType] = useState('')
+  const [age, setAge] = useState('')
+  const pick = (setter, key) => (value) => { setter(value); remember(key, typeof value === 'boolean' ? (value ? '1' : '0') : value) }
+  const folders = useMemo(() => arrange(data.folders, { sort, desc }, true), [data.folders, sort, desc])
+  const files = useMemo(() => arrange(data.files, { sort, desc, type, age }, false), [data.files, sort, desc, type, age])
+  const filtered = !!(type || age)
 
   useEffect(() => { const id = setTimeout(() => setSearch(query.trim()), 400); return () => clearTimeout(id) }, [query])
   useEffect(() => { if (admin) call('/content/library/status').then(setStatus, () => {}) }, [admin])
@@ -244,24 +314,110 @@ export default function LibraryView({ admin, canSeeLog }) {
   const openFolder = (f) => { setPath(prev => (search ? [ROOT, f] : [...prev, f])); setQuery(''); setSearch('') }
   const canWrite = data.can_write && !search
 
+  const renameFolder = async (f) => {
+    const name = window.prompt('الاسم الجديد للفولدر', f.name)
+    if (!name?.trim() || name.trim() === f.name) return
+    try { await send('PATCH', `/content/library/${f.id}`, { name: name.trim() }); load() } catch (e) { setError(e.message) }
+  }
+  const removeFolder = async (f) => {
+    if (!window.confirm(`حذف الفولدر «${f.name}» بكل اللي جواه؟ هيروح سلة Drive ويرجع منها لحد ٣٠ يوم.`)) return
+    try { await send('DELETE', `/content/library/${f.id}`); load() } catch (e) { setError(e.message) }
+  }
+  const step = useCallback((dir) => setOpen(cur => files[files.findIndex(f => f.id === cur?.id) + dir] || cur), [files])
+  const openIndex = open ? files.findIndex(f => f.id === open.id) : -1
+
   const newFolder = async () => {
     const name = window.prompt('اسم الفولدر الجديد')
     if (!name?.trim()) return
     try { await send('POST', '/content/library/folders', { parent: folder.id, name }); load() } catch (e) { setError(e.message) }
   }
-  const pickFiles = async (list) => {
-    const files = [...list]
-    if (!files.length) return
+  // items: [{ file, dirs: ['فولدر', 'فرعي'] }] — dirs هو مسار الفولدرات اللي الملف جواها (فاضي = في الفولدر الحالي)
+  // emptyDirs: فولدرات مافيهاش ملفات بس لازم تتعمل برضه
+  const upload = async (items, emptyDirs = []) => {
+    if (!items.length && !emptyDirs.length) return
     const target = folder.id
-    const batch = files.map((f, i) => ({ key: `${Date.now()}-${i}`, name: f.name, progress: 0 }))
+    const stamp = Date.now()
+    const batch = items.map((it, i) => ({ key: `${stamp}-${i}`, name: [...it.dirs, it.file.name].join('/'), progress: 0 }))
     setUploads(prev => [...batch, ...prev])
     const patch = (key, p) => setUploads(prev => prev.map(u => (u.key === key ? { ...u, ...p } : u)))
-    for (const [i, file] of files.entries()) {
+
+    // الفولدرات الأول (الأب قبل الابن)، وكل مسار بيتعمل مرة واحدة
+    const ids = new Map([['', target]])
+    const failed = new Set()
+    const ensure = async (dirs) => {
+      let parent = target
+      for (let i = 0; i < dirs.length; i++) {
+        const key = dirs.slice(0, i + 1).join('/')
+        if (failed.has(key)) throw new Error(`مااتعملش الفولدر «${dirs[i]}»`)
+        if (!ids.has(key)) {
+          try { ids.set(key, (await send('POST', '/content/library/folders', { parent, name: dirs[i] })).id) } catch (e) { failed.add(key); throw e }
+        }
+        parent = ids.get(key)
+      }
+      return parent
+    }
+    for (const dirs of emptyDirs) { try { await ensure(dirs) } catch (e) { setError(e.message) } }
+
+    for (const [i, { file, dirs }] of items.entries()) {
       const { key } = batch[i]
-      try { await uploadOne(file, target, (progress) => patch(key, { progress })); patch(key, { progress: 1, done: true }) } catch (e) { patch(key, { error: e.message }) }
+      try {
+        const parent = await ensure(dirs)
+        await uploadOne(file, parent, (progress) => patch(key, { progress }))
+        patch(key, { progress: 1, done: true })
+      } catch (e) { patch(key, { error: e.message }) }
     }
     load()
   }
+  const pickFiles = (list) => upload([...list].map(file => ({ file, dirs: [] })))
+
+  // أحدث قيم للـlisteners بتاعة السحب (متسجلة مرة واحدة)
+  const live = useRef({})
+  live.current = { canWrite: data.can_write, searching: !!search, showLog, upload, setError }
+
+  // اختصارات الكيبورد: «/» للبحث، Backspace أو Alt+↑ يطلع فولدر، Esc من خانة البحث يمسحها
+  const shortcuts = useRef({})
+  shortcuts.current = { blocked: showLog || !!open, up: () => (search ? (setQuery(''), setSearch('')) : setPath(p => (p.length > 1 ? p.slice(0, -1) : p))), canUp: !!search || path.length > 1 }
+  useEffect(() => {
+    const k = (e) => {
+      if (e.ctrlKey || e.metaKey) return
+      if (e.target.closest?.('input,textarea,select,[contenteditable="true"]')) {
+        if (e.key === 'Escape' && e.target === searchBox.current) { setQuery(''); setSearch(''); e.target.blur() }
+        return
+      }
+      const s = shortcuts.current
+      if (s.blocked) return
+      if (e.key === '/') { e.preventDefault(); searchBox.current?.focus() }
+      else if ((e.key === 'Backspace' || (e.altKey && e.key === 'ArrowUp')) && s.canUp) { e.preventDefault(); s.up() }
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [])
+
+  const [dragging, setDragging] = useState(false)
+  useEffect(() => {
+    let depth = 0
+    const enter = (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; setDragging(true) }
+    const over = (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy' }
+    const leave = (e) => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) setDragging(false) }
+    const drop = (e) => {
+      if (!hasFiles(e)) return
+      e.preventDefault(); depth = 0; setDragging(false)     // preventDefault بيمنع المتصفح يفتح الملف بدل الرفع
+      const l = live.current
+      if (l.showLog) return
+      if (!l.canWrite) return l.setError('الرفع مقفول لحد ما الأدمن يربط Drive بصلاحية الكتابة')
+      if (l.searching) return l.setError('اخرج من نتايج البحث وافتح الفولدر اللي عايز ترفع فيه، وبعدين اسحب الملفات')
+      const snapshot = [...(e.dataTransfer.items || [])].filter(i => i.kind === 'file').map(i => ({ entry: i.webkitGetAsEntry?.() || null, file: i.getAsFile?.() || null }))
+      if (!snapshot.length) snapshot.push(...[...(e.dataTransfer.files || [])].map(file => ({ entry: null, file })))
+      collectDropped(snapshot).then(({ files, dirs }) => {
+        const used = new Set(files.map(f => f.dirs.join('/')))
+        const empty = dirs.filter(d => ![...used].some(u => u === d.join('/') || u.startsWith(`${d.join('/')}/`)))
+        if (!files.length && !empty.length) return l.setError('مفيش ملفات اتسحبت')
+        l.upload(files, empty)
+      }, (err) => l.setError(`تعذّر قراءة اللي اتسحب: ${err.message || err}`))
+    }
+    window.addEventListener('dragenter', enter); window.addEventListener('dragover', over); window.addEventListener('dragleave', leave); window.addEventListener('drop', drop)
+    return () => { window.removeEventListener('dragenter', enter); window.removeEventListener('dragover', over); window.removeEventListener('dragleave', leave); window.removeEventListener('drop', drop) }
+  }, [])
   const connect = async () => {
     try { const r = await send('POST', '/content/library/drive/connect'); window.open(r.auth_url, '_blank', 'noopener') } catch (e) { setError(e.message) }
   }
@@ -282,7 +438,7 @@ export default function LibraryView({ admin, canSeeLog }) {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[180px] flex-1">
           <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="دوّر في الدرايف كله" dir="auto"
+          <input ref={searchBox} value={query} onChange={e => setQuery(e.target.value)} placeholder="دوّر في الدرايف كله   ( / )" dir="auto"
             className="w-full rounded-xl border border-surface-3 bg-surface py-2.5 pe-8 ps-9 text-sm outline-none focus:border-brand" />
           {query && <button onClick={() => { setQuery(''); setSearch('') }} aria-label="مسح" className="absolute end-2 top-1/2 -translate-y-1/2 text-fg-subtle"><X size={14} /></button>}
         </div>
@@ -327,29 +483,82 @@ export default function LibraryView({ admin, canSeeLog }) {
 
       {error && <div className="rounded-xl bg-danger/10 p-3 text-xs text-danger">{error} <button onClick={() => load()} className="font-bold underline">جرّب تاني</button></div>}
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {data.folders.map(f => (
-          <button key={f.id} onClick={() => openFolder(f)} title={f.name} className="flex items-center gap-2 rounded-2xl border border-surface-3 bg-surface px-3 py-3 text-start hover:border-brand/50">
-            <Folder size={18} className="shrink-0 text-warning" />
-            <span className="line-clamp-2 min-w-0 flex-1 text-xs font-semibold [overflow-wrap:anywhere]" dir="auto">{f.name}</span>
-          </button>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex overflow-hidden rounded-xl border border-surface-3" role="group" aria-label="طريقة العرض">
+          <button onClick={() => pick(setView, 'view')('grid')} aria-pressed={view === 'grid'} aria-label="شبكة" className={`p-2 ${view === 'grid' ? 'bg-brand text-white' : 'text-fg-muted hover:bg-surface-3'}`}><LayoutGrid size={14} /></button>
+          <button onClick={() => pick(setView, 'view')('list')} aria-pressed={view === 'list'} aria-label="قائمة" className={`p-2 ${view === 'list' ? 'bg-brand text-white' : 'text-fg-muted hover:bg-surface-3'}`}><List size={14} /></button>
+        </div>
+        <select value={sort} onChange={e => pick(setSort, 'sort')(e.target.value)} aria-label="ترتيب حسب" className="rounded-xl border border-surface-3 bg-surface px-2.5 py-2 outline-none focus:border-brand">
+          {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>ترتيب: {v}</option>)}
+        </select>
+        <button onClick={() => pick(setDesc, 'desc')(!desc)} aria-label={desc ? 'ترتيب تنازلي' : 'ترتيب تصاعدي'} title={desc ? 'تنازلي' : 'تصاعدي'} className="rounded-xl border border-surface-3 p-2 text-fg-muted hover:bg-surface-3">{desc ? <ArrowDown size={14} /> : <ArrowUp size={14} />}</button>
+        <select value={type} onChange={e => setType(e.target.value)} aria-label="النوع" className="rounded-xl border border-surface-3 bg-surface px-2.5 py-2 outline-none focus:border-brand">
+          {TYPES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <select value={age} onChange={e => setAge(e.target.value)} aria-label="التاريخ" className="rounded-xl border border-surface-3 bg-surface px-2.5 py-2 outline-none focus:border-brand">
+          {AGES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        {filtered && <button onClick={() => { setType(''); setAge('') }} className="font-bold text-brand hover:underline">مسح الفلتر</button>}
+      </div>
+      {filtered && data.next && <p className="text-[11px] text-fg-subtle">الفلتر شغال على اللي اتحمّل بس — اضغط «عرض المزيد» عشان يشمل الباقي.</p>}
+
+      <div className={view === 'list' ? 'space-y-1.5' : 'grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5'}>
+        {folders.map(f => (
+          <div key={f.id} className="group relative">
+            <button onClick={() => openFolder(f)} title={f.name} className={`flex w-full items-center gap-2 rounded-2xl border border-surface-3 bg-surface text-start hover:border-brand/50 ${view === 'list' ? 'px-3 py-2.5' : 'px-3 py-3'}`}>
+              <Folder size={18} className="shrink-0 text-warning" />
+              <span className={`min-w-0 flex-1 text-xs font-semibold [overflow-wrap:anywhere] ${view === 'list' ? 'truncate' : 'line-clamp-2'}`} dir="auto">{f.name}</span>
+              {view === 'list' && f.modified && <span className="hidden w-24 shrink-0 text-[11px] text-fg-subtle sm:block">{new Date(f.modified).toLocaleDateString('ar-EG')}</span>}
+              {canWrite && <span className="w-14 shrink-0" aria-hidden />}
+            </button>
+            {canWrite && (
+              <span className="absolute end-1.5 top-1/2 flex -translate-y-1/2 gap-0.5">
+                <button onClick={() => renameFolder(f)} aria-label={`تسمية ${f.name}`} title="تسمية" className="rounded-lg p-1.5 text-fg-subtle hover:bg-surface-3 hover:text-fg"><Pencil size={13} /></button>
+                <button onClick={() => removeFolder(f)} aria-label={`حذف ${f.name}`} title="حذف" className="rounded-lg p-1.5 text-fg-subtle hover:bg-danger/10 hover:text-danger"><Trash2 size={13} /></button>
+              </span>
+            )}
+          </div>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {data.files.map(f => (
-          <button key={f.id} onClick={() => setOpen(f)} title={f.name} className="flex flex-col gap-1.5 rounded-2xl border border-surface-3 bg-surface p-1.5 text-start hover:border-brand/50">
-            <Thumb item={f} />
-            <span className="line-clamp-2 px-1 text-xs font-semibold leading-snug [overflow-wrap:anywhere]" dir="auto">{f.name}</span>
-            <span className="px-1 text-[10px] text-fg-subtle">{size(f.size)}</span>
-          </button>
-        ))}
-      </div>
+      {view === 'list' ? (
+        <div className="space-y-1.5">
+          {files.map(f => (
+            <button key={f.id} onClick={() => setOpen(f)} title={f.name} className="flex w-full items-center gap-3 rounded-2xl border border-surface-3 bg-surface p-1.5 text-start hover:border-brand/50">
+              <span className="w-20 shrink-0"><Thumb item={f} /></span>
+              <span className="min-w-0 flex-1 truncate text-xs font-semibold" dir="auto">{f.name}</span>
+              <span className="hidden w-20 shrink-0 text-[11px] text-fg-subtle sm:block">{KIND_LABEL[f.kind] || 'ملف'}</span>
+              <span className="w-16 shrink-0 text-[11px] text-fg-subtle">{size(f.size)}</span>
+              <span className="hidden w-24 shrink-0 text-[11px] text-fg-subtle sm:block">{f.modified ? new Date(f.modified).toLocaleDateString('ar-EG') : ''}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {files.map(f => (
+            <button key={f.id} onClick={() => setOpen(f)} title={f.name} className="flex flex-col gap-1.5 rounded-2xl border border-surface-3 bg-surface p-1.5 text-start hover:border-brand/50">
+              <Thumb item={f} />
+              <span className="line-clamp-2 px-1 text-xs font-semibold leading-snug [overflow-wrap:anywhere]" dir="auto">{f.name}</span>
+              <span className="px-1 text-[10px] text-fg-subtle">{size(f.size)}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {loading && <p className="text-center text-xs text-fg-subtle">بيحمّل…</p>}
       {empty && <p className="rounded-xl border border-dashed border-surface-3 p-6 text-center text-xs text-fg-subtle">{search ? 'مفيش نتايج' : 'الفولدر فاضي'}</p>}
+      {!loading && !error && filtered && !files.length && data.files.length > 0 && <p className="rounded-xl border border-dashed border-surface-3 p-6 text-center text-xs text-fg-subtle">مفيش ملفات بالفلتر ده</p>}
       {!loading && data.next && <button onClick={() => load(data.next)} className="w-full rounded-xl border border-surface-3 py-2 text-xs font-bold text-brand hover:bg-surface-3">عرض المزيد</button>}
 
-      {open && <Preview item={open} canWrite={data.can_write} onClose={() => setOpen(null)} onChanged={() => load()} />}
+      {open && <Preview key={open.id} item={open} canWrite={data.can_write} onClose={() => setOpen(null)} onChanged={() => load()} onStep={step} hasPrev={openIndex > 0} hasNext={openIndex >= 0 && openIndex < files.length - 1} />}
+
+      {dragging && !showLog && (
+        <div className="pointer-events-none fixed inset-0 z-[70] flex items-center justify-center bg-brand/15 p-6 backdrop-blur-[2px]">
+          <div className={`flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed bg-surface px-10 py-8 text-center shadow-xl ${canWrite ? 'border-brand' : 'border-warning'}`}>
+            <Upload size={32} className={canWrite ? 'text-brand' : 'text-warning'} />
+            <p className="text-sm font-bold">{canWrite ? `سيب الملفات أو الفولدرات هنا — هتترفع في «${folder.name}»` : search ? 'اخرج من نتايج البحث الأول عشان ترفع' : 'الرفع مقفول لحد ما الأدمن يربط Drive'}</p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
