@@ -26,7 +26,7 @@ import LibraryView from './library/LibraryView'
 const TABS = ['publish', 'library', 'board', 'team', 'reviewer', 'growth', 'performance', 'review', 'usage', 'guide']
 const linkOf = (search) => {
   const params = new URLSearchParams(search || '')
-  return { tab: TABS.includes(params.get('tab')) ? params.get('tab') : null, member: params.get('member'), task: params.get('task') }
+  return { tab: TABS.includes(params.get('tab')) ? params.get('tab') : null, member: params.get('member'), task: params.get('task'), folder: params.get('folder') }
 }
 import { STATUS, dayKey, todayKey, dayTitle, timeCairo, nextUp, allEvents, num } from './contentUtils'
 
@@ -105,7 +105,7 @@ export default function ContentView({ posts, browse, sourceError, sourceOffline,
           {loading && <p className="py-4 text-center text-sm text-fg-subtle">{t('content.loading')}</p>}
           {!disabled && tab !== 'guide' && <div className="-mb-2 flex justify-end"><Help id={`tab.${tab}`} label /></div>}
           {tab === 'guide' && <GuideView target={guideTarget} />}
-          {tab === 'library' && <LibraryView admin={access.settings} canSeeLog={access.admin} />}
+          {tab === 'library' && <LibraryView key={link?.key} admin={access.settings} canSeeLog={access.admin} initialFolder={linkOf(link?.search).folder} />}
           {!disabled && tab === 'board' && <BoardView key={link?.key} api={board} browse={browse} language={language} initialTask={linkOf(link?.search).task} />}
           {!disabled && tab === 'team' && <TeamView key={link?.key} language={language} team={team} growth={growth} browse={browse} voice={voice} board={board} rules={rules} initialMember={linkOf(link?.search).member} />}
           {!disabled && tab === 'growth' && <GrowthView language={language} growth={growth} />}

@@ -1,7 +1,7 @@
 // تاب «جوجل درايف»: Drive كله جوه Bridge — تصفح وبحث، مشاهدة وتنزيل، رفع، فولدر جديد، تسمية وحذف (سلة Drive).
 // الفيديو بيتشغّل من سيرفر Bridge برابط موقّع لملف واحد (مش بيعدّي على Vercel). الرفع بيروح من المتصفح لجوجل مباشرة.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Folder, FolderPlus, Upload, Search, X, Download, Pencil, Trash2, ChevronLeft, ChevronRight, FileText, Film, Image as ImageIcon, Music, File, Link2, RefreshCw, History, LayoutGrid, List, ArrowUp, ArrowDown } from 'lucide-react'
+import { Folder, FolderPlus, Upload, Search, X, Download, Pencil, Trash2, ChevronLeft, ChevronRight, FileText, Film, Image as ImageIcon, Music, File, Link2, RefreshCw, History, LayoutGrid, List, ArrowUp, ArrowDown, MoreVertical, Copy, Share2, CheckSquare, Square, FolderOpen } from 'lucide-react'
 import { API_URL, apiFetch } from '../../../lib/supabase'
 
 async function call(path, options) {
@@ -40,6 +40,29 @@ function arrange(items, { sort, desc, type, age }, isFolder) {
   return [...kept].sort((a, b) => (desc ? cmp(b, a) : cmp(a, b)))
 }
 
+// نسخ نص للحافظة. المتصفحات (Safari خصوصًا) بتلغي «الضغطة» بعد أي await، فبنديها Promise جوه ClipboardItem،
+// ولو مش مدعومة بنجرّب writeText، وآخر حاجة نافذة فيها النص عشان المستخدم ينسخه بإيده.
+async function copyText(textOrPromise) {
+  const text = Promise.resolve(textOrPromise)
+  try {
+    if (window.ClipboardItem && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new window.ClipboardItem({ 'text/plain': text.then(t => new Blob([t], { type: 'text/plain' })) })])
+      return await text
+    }
+    const t = await text
+    await navigator.clipboard.writeText(t)
+    return t
+  } catch (e) {
+    const t = await text.catch(() => null)
+    if (t == null) throw e
+    window.prompt('انسخ اللينك من هنا', t)
+    return t
+  }
+}
+const folderLink = (id) => `${window.location.origin}/content?tab=library&folder=${encodeURIComponent(id)}`
+const FOLDER_ID = /^[\w-]{6,80}$/
+const LINK_HOURS = 6
+
 // السيرفر بيحدد عدد الفيديوهات اللي بتشتغل في نفس الوقت — لو الملف مااشتغلش بنسأل السيرفر ليه بدل رسالة عامة
 async function whyNot(url) {
   try {
@@ -70,7 +93,7 @@ function Thumb({ item }) {
   const Icon = ICONS[item.kind] || File
   return (
     <span ref={box} className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand/20 to-surface-3">
-      {url ? <img src={url} alt="" className="h-full w-full object-cover" loading="lazy" /> : <Icon size={22} className="text-brand" />}
+      {url ? <img src={url} alt="" draggable={false} className="h-full w-full object-cover" loading="lazy" /> : <Icon size={22} className="text-brand" />}
       {item.duration ? <span className="absolute bottom-1 end-1 rounded bg-black/70 px-1 text-[10px] font-bold text-white">{length(item.duration)}</span> : null}
     </span>
   )
@@ -81,6 +104,10 @@ function Preview({ item, canWrite, onClose, onChanged, onStep, hasPrev, hasNext 
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const google = item.kind === 'google'
+  const [copied, setCopied] = useState(false)
+  const copyLink = async () => {
+    try { await copyText(link ? link.url : call(`/content/library/${item.id}/link`).then(r => r.url)); setCopied(true); setTimeout(() => setCopied(false), 2500) } catch (e) { setError(e.message) }
+  }
   useEffect(() => {
     if (google) return
     call(`/content/library/${item.id}/link`).then(setLink, e => setError(e.message))
@@ -141,6 +168,7 @@ function Preview({ item, canWrite, onClose, onChanged, onStep, hasPrev, hasNext 
           <span className="flex-1" />
           <button onClick={() => onStep(-1)} disabled={!hasPrev} aria-label="السابق" className="rounded-xl border border-surface-3 p-2 hover:bg-surface-3 disabled:opacity-30"><ChevronRight size={14} /></button>
           <button onClick={() => onStep(1)} disabled={!hasNext} aria-label="التالي" className="rounded-xl border border-surface-3 p-2 hover:bg-surface-3 disabled:opacity-30"><ChevronLeft size={14} /></button>
+          {!google && <button onClick={copyLink} className="flex items-center gap-1.5 rounded-xl border border-surface-3 px-3 py-2 font-bold hover:bg-surface-3"><Copy size={14} />{copied ? 'اتنسخ ✓' : 'نسخ اللينك'}</button>}
           {!google && <button onClick={download} className="flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 font-bold text-white"><Download size={14} />تنزيل</button>}
           {canWrite && <button onClick={rename} disabled={busy} className="flex items-center gap-1.5 rounded-xl border border-surface-3 px-3 py-2 font-bold hover:bg-surface-3 disabled:opacity-50"><Pencil size={14} />تسمية</button>}
           {canWrite && <button onClick={remove} disabled={busy} className="flex items-center gap-1.5 rounded-xl border border-danger/40 px-3 py-2 font-bold text-danger hover:bg-danger/10 disabled:opacity-50"><Trash2 size={14} />حذف</button>}
@@ -150,16 +178,88 @@ function Preview({ item, canWrite, onClose, onChanged, onStep, hasPrev, hasNext 
   )
 }
 
-// الرفع: السيرفر بيفتح جلسة عند جوجل، والمتصفح يرفع الملف عليها مباشرة (PUT) مع نسبة التقدم
-function uploadOne(file, folder, onProgress) {
-  return send('POST', '/content/library/uploads', { folder, name: file.name, mime: file.type || 'application/octet-stream', size: file.size }).then(({ upload_url: url }) => new Promise((resolve, reject) => {
+// الرفع: السيرفر بيفتح جلسة عند جوجل، والمتصفح يرفع الملف عليها مباشرة. الملفات الكبيرة بتتبعت قطع (١٦ ميجا) بـContent-Range:
+//  • لو النت فصل بنستنى يرجع، ونسأل جوجل وصلت لفين (PUT بـ«bytes */الحجم»)، ونكمّل من هناك — مش من الصفر
+//  • signal بيلغي الرفع في أي لحظة
+//  • لو أول قطعة فشلت ٣ مرات والنت شغال (يعني المتصفح/جوجل مش قابلين Content-Range) بنرجع للرفع العادي بـPUT واحد
+const CHUNK = 16 * 1024 * 1024        // لازم من مضاعفات ٢٥٦ كيلو (شرط جوجل لأي قطعة غير الأخيرة)
+const MAX_RETRIES = 10                // محاولات متتالية فاشلة والنت شغال (بتاخد حوالي ٣ دقايق بالتأخير التصاعدي)
+const abortError = () => Object.assign(new Error('اتلغى الرفع'), { name: 'AbortError' })
+const fatal = (message) => Object.assign(new Error(message), { fatal: true })
+const retriable = (status) => status >= 500 || status === 408 || status === 429
+const sleep = (ms, signal) => new Promise((resolve, reject) => {
+  const id = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve() }, ms)
+  const onAbort = () => { clearTimeout(id); reject(abortError()) }
+  signal?.addEventListener('abort', onAbort, { once: true })
+})
+// PUT واحد على جلسة الرفع → { status, last } (last = آخر بايت جوجل ثبّته، من هيدر Range، أو null)
+function putChunk(url, body, contentRange, signal, onLoaded) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(abortError())
     const xhr = new XMLHttpRequest()
     xhr.open('PUT', url)
-    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total)
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`جوجل رفضت الرفع (${xhr.status})`)))
-    xhr.onerror = () => reject(new Error('النت فصل أثناء الرفع'))
-    xhr.send(file)
-  }))
+    if (contentRange) xhr.setRequestHeader('Content-Range', contentRange)
+    xhr.upload.onprogress = (e) => e.lengthComputable && onLoaded?.(e.loaded)
+    xhr.onload = () => { const m = /bytes=0-(\d+)/.exec(xhr.getResponseHeader('Range') || ''); resolve({ status: xhr.status, last: m ? Number(m[1]) : null }) }
+    xhr.onerror = xhr.ontimeout = () => reject(Object.assign(new Error('النت فصل أثناء الرفع'), { network: true }))
+    xhr.onabort = () => reject(abortError())
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true })
+    xhr.send(body)
+  })
+}
+// استنى لحد ما النت يرجع (من غير ما يتحسب محاولة فاشلة)، وبعدين تأخير تصاعدي لو النت شغال بس ضعيف
+async function breathe(signal, attempt, onNote) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    onNote?.('النت فاصل — الرفع واقف ومستني يرجع، ومش هيبدأ من الصفر')
+    await new Promise((resolve, reject) => {
+      const done = () => { window.removeEventListener('online', done); signal?.removeEventListener('abort', stop); resolve() }
+      const stop = () => { window.removeEventListener('online', done); reject(abortError()) }
+      window.addEventListener('online', done, { once: true }); signal?.addEventListener('abort', stop, { once: true })
+    })
+  } else {
+    onNote?.(`النت ضعيف — بيعيد المحاولة (${attempt}/${MAX_RETRIES})…`)
+    await sleep(Math.min(30000, 1000 * 2 ** (attempt - 1)), signal)
+  }
+}
+async function uploadOne(file, folder, { onProgress, onNote, signal } = {}) {
+  const { upload_url: url } = await send('POST', '/content/library/uploads', { folder, name: file.name, mime: file.type || 'application/octet-stream', size: file.size })
+  const total = file.size
+  const finished = (s) => s === 200 || s === 201
+  const refused = (s) => fatal(s === 404 || s === 410 ? 'جلسة الرفع عند جوجل انتهت — ابدأ الرفع من الأول' : `جوجل رفضت الرفع (${s})`)
+  let chunked = total > CHUNK, offset = 0, failures = 0
+  try {
+    for (;;) {
+      if (signal?.aborted) throw abortError()
+      const end = chunked ? Math.min(offset + CHUNK, total) : total
+      try {
+        const r = await putChunk(url, chunked || offset ? file.slice(offset, end) : file, chunked || offset ? `bytes ${offset}-${end - 1}/${total}` : null, signal, (loaded) => onProgress?.((offset + loaded) / total))
+        if (finished(r.status)) { onProgress?.(1); return }
+        if (r.status === 308) { offset = r.last != null ? r.last + 1 : end; failures = 0; onNote?.(null); onProgress?.(offset / total); continue }
+        if (!retriable(r.status)) throw refused(r.status)
+        throw new Error(`جوجل ردّت ${r.status}`)
+      } catch (e) {
+        if (e.name === 'AbortError' || e.fatal) throw e
+        const online = typeof navigator === 'undefined' || navigator.onLine !== false
+        if (online) failures++
+        if (failures >= 3 && chunked && offset === 0 && e.network) { chunked = false; failures = 0; onNote?.('بيرفع بالطريقة العادية (من غير استكمال لو النت فصل)'); continue }
+        if (failures > MAX_RETRIES) throw new Error('النت فصل أثناء الرفع ومارجعش — اضغط «إعادة المحاولة»')
+        // بعد انقطاع: اسأل جوجل وصلت لفين
+        for (let n = Math.max(failures, 1); ; n++) {
+          await breathe(signal, n, onNote)
+          try {
+            const q = await putChunk(url, null, `bytes */${total}`, signal)
+            if (finished(q.status)) { onProgress?.(1); return }
+            if (q.status === 308) { offset = q.last != null ? q.last + 1 : 0; onNote?.(null); onProgress?.(offset / total); break }
+            if (!retriable(q.status)) throw refused(q.status)
+          } catch (e2) { if (e2.name === 'AbortError' || e2.fatal) throw e2 }
+          if (n >= MAX_RETRIES) throw new Error('النت فصل أثناء الرفع ومارجعش — اضغط «إعادة المحاولة»')
+        }
+      }
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') fetch(url, { method: 'DELETE' }).catch(() => {})   // بيقفل الجلسة عند جوجل لو سمحت (لو مارضيتش، جوجل بتمسحها لوحدها)
+    throw e
+  }
 }
 
 // سحب وإفلات: ملفات وفولدرات (بمحتواها كلها) من أي مكان في الصفحة.
@@ -188,11 +288,13 @@ async function collectDropped(snapshot) {
 }
 
 // السجل (الأدمن بس): مين عمل إيه وإمتى، والفيديوهات الشغالة دلوقتي
-const ACTIONS = { view: 'مشاهدة', download: 'تنزيل', upload: 'رفع', folder_create: 'فولدر جديد', rename: 'تسمية', delete: 'حذف', drive_connect: 'ربط Drive', drive_disconnect: 'فصل Drive' }
+const ACTIONS = { view: 'مشاهدة', download: 'تنزيل', upload: 'رفع', folder_create: 'فولدر جديد', rename: 'تسمية', move: 'نقل', delete: 'حذف', drive_connect: 'ربط Drive', drive_disconnect: 'فصل Drive' }
 const ACTION_TONE = { delete: 'text-danger', drive_disconnect: 'text-danger', upload: 'text-success', download: 'text-brand' }
 const when = (iso) => new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 function detailOf(r) {
   if (r.action === 'rename' && r.detail?.from) return `من «${r.detail.from}»`
+  if (r.action === 'move' && (r.detail?.to || r.detail?.from)) return `${r.detail.from ? `من «${r.detail.from}» ` : ''}${r.detail.to ? `إلى «${r.detail.to}»` : ''}`.trim()
+  if (r.action === 'download' && r.detail?.folder) return `فولدر كامل (ZIP) — ${r.detail.files} ملف${r.detail.size ? ` · ${size(r.detail.size)}` : ''}`
   if (r.action === 'upload' && r.detail?.size) return size(r.detail.size)
   if (r.action === 'drive_connect' && r.detail?.email) return r.detail.email
   return ''
@@ -270,8 +372,95 @@ function LogPanel() {
   )
 }
 
-export default function LibraryView({ admin, canSeeLog }) {
+// القايمة اللي بتظهر عند ⋮ أو كليك يمين: بتتحط في أقرب مكان يناسب الشاشة وبتتقفل بأي ضغطة برّاها أو Esc
+function ItemMenu({ x, y, entries, onClose }) {
+  useEffect(() => {
+    const k = (e) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', k); window.addEventListener('resize', onClose); window.addEventListener('scroll', onClose, true)
+    return () => { window.removeEventListener('keydown', k); window.removeEventListener('resize', onClose); window.removeEventListener('scroll', onClose, true) }
+  }, [onClose])
+  const width = 190, height = entries.length * 38 + 12
+  const left = Math.max(8, Math.min(x, window.innerWidth - width - 8))
+  const top = Math.max(8, Math.min(y, window.innerHeight - height - 8))
+  return (
+    <div className="fixed inset-0 z-[60]" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose() }}>
+      <div dir="rtl" role="menu" style={{ left, top, width }} className="absolute rounded-2xl border border-surface-3 bg-surface-2 p-1 shadow-xl" onClick={e => e.stopPropagation()}>
+        {entries.map(en => (
+          <button key={en.label} role="menuitem" onClick={() => { onClose(); en.run() }}
+            className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-xs font-semibold ${en.danger ? 'text-danger hover:bg-danger/10' : 'hover:bg-surface-3'}`}>
+            <en.icon size={14} />{en.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// نافذة «نقل إلى»: تصفّح فولدرات Drive واختار الوجهة. الفولدرات اللي بتتنقل نفسها مخفية (مينفعش تتنقل جوه نفسها).
+function MoveDialog({ items, from, onClose, onPick }) {
   const [path, setPath] = useState([ROOT])
+  const [folders, setFolders] = useState([])
+  const [next, setNext] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const here = path[path.length - 1]
+  const hidden = useMemo(() => new Set(items.map(i => i.id)), [items])
+  useEffect(() => {
+    let alive = true
+    setLoading(true); setError(null); setFolders([]); setNext(null)
+    call(`/content/library?folder=${encodeURIComponent(here.id)}`).then(r => { if (alive) { setFolders(r.folders); setNext(r.next_page_token) } }, e => { if (alive) setError(e.message) }).finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [here.id])
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
+    window.addEventListener('keydown', k, true)
+    return () => window.removeEventListener('keydown', k, true)
+  }, [onClose])
+  const more = async () => {
+    setLoading(true)
+    try { const r = await call(`/content/library?folder=${encodeURIComponent(here.id)}&page_token=${encodeURIComponent(next)}`); setFolders(p => [...p, ...r.folders]); setNext(r.next_page_token) } catch (e) { setError(e.message) } finally { setLoading(false) }
+  }
+  const same = here.id === from
+  const label = items.length === 1 ? `«${items[0].name}»` : `${items.length} عنصر`
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+      <div dir="rtl" role="dialog" aria-label="نقل إلى" onClick={e => e.stopPropagation()} className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-3xl border border-surface-3 bg-surface-2 p-3 shadow-xl sm:rounded-3xl">
+        <div className="mb-2 flex items-center gap-2">
+          <p className="min-w-0 flex-1 truncate text-sm font-bold" dir="auto">نقل {label} إلى…</p>
+          <button onClick={onClose} aria-label="إغلاق" className="rounded-xl p-2 text-fg-muted hover:bg-surface-3"><X size={16} /></button>
+        </div>
+        <nav className="mb-2 flex flex-wrap items-center gap-1 text-xs text-fg-muted">
+          {path.map((p, i) => (
+            <Fragment key={p.id}>
+              {i > 0 && <ChevronLeft size={12} className="text-fg-subtle" />}
+              <button onClick={() => setPath(path.slice(0, i + 1))} dir="auto" className={`max-w-[140px] truncate ${i === path.length - 1 ? 'font-bold text-fg' : 'text-brand hover:underline'}`}>{p.name}</button>
+            </Fragment>
+          ))}
+        </nav>
+        <div className="min-h-[160px] flex-1 space-y-1 overflow-y-auto rounded-2xl bg-surface p-1.5">
+          {folders.filter(f => !hidden.has(f.id)).map(f => (
+            <button key={f.id} onClick={() => setPath(p => [...p, f])} dir="auto" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start text-xs font-semibold hover:bg-surface-3">
+              <Folder size={16} className="shrink-0 text-warning" /><span className="min-w-0 flex-1 truncate">{f.name}</span><ChevronLeft size={13} className="shrink-0 text-fg-subtle" />
+            </button>
+          ))}
+          {loading && <p className="p-3 text-center text-xs text-fg-subtle">بيحمّل…</p>}
+          {error && <p className="p-3 text-center text-xs text-danger">{error}</p>}
+          {!loading && !error && !folders.filter(f => !hidden.has(f.id)).length && <p className="p-3 text-center text-xs text-fg-subtle">مفيش فولدرات جوه «{here.name}»</p>}
+          {!loading && next && <button onClick={more} className="w-full rounded-xl py-2 text-xs font-bold text-brand hover:bg-surface-3">عرض المزيد</button>}
+        </div>
+        <div className="mt-3 flex items-center gap-2">
+          <button onClick={onClose} className="rounded-xl border border-surface-3 px-3 py-2.5 text-xs font-bold hover:bg-surface-3">إلغاء</button>
+          <button onClick={async () => { setBusy(true); try { await onPick(here) } finally { setBusy(false) } }} disabled={busy || same || loading} dir="auto"
+            className="min-w-0 flex-1 truncate rounded-xl bg-brand px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40">{same ? 'دي نفس مكانهم الحالي' : `نقل هنا — «${here.name}»`}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function LibraryView({ admin, canSeeLog, initialFolder }) {
+  const [path, setPath] = useState(() => (FOLDER_ID.test(initialFolder || '') ? [ROOT, { id: initialFolder, name: 'فولدر من لينك' }] : [ROOT]))
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [data, setData] = useState({ folders: [], files: [], next: null, can_write: false })
@@ -314,23 +503,232 @@ export default function LibraryView({ admin, canSeeLog }) {
   const openFolder = (f) => { setPath(prev => (search ? [ROOT, f] : [...prev, f])); setQuery(''); setSearch('') }
   const canWrite = data.can_write && !search
 
-  const renameFolder = async (f) => {
-    const name = window.prompt('الاسم الجديد للفولدر', f.name)
-    if (!name?.trim() || name.trim() === f.name) return
-    try { await send('PATCH', `/content/library/${f.id}`, { name: name.trim() }); load() } catch (e) { setError(e.message) }
-  }
-  const removeFolder = async (f) => {
-    if (!window.confirm(`حذف الفولدر «${f.name}» بكل اللي جواه؟ هيروح سلة Drive ويرجع منها لحد ٣٠ يوم.`)) return
-    try { await send('DELETE', `/content/library/${f.id}`); load() } catch (e) { setError(e.message) }
-  }
   const step = useCallback((dir) => setOpen(cur => files[files.findIndex(f => f.id === cur?.id) + dir] || cur), [files])
   const openIndex = open ? files.findIndex(f => f.id === open.id) : -1
+
+  // رسالة نجاح قصيرة
+  const [notice, setNotice] = useState(null)
+  const noticeTimer = useRef(null)
+  const flash = useCallback((msg) => { setNotice(msg); clearTimeout(noticeTimer.current); noticeTimer.current = setTimeout(() => setNotice(null), 6000) }, [])
+  useEffect(() => () => clearTimeout(noticeTimer.current), [])
+
+  // ── تحديد متعدد: checkbox، Ctrl/Cmd+click للإضافة، Shift+click لمدى كامل، Ctrl+A للكل ──
+  // اللي بيتنفّذ عليه الإجراء هو اللي ظاهر قدامك بس (لو غيّرت الفلتر المخفي مابيتلمسش)
+  const [picked, setPicked] = useState(() => new Set())
+  const [picking, setPicking] = useState(false)
+  const anchor = useRef(null)
+  const ordered = useMemo(() => [...folders, ...files], [folders, files])
+  const folderIds = useMemo(() => new Set(data.folders.map(f => f.id)), [data.folders])
+  const isFolder = useCallback((it) => folderIds.has(it.id), [folderIds])
+  const pickedItems = ordered.filter(x => picked.has(x.id))
+  const clearPicked = useCallback(() => { setPicked(new Set()); setPicking(false); anchor.current = null }, [])
+  useEffect(() => { clearPicked() }, [folder.id, search, clearPicked])
+  const toggle = (id) => { setPicked(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n }); anchor.current = id; setPicking(true) }
+  const range = (id) => {
+    const a = ordered.findIndex(x => x.id === anchor.current), b = ordered.findIndex(x => x.id === id)
+    if (a < 0 || b < 0) return toggle(id)
+    const [lo, hi] = a < b ? [a, b] : [b, a]
+    setPicked(prev => new Set([...prev, ...ordered.slice(lo, hi + 1).map(x => x.id)])); setPicking(true)
+  }
+  const selectAll = () => { setPicked(new Set(ordered.map(x => x.id))); setPicking(true) }
+
+  // ── إجراءات على عنصر واحد (من القايمة ⋮ / كليك يمين) ──
+  const renameItem = async (it) => {
+    const name = window.prompt(isFolder(it) ? 'الاسم الجديد للفولدر' : 'الاسم الجديد', it.name)
+    if (!name?.trim() || name.trim() === it.name) return
+    try { await send('PATCH', `/content/library/${it.id}`, { name: name.trim() }); load() } catch (e) { setError(e.message) }
+  }
+  const removeItem = async (it) => {
+    if (!window.confirm(isFolder(it) ? `حذف الفولدر «${it.name}» بكل اللي جواه؟ هيروح سلة Drive ويرجع منها لحد ٣٠ يوم.` : `حذف «${it.name}»؟ هيروح سلة Drive ويرجع منها لحد ٣٠ يوم.`)) return
+    try { await send('DELETE', `/content/library/${it.id}`); load() } catch (e) { setError(e.message) }
+  }
+  const linkOfItem = async (it) => (isFolder(it) ? folderLink(it.id) : (await call(`/content/library/${it.id}/link`)).url)
+  const copyItemLink = async (it) => {
+    try {
+      await copyText(linkOfItem(it))
+      flash(isFolder(it) ? 'اتنسخ لينك الفولدر — بيفتح جوه Bridge لمن عنده دخول' : `اتنسخ لينك «${it.name}» — بيفتح لأي حد معاه من غير دخول، وبيخلص بعد ${LINK_HOURS} ساعات`)
+    } catch (e) { setError(e.message) }
+  }
+  const shareItem = async (it) => {
+    try { await navigator.share({ title: it.name, url: await linkOfItem(it) }) } catch (e) { if (e.name !== 'AbortError') setError(e.message) }
+  }
+  const startDownload = (url) => { const a = document.createElement('a'); a.href = url; a.download = ''; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove() }
+  const downloadOne = async (it) => {
+    const r = await call(`/content/library/${it.id}/link?download=1`)
+    const problem = await whyNot(r.url)
+    if (problem) throw new Error(problem)
+    startDownload(r.url)
+  }
+  // فولدر كامل = ملف ZIP واحد بيتجمّع على السيرفر وهو بيتبعت (من غير تحميل مسبق). السيرفر بيعدّ الملفات الأول ويرفض الفاضي.
+  const downloadFolder = async (it, { ask = true } = {}) => {
+    const r = await call(`/content/library/${it.id}/folder-link`)
+    if (ask && r.bytes > 1024 ** 3 && !window.confirm(`«${it.name}»: ${r.files} ملف (${size(r.bytes)}) هيتنزلوا ملف ZIP واحد. كمّل؟`)) return null
+    const problem = await whyNot(`${r.url}&probe=1`)
+    if (problem) throw new Error(problem)
+    startDownload(r.url)
+    return r
+  }
+
+  // ── إجراءات على المحدد ──
+  const copyPicked = async () => {
+    const list = pickedItems.filter(x => x.kind !== 'google')
+    if (!list.length) return setError('مفيش حاجة تتنسخ لها لينك في المحدد')
+    if (list.length > 30) return setError('انسخ لينكات ٣٠ عنصر كحد أقصى في المرة')
+    try {
+      await copyText(Promise.all(list.map(async it => `${it.name}\n${await linkOfItem(it)}`)).then(r => r.join('\n\n')))
+      flash(`اتنسخ ${list.length} لينك — لينكات الملفات بتشتغل ${LINK_HOURS} ساعات`)
+    } catch (e) { setError(e.message) }
+  }
+  const downloadPicked = async () => {
+    const list = pickedItems.filter(x => x.kind !== 'google')
+    const skipped = pickedItems.length - list.length
+    if (!list.length) return setError('مستندات جوجل (Docs/Sheets) مابتتنزلش من هنا')
+    const folderCount = list.filter(isFolder).length
+    if (list.length > 5 && !window.confirm(`هيبدأ تنزيل ${list.length} عنصر ورا بعض${folderCount ? ` (الفولدرات كل واحد ملف ZIP)` : ''}. لو المتصفح سأل عن السماح بتنزيلات متعددة وافق.`)) return
+    let started = 0
+    for (const it of list) {
+      try { if (isFolder(it)) await downloadFolder(it, { ask: false }); else await downloadOne(it); started++; await new Promise(r => setTimeout(r, 700)) } catch (e) { return setError(`بدأ تنزيل ${started} من ${list.length}. وقف عند «${it.name}»: ${e.message}`) }
+    }
+    flash(`بدأ تنزيل ${started} عنصر${skipped ? ` — اتخطّينا ${skipped} (مستند جوجل)` : ''}`)
+  }
+  const removePicked = async () => {
+    const list = pickedItems, folderCount = list.filter(isFolder).length
+    if (!list.length) return
+    if (!window.confirm(`حذف ${list.length} عنصر${folderCount ? ` (منهم ${folderCount} فولدر بكل اللي جواه)` : ''}؟ هيروحوا سلة Drive ويرجعوا منها لحد ٣٠ يوم.`)) return
+    const failed = []
+    for (const it of list) { try { await send('DELETE', `/content/library/${it.id}`) } catch (e) { failed.push(`${it.name}: ${e.message}`) } }
+    clearPicked()
+    await load()
+    if (failed.length) setError(`اتحذف ${list.length - failed.length} من ${list.length}. اللي فشل: ${failed.slice(0, 3).join(' — ')}`)
+    else flash(`اتحذف ${list.length} عنصر`)
+  }
+
+  // ── نقل: من نافذة «نقل إلى» أو بالسحب على فولدر/مسار ──
+  const [moving, setMoving] = useState(null)            // العناصر اللي النافذة مفتوحة عليها
+  const dragItems = useRef(null)                        // اللي بيتسحب دلوقتي (dataTransfer مابيتقراش وقت dragover)
+  const [dropOn, setDropOn] = useState(null)            // id الفولدر/المسار اللي فوقه السحب
+  const moveItems = async (list, dest) => {
+    const todo = list.filter(it => it.id !== dest.id)
+    if (!todo.length) return
+    const failed = []
+    let ok = 0
+    for (const it of todo) { try { await send('POST', `/content/library/${it.id}/move`, { to: dest.id }); ok++ } catch (e) { failed.push(`${it.name}: ${e.message}`) } }
+    setMoving(null); clearPicked(); await load()
+    if (ok) flash(`اتنقل ${ok} عنصر إلى «${dest.name}»`)
+    if (failed.length) setError(`ماتنقلش ${failed.length} من ${todo.length}. ${failed.slice(0, 3).join(' — ')}`)
+  }
+  const dragStart = (it, e) => {
+    const list = picked.has(it.id) ? pickedItems : [it]
+    dragItems.current = list
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('application/x-library-items', JSON.stringify(list.map(x => x.id)))
+  }
+  const dragEnd = () => { dragItems.current = null; setDropOn(null) }
+  // بيرجّع props لأي هدف إسقاط (فولدر أو مسار فوق): بيقبل بس لو اللي بيتسحب مش هو نفسه
+  const dropProps = (dest, key) => ({
+    onDragOver: (e) => { const d = dragItems.current; if (!d || d.some(x => x.id === dest.id)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDropOn(key) },
+    onDragLeave: () => setDropOn(cur => (cur === key ? null : cur)),
+    onDrop: (e) => { const d = dragItems.current; if (!d) return; e.preventDefault(); dragEnd(); moveItems(d, dest) },
+  })
+
+  // ── قايمة ⋮ وكليك يمين ──
+  const [menu, setMenu] = useState(null)             // { item, x, y }
+  const openMenu = (item, e) => {
+    e.preventDefault(); e.stopPropagation()
+    const r = e.type === 'click' ? e.currentTarget.getBoundingClientRect() : null
+    setMenu({ item, x: r ? r.left : e.clientX, y: r ? r.bottom : e.clientY })
+  }
+  const closeMenu = useCallback(() => setMenu(null), [])
+  const menuEntries = (it) => {
+    const folderItem = isFolder(it), google = it.kind === 'google'
+    return [
+      { label: 'فتح', icon: FolderOpen, run: () => (folderItem ? openFolder(it) : setOpen(it)) },
+      !google && { label: 'نسخ اللينك', icon: Copy, run: () => copyItemLink(it) },
+      !google && typeof navigator.share === 'function' && { label: 'إرسال', icon: Share2, run: () => shareItem(it) },
+      !folderItem && !google && { label: 'تنزيل', icon: Download, run: () => downloadOne(it).catch(e => setError(e.message)) },
+      folderItem && { label: 'تنزيل كملف ZIP', icon: Download, run: () => downloadFolder(it).catch(e => setError(e.message)) },
+      data.can_write && { label: 'نقل إلى…', icon: FolderOpen, run: () => setMoving([it]) },
+      data.can_write && { label: 'تسمية', icon: Pencil, run: () => renameItem(it) },
+      data.can_write && { label: 'حذف', icon: Trash2, danger: true, run: () => removeItem(it) },
+    ].filter(Boolean)
+  }
+  const activate = (it, e) => {
+    if (e.shiftKey) return range(it.id)
+    if (e.ctrlKey || e.metaKey || picking) return toggle(it.id)
+    return isFolder(it) ? openFolder(it) : setOpen(it)
+  }
+  const renderItem = (it) => {
+    const folderItem = isFolder(it), sel = picked.has(it.id), list = view === 'list'
+    const shell = `select-none rounded-2xl border bg-surface text-start hover:border-brand/50 ${sel ? 'border-brand ring-2 ring-brand/40' : 'border-surface-3'}`
+    return (
+      <div key={it.id} className={`group relative rounded-2xl ${dropOn === it.id ? 'ring-2 ring-success' : ''}`} onContextMenu={(e) => openMenu(it, e)}
+        {...(data.can_write ? { draggable: true, onDragStart: (e) => dragStart(it, e), onDragEnd: dragEnd } : {})} {...(folderItem && data.can_write ? dropProps(it, it.id) : {})}>
+        {folderItem ? (
+          <button onClick={(e) => activate(it, e)} title={it.name} className={`flex w-full items-center gap-2 ps-9 pe-9 ${list ? 'py-2.5' : 'py-3'} ${shell}`}>
+            <Folder size={18} className="shrink-0 text-warning" />
+            <span className={`min-w-0 flex-1 text-xs font-semibold [overflow-wrap:anywhere] ${list ? 'truncate' : 'line-clamp-2'}`} dir="auto">{it.name}</span>
+            {list && it.modified && <span className="hidden w-24 shrink-0 text-[11px] text-fg-subtle sm:block">{new Date(it.modified).toLocaleDateString('ar-EG')}</span>}
+          </button>
+        ) : list ? (
+          <button onClick={(e) => activate(it, e)} title={it.name} className={`flex w-full items-center gap-3 p-1.5 pe-9 ${shell}`}>
+            <span className="w-20 shrink-0"><Thumb item={it} /></span>
+            <span className="min-w-0 flex-1 truncate text-xs font-semibold" dir="auto">{it.name}</span>
+            <span className="hidden w-20 shrink-0 text-[11px] text-fg-subtle sm:block">{KIND_LABEL[it.kind] || 'ملف'}</span>
+            <span className="w-16 shrink-0 text-[11px] text-fg-subtle">{size(it.size)}</span>
+            <span className="hidden w-24 shrink-0 text-[11px] text-fg-subtle sm:block">{it.modified ? new Date(it.modified).toLocaleDateString('ar-EG') : ''}</span>
+          </button>
+        ) : (
+          <button onClick={(e) => activate(it, e)} title={it.name} className={`flex w-full flex-col gap-1.5 p-1.5 ${shell}`}>
+            <Thumb item={it} />
+            <span className="line-clamp-2 px-1 text-xs font-semibold leading-snug [overflow-wrap:anywhere]" dir="auto">{it.name}</span>
+            <span className="px-1 text-[10px] text-fg-subtle">{size(it.size)}</span>
+          </button>
+        )}
+        <button onClick={(e) => { e.stopPropagation(); if (e.shiftKey) range(it.id); else toggle(it.id) }} aria-pressed={sel} aria-label={`تحديد ${it.name}`}
+          className={`absolute start-2 z-10 rounded-md bg-surface/90 p-0.5 ${folderItem || list ? 'top-1/2 -translate-y-1/2' : 'top-2'} ${sel ? 'text-brand' : 'text-fg-muted'} ${picking || sel ? '' : 'opacity-0 focus:opacity-100 group-hover:opacity-100'}`}>
+          {sel ? <CheckSquare size={18} /> : <Square size={18} />}
+        </button>
+        <button onClick={(e) => openMenu(it, e)} aria-label={`خيارات ${it.name}`} aria-haspopup="menu"
+          className={`absolute end-2 z-10 rounded-md bg-surface/90 p-1 text-fg-muted hover:text-fg ${folderItem || list ? 'top-1/2 -translate-y-1/2' : 'top-2'}`}>
+          <MoreVertical size={16} />
+        </button>
+      </div>
+    )
+  }
 
   const newFolder = async () => {
     const name = window.prompt('اسم الفولدر الجديد')
     if (!name?.trim()) return
     try { await send('POST', '/content/library/folders', { parent: folder.id, name }); load() } catch (e) { setError(e.message) }
   }
+  // الرفع بيتحكم فيه من الواجهة: إلغاء أي ملف (شغال أو مستني دوره) وإعادة محاولة اللي فشل (من الأول، في نفس الفولدر)
+  const patch = useCallback((key, p) => setUploads(prev => prev.map(u => (u.key === key ? { ...u, ...p } : u))), [])
+  const controllers = useRef(new Map())          // key → AbortController
+  const jobs = useRef(new Map())                 // key → { file, parent } للإعادة
+  const cancelled = useRef(new Set())            // اتلغى قبل ما دوره يجي
+  const runUpload = async (key, file, parent) => {
+    const ctl = new AbortController()
+    controllers.current.set(key, ctl)
+    jobs.current.set(key, { file, parent })
+    cancelled.current.delete(key)
+    patch(key, { progress: 0, error: null, cancelled: false, note: null, done: false })
+    try {
+      await uploadOne(file, parent, { signal: ctl.signal, onProgress: (progress) => patch(key, { progress }), onNote: (note) => patch(key, { note }) })
+      patch(key, { progress: 1, done: true, note: null }); jobs.current.delete(key)
+    } catch (e) {
+      if (e.name === 'AbortError') { patch(key, { error: 'اتلغى الرفع', cancelled: true, note: null }); jobs.current.delete(key) } else patch(key, { error: e.message, note: null })
+    } finally { controllers.current.delete(key) }
+  }
+  const cancelUpload = (key) => { cancelled.current.add(key); const c = controllers.current.get(key); if (c) c.abort(); else patch(key, { error: 'اتلغى الرفع', cancelled: true }) }
+  const retryUpload = async (key) => { const j = jobs.current.get(key); if (!j) return; await runUpload(key, j.file, j.parent); load() }
+  const uploading = uploads.some(u => !u.done && !u.error)
+  useEffect(() => {
+    if (!uploading) return undefined
+    const warn = (e) => { e.preventDefault(); e.returnValue = '' }      // قفل الصفحة هيقطع الرفع — الاستكمال بيشتغل مع فصل النت بس مش مع قفل التبويب
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [uploading])
+
   // items: [{ file, dirs: ['فولدر', 'فرعي'] }] — dirs هو مسار الفولدرات اللي الملف جواها (فاضي = في الفولدر الحالي)
   // emptyDirs: فولدرات مافيهاش ملفات بس لازم تتعمل برضه
   const upload = async (items, emptyDirs = []) => {
@@ -339,7 +737,6 @@ export default function LibraryView({ admin, canSeeLog }) {
     const stamp = Date.now()
     const batch = items.map((it, i) => ({ key: `${stamp}-${i}`, name: [...it.dirs, it.file.name].join('/'), progress: 0 }))
     setUploads(prev => [...batch, ...prev])
-    const patch = (key, p) => setUploads(prev => prev.map(u => (u.key === key ? { ...u, ...p } : u)))
 
     // الفولدرات الأول (الأب قبل الابن)، وكل مسار بيتعمل مرة واحدة
     const ids = new Map([['', target]])
@@ -360,11 +757,11 @@ export default function LibraryView({ admin, canSeeLog }) {
 
     for (const [i, { file, dirs }] of items.entries()) {
       const { key } = batch[i]
-      try {
-        const parent = await ensure(dirs)
-        await uploadOne(file, parent, (progress) => patch(key, { progress }))
-        patch(key, { progress: 1, done: true })
-      } catch (e) { patch(key, { error: e.message }) }
+      if (cancelled.current.has(key)) continue
+      let parent
+      try { parent = await ensure(dirs) } catch (e) { patch(key, { error: e.message }); continue }
+      if (cancelled.current.has(key)) continue
+      await runUpload(key, file, parent)
     }
     load()
   }
@@ -375,17 +772,20 @@ export default function LibraryView({ admin, canSeeLog }) {
   live.current = { canWrite: data.can_write, searching: !!search, showLog, upload, setError }
 
   // اختصارات الكيبورد: «/» للبحث، Backspace أو Alt+↑ يطلع فولدر، Esc من خانة البحث يمسحها
+  // Ctrl+A يحدد الكل، Esc يلغي التحديد، Delete يحذف المحدد
   const shortcuts = useRef({})
-  shortcuts.current = { blocked: showLog || !!open, up: () => (search ? (setQuery(''), setSearch('')) : setPath(p => (p.length > 1 ? p.slice(0, -1) : p))), canUp: !!search || path.length > 1 }
+  shortcuts.current = { blocked: showLog || !!open || !!menu || !!moving, up: () => (search ? (setQuery(''), setSearch('')) : setPath(p => (p.length > 1 ? p.slice(0, -1) : p))), canUp: !!search || path.length > 1, picked: pickedItems.length, picking, selectAll, clearPicked, removePicked, canWrite: data.can_write }
   useEffect(() => {
     const k = (e) => {
-      if (e.ctrlKey || e.metaKey) return
       if (e.target.closest?.('input,textarea,select,[contenteditable="true"]')) {
         if (e.key === 'Escape' && e.target === searchBox.current) { setQuery(''); setSearch(''); e.target.blur() }
         return
       }
       const s = shortcuts.current
       if (s.blocked) return
+      if (e.key === 'Escape') { if (s.picking) s.clearPicked(); return }
+      if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'a') { e.preventDefault(); s.selectAll() } return }
+      if (e.key === 'Delete' && s.picked && s.canWrite) { e.preventDefault(); s.removePicked(); return }
       if (e.key === '/') { e.preventDefault(); searchBox.current?.focus() }
       else if ((e.key === 'Backspace' || (e.altKey && e.key === 'ArrowUp')) && s.canUp) { e.preventDefault(); s.up() }
     }
@@ -444,6 +844,7 @@ export default function LibraryView({ admin, canSeeLog }) {
         </div>
         {canWrite && <button onClick={() => picker.current?.click()} className="flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2.5 text-xs font-bold text-white"><Upload size={15} />رفع ملفات</button>}
         {canWrite && <button onClick={newFolder} className="flex items-center gap-1.5 rounded-xl border border-surface-3 px-3 py-2.5 text-xs font-bold hover:bg-surface-3"><FolderPlus size={15} />فولدر جديد</button>}
+        <button onClick={() => (picking ? clearPicked() : setPicking(true))} aria-pressed={picking} className={`flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold ${picking ? 'border-brand bg-brand/10 text-brand' : 'border-surface-3 hover:bg-surface-3'}`}><CheckSquare size={15} />تحديد</button>
         {canSeeLog && <button onClick={() => setShowLog(true)} className="flex items-center gap-1.5 rounded-xl border border-surface-3 px-3 py-2.5 text-xs font-bold hover:bg-surface-3"><History size={15} />السجل</button>}
         <button onClick={() => load()} aria-label="تحديث" className="rounded-xl border border-surface-3 p-2.5 text-fg-muted hover:bg-surface-3"><RefreshCw size={15} /></button>
         <input ref={picker} type="file" multiple hidden onChange={e => { pickFiles(e.target.files); e.target.value = '' }} />
@@ -461,9 +862,12 @@ export default function LibraryView({ admin, canSeeLog }) {
         {search ? <span className="font-bold">نتايج البحث</span> : path.map((f, i) => (
           <Fragment key={f.id}>
             {i > 0 && <ChevronLeft size={12} className="text-fg-subtle" />}
-            <button onClick={() => setPath(path.slice(0, i + 1))} dir="auto" className={`max-w-[160px] truncate ${i === path.length - 1 ? 'font-bold text-fg' : 'text-brand hover:underline'}`}>{f.name}</button>
+            <button onClick={() => setPath(path.slice(0, i + 1))} dir="auto" {...(data.can_write && i < path.length - 1 ? dropProps(f, `crumb-${f.id}`) : {})}
+              className={`max-w-[160px] truncate rounded-md px-1 ${dropOn === `crumb-${f.id}` ? 'bg-success/20 ring-2 ring-success' : ''} ${i === path.length - 1 ? 'font-bold text-fg' : 'text-brand hover:underline'}`}>{f.name}</button>
           </Fragment>
         ))}
+        {!search && path.length > 1 && <button onClick={() => copyText(folderLink(folder.id)).then(() => flash('اتنسخ لينك الفولدر — بيفتح جوه Bridge لمن عنده دخول'), e => setError(e.message))} className="ms-2 flex items-center gap-1 rounded-lg px-2 py-1 font-bold text-brand hover:bg-surface-3"><Copy size={12} />نسخ لينك الفولدر</button>}
+        {!search && path.length > 1 && <button onClick={() => downloadFolder(folder).then(r => r && flash(`بدأ تنزيل «${folder.name}» — ${r.files} ملف في ZIP واحد`), e => setError(e.message))} className="flex items-center gap-1 rounded-lg px-2 py-1 font-bold text-brand hover:bg-surface-3"><Download size={12} />تنزيل الفولدر ZIP</button>}
       </nav>
 
       {uploads.length > 0 && (
@@ -473,8 +877,11 @@ export default function LibraryView({ admin, canSeeLog }) {
               <div className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate" dir="auto">{u.name}</span>
                 <span className={u.error ? 'text-danger' : u.done ? 'text-success' : 'text-fg-muted'}>{u.error || (u.done ? 'اترفع' : `${Math.round(u.progress * 100)}%`)}</span>
+                {u.error && !u.cancelled && jobs.current.has(u.key) && <button onClick={() => retryUpload(u.key)} className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold text-brand hover:bg-surface-3">إعادة المحاولة</button>}
+                {!u.error && !u.done && <button onClick={() => cancelUpload(u.key)} aria-label={`إلغاء رفع ${u.name}`} className="shrink-0 rounded-lg p-1 text-fg-muted hover:bg-danger/10 hover:text-danger"><X size={13} /></button>}
               </div>
               {!u.error && !u.done && <div className="mt-1 h-1 overflow-hidden rounded bg-surface-3"><div className="h-full bg-brand transition-all" style={{ width: `${u.progress * 100}%` }} /></div>}
+              {u.note && !u.error && !u.done && <p className="mt-0.5 text-[11px] text-warning">{u.note}</p>}
             </div>
           ))}
           {uploads.every(u => u.done || u.error) && <button onClick={() => setUploads([])} className="text-[11px] font-bold text-brand">مسح القايمة</button>}
@@ -482,6 +889,7 @@ export default function LibraryView({ admin, canSeeLog }) {
       )}
 
       {error && <div className="rounded-xl bg-danger/10 p-3 text-xs text-danger">{error} <button onClick={() => load()} className="font-bold underline">جرّب تاني</button></div>}
+      {notice && <div role="status" className="rounded-xl bg-success/10 p-3 text-xs font-semibold text-success">{notice}</div>}
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <div className="flex overflow-hidden rounded-xl border border-surface-3" role="group" aria-label="طريقة العرض">
@@ -502,53 +910,33 @@ export default function LibraryView({ admin, canSeeLog }) {
       </div>
       {filtered && data.next && <p className="text-[11px] text-fg-subtle">الفلتر شغال على اللي اتحمّل بس — اضغط «عرض المزيد» عشان يشمل الباقي.</p>}
 
-      <div className={view === 'list' ? 'space-y-1.5' : 'grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5'}>
-        {folders.map(f => (
-          <div key={f.id} className="group relative">
-            <button onClick={() => openFolder(f)} title={f.name} className={`flex w-full items-center gap-2 rounded-2xl border border-surface-3 bg-surface text-start hover:border-brand/50 ${view === 'list' ? 'px-3 py-2.5' : 'px-3 py-3'}`}>
-              <Folder size={18} className="shrink-0 text-warning" />
-              <span className={`min-w-0 flex-1 text-xs font-semibold [overflow-wrap:anywhere] ${view === 'list' ? 'truncate' : 'line-clamp-2'}`} dir="auto">{f.name}</span>
-              {view === 'list' && f.modified && <span className="hidden w-24 shrink-0 text-[11px] text-fg-subtle sm:block">{new Date(f.modified).toLocaleDateString('ar-EG')}</span>}
-              {canWrite && <span className="w-14 shrink-0" aria-hidden />}
-            </button>
-            {canWrite && (
-              <span className="absolute end-1.5 top-1/2 flex -translate-y-1/2 gap-0.5">
-                <button onClick={() => renameFolder(f)} aria-label={`تسمية ${f.name}`} title="تسمية" className="rounded-lg p-1.5 text-fg-subtle hover:bg-surface-3 hover:text-fg"><Pencil size={13} /></button>
-                <button onClick={() => removeFolder(f)} aria-label={`حذف ${f.name}`} title="حذف" className="rounded-lg p-1.5 text-fg-subtle hover:bg-danger/10 hover:text-danger"><Trash2 size={13} /></button>
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-      {view === 'list' ? (
-        <div className="space-y-1.5">
-          {files.map(f => (
-            <button key={f.id} onClick={() => setOpen(f)} title={f.name} className="flex w-full items-center gap-3 rounded-2xl border border-surface-3 bg-surface p-1.5 text-start hover:border-brand/50">
-              <span className="w-20 shrink-0"><Thumb item={f} /></span>
-              <span className="min-w-0 flex-1 truncate text-xs font-semibold" dir="auto">{f.name}</span>
-              <span className="hidden w-20 shrink-0 text-[11px] text-fg-subtle sm:block">{KIND_LABEL[f.kind] || 'ملف'}</span>
-              <span className="w-16 shrink-0 text-[11px] text-fg-subtle">{size(f.size)}</span>
-              <span className="hidden w-24 shrink-0 text-[11px] text-fg-subtle sm:block">{f.modified ? new Date(f.modified).toLocaleDateString('ar-EG') : ''}</span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-          {files.map(f => (
-            <button key={f.id} onClick={() => setOpen(f)} title={f.name} className="flex flex-col gap-1.5 rounded-2xl border border-surface-3 bg-surface p-1.5 text-start hover:border-brand/50">
-              <Thumb item={f} />
-              <span className="line-clamp-2 px-1 text-xs font-semibold leading-snug [overflow-wrap:anywhere]" dir="auto">{f.name}</span>
-              <span className="px-1 text-[10px] text-fg-subtle">{size(f.size)}</span>
-            </button>
-          ))}
+      {picking && (
+        <div role="toolbar" aria-label="إجراءات على المحدد" className="sticky top-2 z-30 flex flex-wrap items-center gap-2 rounded-2xl border border-brand/40 bg-surface-2 p-2 text-xs shadow-lg">
+          <span className="px-1 font-bold">{pickedItems.length} محدد</span>
+          <button onClick={selectAll} className="rounded-lg px-2 py-1.5 font-bold text-brand hover:bg-surface-3">تحديد الكل</button>
+          <span className="flex-1" />
+          <button onClick={copyPicked} disabled={!pickedItems.length} className="flex items-center gap-1.5 rounded-xl border border-surface-3 px-3 py-2 font-bold hover:bg-surface-3 disabled:opacity-40"><Copy size={14} />نسخ اللينكات</button>
+          <button onClick={downloadPicked} disabled={!pickedItems.length} className="flex items-center gap-1.5 rounded-xl border border-surface-3 px-3 py-2 font-bold hover:bg-surface-3 disabled:opacity-40"><Download size={14} />تنزيل</button>
+          {data.can_write && <button onClick={() => setMoving(pickedItems)} disabled={!pickedItems.length} className="flex items-center gap-1.5 rounded-xl border border-surface-3 px-3 py-2 font-bold hover:bg-surface-3 disabled:opacity-40"><FolderOpen size={14} />نقل</button>}
+          {data.can_write && <button onClick={removePicked} disabled={!pickedItems.length} className="flex items-center gap-1.5 rounded-xl border border-danger/40 px-3 py-2 font-bold text-danger hover:bg-danger/10 disabled:opacity-40"><Trash2 size={14} />حذف</button>}
+          <button onClick={clearPicked} aria-label="إلغاء التحديد" className="rounded-xl p-2 text-fg-muted hover:bg-surface-3"><X size={14} /></button>
         </div>
       )}
+
+      <div className={view === 'list' ? 'space-y-1.5' : 'grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5'}>
+        {folders.map(renderItem)}
+      </div>
+      <div className={view === 'list' ? 'space-y-1.5' : 'grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5'}>
+        {files.map(renderItem)}
+      </div>
 
       {loading && <p className="text-center text-xs text-fg-subtle">بيحمّل…</p>}
       {empty && <p className="rounded-xl border border-dashed border-surface-3 p-6 text-center text-xs text-fg-subtle">{search ? 'مفيش نتايج' : 'الفولدر فاضي'}</p>}
       {!loading && !error && filtered && !files.length && data.files.length > 0 && <p className="rounded-xl border border-dashed border-surface-3 p-6 text-center text-xs text-fg-subtle">مفيش ملفات بالفلتر ده</p>}
       {!loading && data.next && <button onClick={() => load(data.next)} className="w-full rounded-xl border border-surface-3 py-2 text-xs font-bold text-brand hover:bg-surface-3">عرض المزيد</button>}
 
+      {moving && <MoveDialog items={moving} from={search ? '' : folder.id} onClose={() => setMoving(null)} onPick={(dest) => moveItems(moving, dest)} />}
+      {menu && <ItemMenu x={menu.x} y={menu.y} entries={menuEntries(menu.item)} onClose={closeMenu} />}
       {open && <Preview key={open.id} item={open} canWrite={data.can_write} onClose={() => setOpen(null)} onChanged={() => load()} onStep={step} hasPrev={openIndex > 0} hasNext={openIndex >= 0 && openIndex < files.length - 1} />}
 
       {dragging && !showLog && (
